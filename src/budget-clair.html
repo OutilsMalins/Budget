@@ -1855,8 +1855,8 @@ function render(){
 function avance(){ try{ return localStorage.getItem('bc_avance')==='1'; }catch(e){ return false; } }
 function affichageCard(){
   return '<div class="card"><h3>Affichage '+aideBtn('avance')+'</h3>'+
-    aideTxt('avance', 'Sans cette option, l\'appli montre l\'essentiel. Avec, elle ajoute : les 4 analyses et le Pareto (Bilan), le résumé et les aides pour choisir son épargne ou un investissement, le prévisionnel du mois prochain (Budget), le taux de change (Mois). Rien n\'est effacé : c\'est seulement caché. Le choix est gardé sur ce téléphone.')+
-    '<label class="sw-row"><span><b>Fonctions avancées</b><em>Analyses, Pareto, aides, prévisionnel, taux de change</em></span><input type="checkbox" class="sw" id="avanceSw"'+(avance()?' checked':'')+'></label></div>';
+    aideTxt('avance', 'Sans cette option, l\'appli montre l\'essentiel. Avec, elle ajoute : le Pareto (Bilan), le résumé et les aides pour choisir son épargne ou un investissement, le prévisionnel du mois prochain (Budget), le taux de change (Mois). Rien n\'est effacé : c\'est seulement caché. Le choix est gardé sur ce téléphone.')+
+    '<label class="sw-row"><span><b>Fonctions avancées</b><em>Pareto, aides, prévisionnel, taux de change</em></span><input type="checkbox" class="sw" id="avanceSw"'+(avance()?' checked':'')+'></label></div>';
 }
 function tabBtn(id, icon, label){
   return '<button class="tab-btn '+(state.tab===id?'active':'')+'" data-tab="'+id+'"'+(state.tab===id?' aria-current="page"':'')+'><span class="ic">'+icon+'</span>'+label+'</button>';
@@ -2871,7 +2871,7 @@ function prelevementsCard(){
 function pageBilan(){
   return pdfMoisCard() + pageCartes('bilan', [
     ['chiffres', 'Chiffres du mois', chiffresCard],
-    ['coach', 'Analyser mon budget', function(){ return avance() ? coachCard() : ''; }],
+    ['coach', 'Analyser mon budget', coachCard],
     ['bilan', 'Bilan du mois', function(){ return plier('bilan', bilanCard()); }],
     ['repart', 'Où va l\'argent', function(){ return plier('repart', repartitionCard()); }],
     ['pareto', 'Pareto', function(){ return avance() ? plier('pareto', paretoCard()) : ''; }],
