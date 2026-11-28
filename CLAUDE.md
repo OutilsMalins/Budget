@@ -209,10 +209,16 @@ Chaque onglet est construit par `pageCartes(onglet, [[id, nom, fonction], …])`
 
 ### Tutoriel (28/11/2026)
 
-- Petit tour en 7 étapes (`tutoEtapes`, `tutoHtml`, `state.tuto`) : bienvenue, Budget, comptes (Mois → Mes comptes), ＋ Ajouter, Mois, Bilan, Réglages. Chaque étape ouvre l'onglet concerné et l'entoure dans la barre (`.tuto-hl`) ; carte en bas au-dessus d'un fond grisé.
+- Petit tour en 12 étapes (`tutoEtapes`, `tutoHtml`, `state.tuto`) : bienvenue, Budget (revenus/postes, livrets/placements, aides), Mes comptes, ＋ Ajouter, Mois (solde, revenus/prélèvements/dépenses), Bilan (analyses, Clôturer, question PDF), Réglages. Demande de l'utilisateur : **montrer à chaque étape l'endroit dont on parle** → chaque étape a ses cibles `c:[sélecteurs]`, entourées et passées au-dessus du fond grisé (`tutoCibles`, `.tuto-cible`), avec défilement jusqu'à elles ; si elles passent sous la bulle, la bulle va en haut (`.tuto-haut`). Pendant le tutoriel : marge en bas de `#app`, pas de toast.
 - Montré **une fois par téléphone** (`localStorage bc_tuto_vu`), à tout le monde (y compris les utilisateurs existants), « Passer » possible ; à revoir dans Réglages → « Affichage et aide » → « Revoir le tutoriel ». À la fin : onglet Budget si le budget est vide, sinon Mois.
-- Les tests posent `bc_tuto_vu = 1` pour que le tutoriel ne cache pas l'appli ; `tests/auto.js` le parcourt.
-- Le texte décrit seulement ce que fait l'appli. Si un onglet ou un bouton change, mettre le tutoriel à jour.
+- Les tests posent `bc_tuto_vu = 1` pour que le tutoriel ne cache pas l'appli ; `tests/auto.js` le parcourt (chaque étape doit entourer quelque chose).
+- Le texte décrit seulement ce que fait l'appli. Si un onglet, une carte (`data-cw`) ou un bouton change, mettre le tutoriel à jour.
+
+### Bilan en PDF à la clôture (28/11/2026)
+
+- Question posée dans le tutoriel (« Oui, à chaque clôture » / « Non merci ») et interrupteur dans Réglages → Automatismes. Réglage **par appareil** : `localStorage bc_pdfauto` ('0' = non ; absent ou '1' = oui), `pdfAuto()`.
+- Oui : à la clôture, les bibliothèques PDF sont chargées ; **sur ordinateur** le PDF se télécharge tout seul (dossier de téléchargements du navigateur) ; **sur iPhone** (`estIOS()`) Safari exige un toucher : le bandeau « Enregistrer le PDF » apparaît, puis feuille de partage → « Enregistrer dans Fichiers » → dossier au choix. Une page web ne peut pas écrire seule dans un dossier choisi une fois pour toutes (limite dite à l'utilisateur).
+- Non : pas de bandeau ni de téléchargement ; le PDF reste disponible dans l'Historique des mois.
 
 ### Les onglets (description d'avant le 28/11/2026, voir ci-dessus pour la nouvelle répartition)
 

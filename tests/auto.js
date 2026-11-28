@@ -142,9 +142,17 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   /* tutoriel : montré une fois, 7 étapes, puis plus jamais ; à revoir dans Réglages */
   await p.evaluate(() => { localStorage.removeItem('bc_tuto_vu'); state.tutoFait = false; state.tuto = null; render(); }); await p.waitForTimeout(300);
   verif('tutoriel : affiché au premier lancement', !!(await p.$('.tuto-carte')));
-  let etapes = 1;
-  while (await p.$('#tutoPasser')) { await p.click('#tutoSuiv'); await p.waitForTimeout(150); etapes++; }
-  verif('tutoriel : 7 étapes', etapes === 7, etapes);
+  let etapes = 1, sansCible = [];
+  for (;;) {
+    if (etapes > 1 && !(await p.$('.tuto-cible'))) sansCible.push(etapes);
+    if (await p.$('#tutoPdfOui')) { await p.click('#tutoPdfOui'); }
+    else if (await p.$('#tutoPasser')) { await p.click('#tutoSuiv'); }
+    else break;
+    await p.waitForTimeout(200); etapes++;
+  }
+  verif('tutoriel : 12 étapes', etapes === 12, etapes);
+  verif('tutoriel : chaque étape entoure l\'endroit dont elle parle', !sansCible.length, 'sans cible : ' + sansCible.join(','));
+  verif('tutoriel : question PDF → réponse gardée', (await p.evaluate(() => localStorage.getItem('bc_pdfauto'))) === '1');
   verif('tutoriel : dernière étape sur Réglages', await p.evaluate(() => state.tab === 'reglages'));
   await p.click('#tutoSuiv'); await p.waitForTimeout(300);
   verif('tutoriel : fermé et mémorisé', !(await p.$('.tuto-carte')) && (await p.evaluate(() => localStorage.getItem('bc_tuto_vu'))) === '1');
@@ -154,6 +162,11 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   verif('tutoriel : « Revoir le tutoriel » le relance', !!(await p.$('.tuto-carte')));
   await p.click('#tutoPasser'); await p.waitForTimeout(300);
   verif('tutoriel : « Passer » le ferme', !(await p.$('.tuto-carte')));
+  await p.click('[data-tab="reglages"]'); await p.waitForTimeout(300);
+  await p.click('#pdfAutoSw'); await p.waitForTimeout(300);
+  verif('Réglages : « Bilan en PDF à chaque clôture » désactivable', (await p.evaluate(() => localStorage.getItem('bc_pdfauto'))) === '0' && !(await p.evaluate(() => pdfAuto())));
+  await p.evaluate(() => { state.justClosed = state.history[0] && state.history[0]._id; state.tab = 'bilan'; render(); }); await p.waitForTimeout(200);
+  verif('PDF désactivé : pas de bandeau après la clôture', !(await p.$('.pdf-banner')));
   await p.click('[data-tab="budget"]'); await p.waitForTimeout(300);
   verif('aides épargne et investissement visibles sans fonctions avancées', !!(await p.$('[data-cw="guide-ep"] .card')) && !!(await p.$('[data-cw="guide-inv"] .card')));
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
