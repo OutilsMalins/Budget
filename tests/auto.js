@@ -89,6 +89,10 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   await p.fill('#raLabel', 'Vente vélo'); await p.fill('#raMontant', '120'); await p.click('#raOk'); await p.waitForTimeout(300);
   const pon = await p.evaluate(() => state.data.revenus.find(r => r.label === 'Vente vélo'));
   verif('revenu ponctuel ajouté (reçu, prévu 0)', pon && pon.ponctuel && pon.recu && pon.reel === 120 && pon.budget === 0);
+  await p.fill('#raLabel', 'Allocation'); await p.fill('#raMontant', '200'); await p.check('#raRecurrent'); await p.waitForTimeout(200);
+  await p.fill('#raLabel', 'Allocation'); await p.fill('#raMontant', '200'); await p.click('#raOk'); await p.waitForTimeout(300);
+  const rec = await p.evaluate(() => state.data.revenus.find(r => r.label === 'Allocation'));
+  verif('revenu « chaque mois » ajouté depuis Ajouter (prévu 200, reçu, jour noté)', rec && !rec.ponctuel && rec.budget === 200 && rec.recu && rec.jour >= 1, JSON.stringify(rec));
   await p.click('[data-addmode="especes"]'); await p.waitForTimeout(300);
   verif('mode Espèces : seul le porte-monnaie est proposé', JSON.stringify(await p.$$eval('#qaCompte option', o => o.map(x => x.value))) === '["especes"]');
   await p.selectOption('#qaPoste', 'l2'); await p.fill('#qaLabel', 'Marché'); await p.fill('#qaMontant', '7'); await p.click('#qaAdd'); await p.waitForTimeout(300);
