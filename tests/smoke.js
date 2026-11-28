@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..');
   const browser = await chromium.launch();
   const p = await browser.newPage({viewport: {width: 390, height: 844}});
   const errors = []; p.on('pageerror', e => errors.push(e.message));
-  await p.addInitScript(s => { window.__initStore = s; }, seed);
+  await p.addInitScript(s => { window.__initStore = s; localStorage.setItem('bc_tuto_vu', '1'); }, seed);
   await p.goto('file://' + page); await p.waitForTimeout(1200);
   if (await p.$('#seedBtn')) { await p.click('#seedBtn'); await p.waitForTimeout(800); }
   for (const tab of ['saisie', 'budget', 'ajout', 'bilan', 'reglages']) {

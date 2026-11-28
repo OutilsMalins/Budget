@@ -56,6 +56,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   const browser = await chromium.launch();
   async function nouvellePage(chemin){
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}});
+    await ctx.addInitScript(() => { try{ localStorage.setItem('bc_tuto_vu', '1'); }catch(e){} });
     const p = await ctx.newPage();
     p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     p.logs = []; p.on('console', m => { if(m.type() === 'error' || m.type() === 'warning') p.logs.push(m.text().slice(0, 300)); });
