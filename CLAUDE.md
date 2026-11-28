@@ -33,7 +33,7 @@ essai/index.html          version d'essai (…/Budget/essai/), gardée pour test
 apple-touch-icon.png      icône iPhone (180×180, € blanc sur bleu)
 firestore.rules           COPIE DE RÉFÉRENCE des règles Firestore (adresses factices : voir Déploiement)
 tests/stub-claude.js      fausse base de données pour tester la source dans un navigateur
-tests/smoke.js            test Playwright : 7 onglets, erreurs JS, boucle de rendu, captures
+tests/smoke.js            test Playwright : 5 onglets, erreurs JS, boucle de rendu, captures
 tests/auto.js             automatismes, virements programmés, suggestions, chèques
 tests/comptes.js          comptes multiples : anciennes données = mêmes soldes, CHF, virements, clôture
 tests/rules.test.js       règles Firestore dans l'émulateur (40 cas)
@@ -199,7 +199,15 @@ Chaque onglet est construit par `pageCartes(onglet, [[id, nom, fonction], …])`
 - **Revenu** (28/11/2026 : tout se fait ici, plus besoin d'aller dans Budget) : un revenu prévu arrivé (« Reçu », `r.recuLe`), un nouveau **« Revenu récurrent »** (case `raRecurrent` ; l'utilisateur veut des termes « pro » : pas « revient chaque mois ») → ligne normale de `revenus` : `budget` = montant, reçu ce mois, `jour` = jour de la date, `autoMois` = mois en cours ; ensuite coché tout seul), ou un **revenu ponctuel** (vente, prime…) = une ligne de `revenus` avec `ponctuel:true, budget:0, recu:true, date`. À la clôture, les ponctuels sont retirés de la liste (ils restent dans l'archive du mois) ; ils sont ignorés par le prévisionnel.
 - Onglet **Mois** = pour voir : carte des comptes, suggestions, « Mes postes ce mois » (barres), « Dernières dépenses ». Onglet **Comptes** = liste, virements du mois, taux (le formulaire de virement est dans Ajouter). « Virement », « Puiser », les suggestions « Renflouer / Verser / Voir / Noter » mènent à Ajouter.
 
-### Les 7 onglets
+### 5 onglets et « Fonctions avancées » (28/11/2026, demande de l'utilisateur : « l'appli est trop grosse »)
+
+- Barre : **Mois · Budget · ＋ Ajouter · Bilan · Réglages**. Les anciens onglets `comptes` et `epargne` n'existent plus : `render()` et la lecture de `bc_tab` les redirigent (comptes → `saisie`, epargne → `budget`). `pageComptes` et `pageEpargne` ont été retirées (leurs cartes sont gardées).
+- **Ajouter** = seulement les 6 carrés et le formulaire (l'utilisateur ne veut plus y voir les dépenses saisies ni les revenus).
+- **Mois** (`pageSaisie`) : comptes et reste à dépenser, suggestions, « Revenus et prélèvements » (`aCocherCard`), « Dépenses du mois » (`renderAchatsCard('liste')`, ouverte par défaut, recherche), mes postes, virements et épargne du mois (`mouvementsCard`), « Mes comptes » (repliée, `plier('cpts')` : les boutons de compte l'ouvrent), taux de change. « Dernières dépenses » a été retirée (doublon de la liste complète).
+- **Budget** : revenus, postes, épargne, investissements, « Épargne du mois » (liste modifiable, sans formulaire : on ajoute dans Ajouter → Épargne).
+- **Fonctions avancées** (Réglages → Affichage, `avance()`, `localStorage bc_avance`, **cachées par défaut**, rien n'est effacé) : analyses (`coachCard`) et Pareto dans Bilan ; résumé de l'épargne et les deux aides dans Budget ; prévisionnel (bouton « Préparer <mois> ») — montré quand même s'il contient déjà des montants (ils s'appliquent à la clôture) ; taux de change — montré quand même si un taux manque. Le tri et les filtres des postes restent toujours visibles.
+
+### Les onglets (description d'avant le 28/11/2026, voir ci-dessus pour la nouvelle répartition)
 
 - **Mois (`pageSaisie`)**, quatre cartes :
   - **`compteCard`** : total disponible sur tous les comptes + un bouton par compte, bouton « Virement », deux fins de mois estimées (« si plus aucune dépense » et « en dépensant tout le prévu », tous comptes), « cette semaine », les retards, « Puiser dans l'épargne » (prépare un virement). Le retrait/dépôt d'espèces et le détail du calcul sont passés dans l'onglet Comptes (virement, et détail par compte).

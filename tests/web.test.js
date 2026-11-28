@@ -86,7 +86,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   await A.click('#bvCreer');
   verif('Alice : budget créé, écran « Votre budget est prêt »', await jusqua(() => A.$('#seedBtn')));
   await cliquerJusqua(A, '#seedBtn');
-  verif('Alice : l\'appli s\'ouvre', await jusqua(() => A.$('[data-tab="comptes"]')), A.errs.join(' | ') + ' / logs: ' + A.logs.join(' || ') + ' / état: ' + JSON.stringify(await A.evaluate(() => ({exists: state.exists, ready: state.ready, db: !!state.db, ctx: Object.keys(localStorage).filter(k=>k.startsWith('bc_ctx')).map(k=>localStorage.getItem(k))}))));
+  verif('Alice : l\'appli s\'ouvre', await jusqua(() => A.$('[data-tab="saisie"]')), A.errs.join(' | ') + ' / logs: ' + A.logs.join(' || ') + ' / état: ' + JSON.stringify(await A.evaluate(() => ({exists: state.exists, ready: state.ready, db: !!state.db, ctx: Object.keys(localStorage).filter(k=>k.startsWith('bc_ctx')).map(k=>localStorage.getItem(k))}))));
   await A.click('[data-tab="ajout"]'); await A.waitForSelector('#qaLabel');
   await A.fill('#qaLabel', 'Boulangerie'); await A.fill('#qaMontant', '4,20'); await A.click('#qaAdd');
   const fid = await A.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('bc_ctx_')))).foyerId);
@@ -111,7 +111,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   verif('Carole : refus tant que l\'adresse n\'est pas confirmée', await jusqua(async () => (await C.textContent('#bvInvMsg')).includes('Confirmez')));
   verif('Carole : e-mail de vérification envoyé', await verifierEmail('carole@test.fr'));
   await C.click('#bvInvOk');
-  verif('Carole : rejoint et voit la dépense d\'Alice', await jusqua(async () => { const b = await C.$('[data-tab="ajout"]'); if(!b) return false; await C.evaluate(() => { state.tab = 'ajout'; state.sec = Object.assign(state.sec||{}, {deplist: true}); render(); }); return (await C.textContent('body')).includes('Boulangerie'); }, 15000));
+  verif('Carole : rejoint et voit la dépense d\'Alice', await jusqua(async () => { const b = await C.$('[data-tab="saisie"]'); if(!b) return false; await C.evaluate(() => { state.tab = 'saisie'; state.sec = Object.assign(state.sec||{}, {deplist: true}); render(); }); return (await C.textContent('body')).includes('Boulangerie'); }, 15000));
   await C.click('[data-tab="reglages"]');
   verif('Carole : 2 membres affichés', await jusqua(async () => { const t = await C.textContent('body'); return t.includes('alice@test.fr') && t.includes('carole@test.fr'); }));
 
@@ -160,7 +160,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   await B.waitForSelector('#impFile', {state: 'attached'});
   await B.setInputFiles('#impFile', path.join(out, 'copie.json'));
   verif('Bob : copie de secours importée', await jusqua(async () => (await B.textContent('#monthTitle').catch(() => '')) === 'Importé', 12000));
-  await B.click('[data-tab="comptes"]');
+  await B.click('[data-tab="saisie"]');
   verif('Bob : soldes repris de la copie (compte 1 420 €, espèces 50 €)', await jusqua(async () => { const t = (await B.textContent('body')).replace(/\s/g, ''); return t.includes('1420,00€') && t.includes('50,00€'); }));
 
   /* --- compte d'origine : retrouve les données d'origine --- */
@@ -168,7 +168,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   await O.waitForSelector('#lgEmail');
   await O.fill('#lgEmail', ORIG); await O.fill('#lgPass', 'motdepasse1'); await O.click('#lgBtn');
   verif('compte d\'origine : budget d\'origine ouvert', await jusqua(async () => (await O.textContent('#monthTitle').catch(() => '')) === 'Budget d\'origine'));
-  await O.click('[data-tab="comptes"]');
+  await O.click('[data-tab="saisie"]');
   verif('compte d\'origine : solde du compte repris (1 234 €)', await jusqua(async () => (await O.textContent('body')).replace(/\s/g, '').includes('1234,00€')));
   await O.click('[data-tab="reglages"]');
   verif('compte d\'origine : pas d\'invitation possible', await jusqua(async () => (await O.textContent('body')).includes('Budget d\'origine') && !(await O.$('#rgInvEmail'))));
@@ -182,7 +182,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   await E.click('#bvCreer');
   verif('essai : budget d\'essai créé', await jusqua(() => E.$('#seedBtn')));
   await cliquerJusqua(E, '#seedBtn');
-  verif('essai : l\'appli s\'ouvre sur le budget d\'essai', await jusqua(async () => !!(await E.$('[data-tab="comptes"]')) && (await E.textContent('#monthTitle')) !== 'Budget d\'origine'));
+  verif('essai : l\'appli s\'ouvre sur le budget d\'essai', await jusqua(async () => !!(await E.$('[data-tab="saisie"]')) && (await E.textContent('#monthTitle')) !== 'Budget d\'origine'));
   await E.click('[data-tab="ajout"]'); await E.waitForSelector('#qaLabel');
   await E.fill('#qaLabel', 'Essai'); await E.fill('#qaMontant', '99'); await E.click('#qaAdd');
   await attendre(800);
