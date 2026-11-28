@@ -1094,62 +1094,48 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 
-/* ===== Mise à jour automatique =====
+/* ===== Mise à jour =====
    Une appli posée sur l'écran d'accueil de l'iPhone garde l'ancienne page en mémoire.
-   À l'ouverture, au retour dans l'appli et toutes les 30 minutes, on relit la page en
-   ligne (sans cache). Si son numéro de version a changé :
-   - personne ne saisit rien → l'appli se recharge toute seule (après l'envoi des
-     dernières écritures à la base) ;
-   - une saisie est en cours → bandeau « Mettre à jour », et rechargement automatique
-     dès que la saisie est finie.
-   On recharge avec ?v=<version> : une adresse nouvelle, donc jamais l'ancienne copie. */
-var BC_VERSION = "0d7c23bdc7";
+   À l'ouverture, au retour dans l'appli et toutes les 10 minutes, on relit la page en
+   ligne (sans cache). Si son numéro de version a changé, un bandeau « Mettre à jour »
+   apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
+   Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
+   (une adresse nouvelle, donc jamais l'ancienne copie). */
+var BC_VERSION = "6034433bf9", BC_DATE = "28/11/2026";
 (function(){
-  var nouvelle = null, dernier = 0, bandeau = null;
-  /* une saisie en cours ? (champ actif, brouillon rempli, fenêtre de confirmation ouverte…) */
-  function occupe(){
-    var a = document.activeElement;
-    if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
-    var S = window.state; if(!S) return false;
-    if(S.draft && (S.draft.label || S.draft.montant)) return true;
-    if(S.vir && (S.vir.montant || S.vir.note)) return true;
-    if(S.draftRev && (S.draftRev.label || S.draftRev.montant)) return true;
-    if(S.draftVersement && S.draftVersement.montant) return true;
-    if(S.pgDraft || S.editMois || S.confirmClose || S.ordreEdit || S.dragging || S.writing || S.saveTimer) return true;
-    return false;
-  }
+  var nouvelle = null, dernier = 0;
   function recharger(){
-    var go = function(){ location.replace(location.pathname + '?v=' + nouvelle); };
+    var b = document.getElementById('majOk'); if(b){ b.disabled = true; b.textContent = 'Mise à jour…'; }
+    var go = function(){ location.replace(location.pathname + '?v=' + (nouvelle || Date.now())); };
     try{ if(window.firebase && firebase.apps.length){ var p = firebase.firestore().waitForPendingWrites(); var t = setTimeout(go, 4000); p.then(function(){ clearTimeout(t); go(); }, go); return; } }catch(e){}
     go();
   }
   function montrerBandeau(){
-    if(bandeau) return;
-    bandeau = document.createElement('div');
-    bandeau.className = 'maj-bandeau';
-    bandeau.innerHTML = '<span>Nouvelle version de l\'appli. Elle s\'installera dès que vous aurez fini votre saisie.</span><button type="button" id="majOk">Mettre à jour</button>';
-    document.body.appendChild(bandeau);
+    if(document.getElementById('majBandeau')) return;
+    var b = document.createElement('div');
+    b.className = 'maj-bandeau'; b.id = 'majBandeau';
+    b.innerHTML = '<span><b>Mise à jour disponible</b><br>Une nouvelle version de l\'appli est prête.</span><button type="button" id="majOk">Mettre à jour</button>';
+    document.body.appendChild(b);
     document.getElementById('majOk').onclick = recharger;
   }
-  function appliquer(){
-    if(!nouvelle) return;
-    if(occupe()){ montrerBandeau(); setTimeout(appliquer, 15000); return; }
-    recharger();
-  }
-  function verifier(force){
-    if(nouvelle){ appliquer(); return; }
-    if(!window.fetch || (!force && Date.now() - dernier < 60000)) return;
+  /* cb(etat) : 'nouvelle' | 'a-jour' | 'erreur' */
+  function verifier(force, cb){
+    if(nouvelle){ montrerBandeau(); if(cb) cb('nouvelle'); return; }
+    if(!window.fetch || (!force && Date.now() - dernier < 30000)){ if(cb) cb('a-jour'); return; }
     dernier = Date.now();
-    fetch(location.pathname + '?verif=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
+    fetch(location.pathname + '?verif=' + Date.now(), {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('http'); return r.text(); }).then(function(t){
       var m = String(t).match(/var BC_VERSION = "([0-9a-f]+)"/);
-      if(!m || m[1]===BC_VERSION) return;
-      nouvelle = m[1];
-      appliquer();
-    }).catch(function(){});
+      if(m && m[1]!==BC_VERSION){ nouvelle = m[1]; montrerBandeau(); if(cb) cb('nouvelle'); }
+      else if(cb) cb(m ? 'a-jour' : 'erreur');
+    }).catch(function(){ if(cb) cb('erreur'); });
   }
-  window.addEventListener('load', function(){ setTimeout(function(){ verifier(true); }, 2500); });
+  window.bcVerifierMaj = verifier;
+  window.bcRecharger = recharger;
+  window.addEventListener('load', function(){ setTimeout(function(){ verifier(true); }, 2000); });
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') verifier(false); });
-  setInterval(function(){ verifier(true); }, 30*60*1000);
+  window.addEventListener('focus', function(){ verifier(false); });
+  window.addEventListener('pageshow', function(){ verifier(false); });
+  setInterval(function(){ verifier(true); }, 10*60*1000);
   /* l'adresse ?v=… a servi : on la remet propre (même page, rien n'est rechargé) */
   if(/[?&]v=/.test(location.search)) try{ history.replaceState(null, '', location.pathname); }catch(e){}
 })();
@@ -1596,6 +1582,9 @@ window.BC_HOOKS = {
       }
       h += '<div class="rg-msg" id="rgFoyerMsg"></div></div>';
     }
+    /* version de l'appli */
+    h += '<div class="card"><h3>Version de l\'appli</h3><div class="rg-row"><span>Installée sur ce téléphone</span><b>'+esc(BC_VERSION.slice(0,7))+' · '+esc(BC_DATE)+'</b></div>'+
+      '<div class="tf-row" style="margin-top:8px;"><button class="btn btn-ghost btn-sm" id="majCherche">Rechercher une mise à jour</button><button class="btn btn-ghost btn-sm" id="majForce">Recharger l\'appli</button></div><div class="rg-msg" id="majMsg"></div></div>';
     /* sauvegarde */
     h += '<div class="card"><h3>Copie de secours</h3><p class="hint-line" style="margin-top:0;">Un fichier (.json) avec toutes les données du budget, à garder dans vos Fichiers. Les bilans lisibles (PDF) se téléchargent dans l\'onglet Bilan.</p>'+
       '<div class="tf-row" style="margin-top:10px;"><button class="btn btn-ghost" id="fbExport">Télécharger la copie de secours</button></div><div class="rg-msg" id="fbExportMsg"></div></div>';
@@ -1647,6 +1636,12 @@ window.BC_HOOKS = {
     var v = $('rgVerif'); if(v) v.onclick = function(){ USER.sendEmailVerification().then(function(){ msg('rgCptMsg', 'E-mail de vérification envoyé à '+emailDe(USER)+'.', 'ok'); }).catch(function(e){ msg('rgCptMsg', msgErr(e), 'ko'); }); };
     var pw = $('rgPass'); if(pw) pw.onclick = function(){ auth.sendPasswordResetEmail(emailDe(USER)).then(function(){ msg('rgCptMsg', 'Lien envoyé à '+emailDe(USER)+'.', 'ok'); }).catch(function(e){ msg('rgCptMsg', msgErr(e), 'ko'); }); };
     var ex = $('fbExport'); if(ex) ex.onclick = function(){ exporter($('fbExportMsg')); };
+    var mc = $('majCherche');
+    if(mc) mc.onclick = function(){
+      msg('majMsg', 'Recherche…', '');
+      window.bcVerifierMaj(true, function(e){ msg('majMsg', e==='nouvelle' ? 'Une mise à jour est disponible : touchez « Mettre à jour » en bas de l\'écran.' : (e==='a-jour' ? 'Vous avez la dernière version.' : 'Impossible de vérifier (pas de connexion ?).'), e==='erreur' ? 'ko' : 'ok'); });
+    };
+    var mf = $('majForce'); if(mf) mf.onclick = function(){ window.bcRecharger(); };
     var nom = $('rgNom');
     if(nom) nom.onchange = function(){
       var n = nom.value.trim().slice(0,60) || 'Mon budget';
