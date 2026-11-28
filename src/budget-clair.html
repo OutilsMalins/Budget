@@ -1279,7 +1279,7 @@ async function initDb(){
   });
 }
 function applyConfigSnapshot(snap){
-  if(!snap.exists){ state.data = null; state.exists = false; state.ready = true; render(); return; }
+  if(!snap.exists){ var avant = state.exists || !state.ready; state.data = null; state.exists = false; state.ready = true; if(avant) render(); else requestRender(); return; }
   var incoming = normalizeData(JSON.parse(JSON.stringify(snap.data())));
   if(!state.data){ state.data = incoming; }
   else {
@@ -1749,12 +1749,12 @@ function autoProgrammes(){
     if(p.actif===false || p.dernierMois===d.moisCle || !(+p.montant>0) || +p.jour > today) return;
     if(!mouvementValide(p.de) || !mouvementValide(p.vers) || p.de===p.vers) return;
     var date = d.moisCle+'-'+String(Math.min(Math.max(1, +p.jour||1), j.total)).padStart(2,'0');
-    var ok = enregistrerMouvement({de:p.de, vers:p.vers, montant:+p.montant, date:date, note:p.note||'Virement programmé', id:'p'+p.id+'_'+d.moisCle, auto:true});
+    var ok = enregistrerMouvement({de:p.de, vers:p.vers, montant:+p.montant, date:date, note:p.note||'Virement permanent', id:'p'+p.id+'_'+d.moisCle, auto:true});
     if(ok){ p.dernierMois = d.moisCle; faits.push(money(+p.montant, virDev(p.de))+' '+virLabel(p.de)+' → '+virLabel(p.vers)); }
   });
   if(faits.length){
     persist(true, ['programmes']);
-    setTimeout(function(){ toast('Virement'+(faits.length>1?'s':'')+' programmé'+(faits.length>1?'s':'')+' enregistré'+(faits.length>1?'s':'')+' : '+faits.map(escHtml).join(' ; '), 'good'); }, 80);
+    setTimeout(function(){ toast('Virement'+(faits.length>1?'s':'')+' permanent'+(faits.length>1?'s':'')+' enregistré'+(faits.length>1?'s':'')+' : '+faits.map(escHtml).join(' ; '), 'good'); }, 80);
   }
 }
 /* Enregistre un virement : compte → compte, compte → placement, placement → compte.
@@ -2293,8 +2293,8 @@ function automatismesCard(){
   h += interrupteur('prelev', 'Cocher les prélèvements à leur date', 'Le jour noté (« le … » dans À cocher), au montant prévu');
   h += interrupteur('revenus', 'Cocher les revenus à leur date', 'Salaire, allocations… le jour noté, au montant prévu');
   h += interrupteur('sugg', 'Suggestions sur l\'écran Mois', 'Découvert, épargne pas encore versée, doublons, mois à clôturer…');
-  h += '<div class="sub-t">Virements programmés</div>';
-  if(!P.length) h += '<p class="hint-line" style="margin-top:2px;">Aucun. Cochez « Répéter chaque mois » en faisant un virement (onglet Comptes), ou ajoutez-en un ici.</p>';
+  h += '<div class="sub-t">Virements permanents</div>';
+  if(!P.length) h += '<p class="hint-line" style="margin-top:2px;">Aucun. Cochez « Virement permanent » en faisant un virement (onglet Ajouter), ou ajoutez-en un ici.</p>';
   P.forEach(function(p){
     var key = 'pg:'+p.id, armed = state.armedDelete===key;
     h += '<div class="pg-row'+(p.actif===false?' off':'')+'"><span class="pg-txt"><b>'+escHtml(virLabel(p.de))+' → '+escHtml(virLabel(p.vers))+'</b><em>'+money(+p.montant||0, virDev(p.de))+' · le '+jourTxt(p.jour)+' de chaque mois'+(p.note?' · '+escHtml(p.note):'')+(p.actif===false?' · en pause':'')+'</em></span>'+
@@ -2310,7 +2310,7 @@ function automatismesCard(){
     h += '<label class="f"><span>Le (jour du mois)</span><input type="text" inputmode="numeric" autocomplete="off" class="num-input" id="pgJour" value="'+escapeAttr(f.jour)+'" placeholder="1 à 31"></label>';
     h += '<label class="f f-wide"><span>Note</span><input class="text-input" id="pgNote" value="'+escapeAttr(f.note||'')+'" placeholder="Facultatif (ex. épargne PEA)"></label>';
     h += '</div><div class="tf-row" style="margin-top:10px;"><button class="btn btn-primary btn-sm" id="pgOk">Programmer</button><button class="btn btn-ghost btn-sm" id="pgNo">Annuler</button></div>';
-  } else h += '<button class="add-row-btn" id="pgAdd">+ Programmer un virement</button>';
+  } else h += '<button class="add-row-btn" id="pgAdd">+ Ajouter un virement permanent</button>';
   h += '</div>';
   return h;
 }
@@ -2369,7 +2369,7 @@ function suggestions(t){
     var prop = Math.floor(Math.max(0, fin - Math.max(0, t.totalDebut))/10)*10;
     if(prop >= 50) out.push({k:'surplus', ton:'good', txt:'D\'après votre budget, vous finiriez le mois avec <b>'+eur0(prop)+'</b> de plus qu\'au début.', btn:'Mettre de côté', act:'verser:'+prop});
   }
-  virementsRecurrents().forEach(function(x){ out.push({k:'rec-'+cleTf(x), ton:'info', txt:'Vous avez fait <b>'+escHtml(virLabel(x.de))+' → '+escHtml(virLabel(x.vers))+'</b> ('+money(x.montant, virDev(x.de))+') les deux derniers mois.', btn:'Programmer', act:'programmer:'+cleTf(x)}); });
+  virementsRecurrents().forEach(function(x){ out.push({k:'rec-'+cleTf(x), ton:'info', txt:'Vous avez fait <b>'+escHtml(virLabel(x.de))+' → '+escHtml(virLabel(x.vers))+'</b> ('+money(x.montant, virDev(x.de))+') les deux derniers mois.', btn:'Rendre permanent', act:'programmer:'+cleTf(x)}); });
   var sansJour = d.lignes.filter(function(l){ return l.type==='fixe' && (+l.budget||0)>0 && !isSet(l.jour); }).length +
                  d.revenus.filter(function(r){ return (+r.budget||0)>0 && !isSet(r.jour); }).length;
   if(sansJour && (autoOn('prelev') || autoOn('revenus'))) out.push({k:'jours', ton:'info', txt:sansJour+' revenu'+(sansJour>1?'s ou prélèvements':' ou prélèvement')+' sans jour noté : avec le jour, l\'appli les coche toute seule.', btn:'Noter', act:'jours'});
@@ -2506,7 +2506,7 @@ function guideEpargneCard(){
   h += sec('g-lep', false, 'LEP', ficheHtml('lep'), 'sec guide-sec') + sec('g-la', false, 'Livret A', ficheHtml('livretA'), 'sec guide-sec') + sec('g-ldds', false, 'LDDS', ficheHtml('ldds'), 'sec guide-sec');
   h += '<div class="sub-t">3. Pour un projet à quelques années</div>';
   h += sec('g-pel', false, 'PEL (immobilier)', ficheHtml('pel'), 'sec guide-sec') + sec('g-av1', false, 'Assurance-vie (fonds euros)', ficheHtml('av'), 'sec guide-sec');
-  h += '<div class="guide-astuce">Astuce automatique : programmez un virement vers votre livret le jour où le salaire arrive (Réglages → Virements programmés). Épargner d\'abord, dépenser ensuite.</div>';
+  h += '<div class="guide-astuce">Astuce automatique : programmez un virement vers votre livret le jour où le salaire arrive (Réglages → Virements permanents). Épargner d\'abord, dépenser ensuite.</div>';
   h += AVERT + '</div>';
   return h;
 }
@@ -2568,21 +2568,22 @@ function revenuAjoutCard(){
   if(!compteById(rv.compte)) rv.compte = 'compte';
   var dv = devDe(rv.compte), attendus = d.revenus.filter(function(r){ return !r.recu && !r.ponctuel; });
   var h = '<div class="card"><h3>Revenu reçu '+aideBtn('revajout')+'</h3>';
-  h += aideTxt('revajout', 'Un revenu <b>prévu</b> (salaire, allocations…) se prépare dans l\'onglet Budget : ici, vous le marquez comme reçu. Un <b>autre revenu</b> (vente, prime, cadeau, remboursement d\'un ami…) ne compte que pour ce mois-ci.');
+  h += aideTxt('revajout', 'Notez tous vos revenus ici. Cochez « Revenu récurrent » pour un salaire ou une allocation : il sera prévu tous les mois et se cochera tout seul à la même date. Sans la case (vente, prime, cadeau…), il ne compte que pour ce mois-ci.');
   if(attendus.length){
     h += '<div class="sub-t" style="margin-top:0;">Un revenu prévu est arrivé</div><div class="cm-list">'+attendus.map(function(r){
       var dvr = estDevise(r) ? r.devise : 'EUR';
       return '<div><span style="display:block;"><b style="color:var(--ink);">'+escHtml(r.label||'(sans nom)')+'</b><em style="margin:0;display:block;">'+escHtml(cptLabel(cptRev(r)))+(isSet(r.jour)?' · le '+(+r.jour):'')+'</em></span><span style="flex:0 0 auto;"><b>'+money(valDev(r,'budget'), dvr)+'</b> <button class="btn-mini btn-ok" data-revrecu="'+escapeAttr(r.id)+'">Reçu</button></span></div>';
     }).join('')+'</div>';
-    h += '<div class="sub-t">Ou un autre revenu</div>';
+    h += '<div class="sub-t">Ou un nouveau revenu</div>';
   }
   h += '<div class="vir-grid">';
   h += '<label class="f f-full"><span>Nom</span><input class="text-input" id="raLabel" value="'+escapeAttr(rv.label)+'" placeholder="ex. Vente Vinted, prime, cadeau"></label>';
   h += '<label class="f"><span>Montant'+(dv!=='EUR'?' ('+dv+')':'')+'</span><input type="text" inputmode="decimal" autocomplete="off" class="num-input" id="raMontant" value="'+escapeAttr(rv.montant)+'" placeholder="0,00"></label>';
   h += '<label class="f"><span>Date</span><input type="date" class="text-input" id="raDate" value="'+escapeAttr(rv.date||todayISO())+'"></label>';
   h += '<label class="f f-full"><span>Arrive sur</span><select class="chip-select" id="raCompte">'+compteOptions(rv.compte)+'</select></label>';
-  h += '</div><div class="tf-row" style="margin-top:12px;"><button class="btn btn-primary" id="raOk">Ajouter le revenu</button></div>';
-  h += '<p class="hint-line">Un revenu qui revient chaque mois ? Ajoutez-le plutôt dans l\'onglet Budget (« Revenus ») : il sera prévu tous les mois et pourra se cocher tout seul.</p>';
+  h += '</div>';
+  h += '<label class="vir-rep"><input type="checkbox" class="chk" id="raRecurrent"'+(rv.recurrent?' checked':'')+'><span>Revenu récurrent<em>salaire, allocation… : prévu chaque mois, encaissé automatiquement le '+(+String(rv.date||todayISO()).slice(8,10))+'</em></span></label>';
+  h += '<div class="tf-row" style="margin-top:12px;"><button class="btn btn-primary" id="raOk">Ajouter le revenu</button></div>';
   h += '</div>';
   return h;
 }
@@ -2694,7 +2695,7 @@ function virementCard(t){
     var sa = virSolde(v.de, S), sb = virSolde(v.vers, S);
     h += '<div class="tf-apres">Après : '+escHtml(virLabel(v.de))+' <b>'+(sa==null?'—':money(sa - m, da))+'</b> · '+escHtml(virLabel(v.vers))+' <b>'+(sb==null?'—':money(sb + recu, db))+'</b></div>';
   }
-  h += '<label class="vir-rep"><input type="checkbox" class="chk" id="virRepeter"'+(v.repeter?' checked':'')+'><span>Répéter chaque mois, le même jour<em>l\'appli l\'enregistrera toute seule (modifiable dans Réglages)</em></span></label>';
+  h += '<label class="vir-rep"><input type="checkbox" class="chk" id="virRepeter"'+(v.repeter?' checked':'')+'><span>Virement permanent<em>enregistré automatiquement chaque mois à cette date (modifiable dans Réglages)</em></span></label>';
   h += '<div class="tf-row"><button class="btn btn-primary" id="virOk">Enregistrer le virement</button>'+(v.montant||v.note?'<button class="btn btn-ghost" id="virReset">Effacer</button>':'')+'</div>';
   h += '</div>';
   return h;
@@ -4929,7 +4930,8 @@ function wireEvents(){
     var raL = document.getElementById('raLabel'), raM = document.getElementById('raMontant'), raD = document.getElementById('raDate'), raC = document.getElementById('raCompte');
     if(raL) raL.oninput = function(){ rv.label = raL.value; };
     if(raM){ raM.oninput = function(){ rv.montant = raM.value; }; raM.onkeydown = function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); var ok = document.getElementById('raOk'); if(ok) ok.click(); } }; }
-    if(raD) raD.onchange = function(){ rv.date = raD.value; };
+    if(raD) raD.onchange = function(){ rv.date = raD.value; render(); };
+    var raR = document.getElementById('raRecurrent'); if(raR) raR.onchange = function(){ rv.recurrent = raR.checked; render(); };
     if(raC) raC.onchange = function(){ rv.compte = raC.value; render(); };
     var raOk = document.getElementById('raOk');
     if(raOk) raOk.onclick = function(){
@@ -4937,13 +4939,21 @@ function wireEvents(){
       if(!(m>0)){ if(raM){ raM.classList.add('field-error'); raM.focus(); } return; }
       if(!nom){ if(raL){ raL.classList.add('field-error'); raL.focus(); } return; }
       var cpt = cptOk(rv.compte), dvc = devDe(cpt);
-      var r = {id:newId('r'), label:nom, source:'autre', mode:cpt, budget:0, reel: r2(versEur(m, dvc)), recu:true, ponctuel:true, date: rv.date||todayISO()};
-      if(dvc!=='EUR'){ r.devise = dvc; r.reelDevise = m; r.budgetDevise = 0; }
+      var date = rv.date||todayISO(), r;
+      if(rv.recurrent){
+        /* revenu de chaque mois : prévu (budget), reçu ce mois-ci, coché tout seul les mois suivants */
+        r = {id:newId('r'), label:nom, source:'autre', mode:cpt, budget: r2(versEur(m, dvc)), reel: r2(versEur(m, dvc)), recu:true, recuLe: date,
+             jour: +String(date).slice(8,10) || 1, autoMois: state.data.moisCle, autoCoche:false};
+        if(dvc!=='EUR'){ r.devise = dvc; r.reelDevise = m; r.budgetDevise = m; }
+      } else {
+        r = {id:newId('r'), label:nom, source:'autre', mode:cpt, budget:0, reel: r2(versEur(m, dvc)), recu:true, ponctuel:true, date: date};
+        if(dvc!=='EUR'){ r.devise = dvc; r.reelDevise = m; r.budgetDevise = 0; }
+      }
       state.data.revenus.push(r);
       persist(true, ['revenus']);
-      state.draftRev = {label:'', montant:'', compte:cpt, date:rv.date||todayISO()};
+      state.draftRev = {label:'', montant:'', compte:cpt, date:date};
       render();
-      toast('Revenu ajouté : '+escHtml(nom)+' '+money(m, dvc), 'good');
+      toast('Revenu ajouté : '+escHtml(nom)+' '+money(m, dvc)+(r.ponctuel ? '' : ' — revenu récurrent, le '+r.jour+' de chaque mois'), 'good');
     };
   }
   /* ---------- ordre des cartes ---------- */
@@ -5117,7 +5127,7 @@ function wireEvents(){
         state.data.programmes = (state.data.programmes||[]).concat([{id:newId('p'), de:v.de, vers:v.vers, montant:m, jour:jr, note:note, actif:true, dernierMois:state.data.moisCle}]);
         persist(true, ['programmes']);
       }
-      toast(money(m, da)+' : '+escHtml(virLabel(v.de))+' → '+escHtml(virLabel(v.vers))+(v.repeter?' — programmé chaque mois le '+(+String(date).slice(8,10)):''), 'good');
+      toast(money(m, da)+' : '+escHtml(virLabel(v.de))+' → '+escHtml(virLabel(v.vers))+(v.repeter?' — virement permanent le '+(+String(date).slice(8,10))+' de chaque mois':''), 'good');
       state.vir = {de: v.de, vers: v.vers, montant:'', recu:'', recuManuel:false, date: date, note:'', repeter:false};
       render();
     };

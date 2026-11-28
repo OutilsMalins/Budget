@@ -15,6 +15,8 @@ const ORIG = 'ancien1@test.fr';
 let n = 0, ko = 0;
 function verif(nom, cond, detail){ n++; if(!cond) ko++; console.log((cond ? 'ok   ' : 'ÉCHEC') + ' ' + nom + (cond || detail == null ? '' : ' — ' + detail)); }
 const attendre = ms => new Promise(r => setTimeout(r, ms));
+/* toucher un bouton jusqu'à ce qu'il disparaisse (la page peut se redessiner pendant le toucher) */
+async function cliquerJusqua(p, sel, ms){ const t = Date.now(); while(Date.now() - t < (ms || 15000)){ const b = await p.$(sel); if(!b) return true; await b.click().catch(() => {}); await attendre(1200); } return !(await p.$(sel)); }
 async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms || 15000)){ try{ if(await fn()) return true; }catch(e){} await attendre(200); } return false; }
 
 (async () => {
@@ -56,6 +58,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
     const ctx = await browser.newContext({viewport: {width: 390, height: 844}});
     const p = await ctx.newPage();
     p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    p.logs = []; p.on('console', m => { if(m.type() === 'error' || m.type() === 'warning') p.logs.push(m.text().slice(0, 300)); });
     await p.route(/gstatic\.com\/firebasejs\/.*\/(firebase-[a-z]+-compat\.js)/, (route) => {
       const f = route.request().url().match(/(firebase-[a-z]+-compat\.js)/)[1];
       route.fulfill({status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(NM, f))});
@@ -82,8 +85,8 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   verif('Alice : écran de bienvenue', await jusqua(() => A.$('#bvCreer')));
   await A.click('#bvCreer');
   verif('Alice : budget créé, écran « Votre budget est prêt »', await jusqua(() => A.$('#seedBtn')));
-  await A.click('#seedBtn');
-  verif('Alice : l\'appli s\'ouvre', await jusqua(() => A.$('[data-tab="comptes"]')), A.errs.join(' | ') + ' / ' + (await A.textContent('body')).slice(0,200));
+  await cliquerJusqua(A, '#seedBtn');
+  verif('Alice : l\'appli s\'ouvre', await jusqua(() => A.$('[data-tab="comptes"]')), A.errs.join(' | ') + ' / logs: ' + A.logs.join(' || ') + ' / état: ' + JSON.stringify(await A.evaluate(() => ({exists: state.exists, ready: state.ready, db: !!state.db, ctx: Object.keys(localStorage).filter(k=>k.startsWith('bc_ctx')).map(k=>localStorage.getItem(k))}))));
   await A.click('[data-tab="ajout"]'); await A.waitForSelector('#qaLabel');
   await A.fill('#qaLabel', 'Boulangerie'); await A.fill('#qaMontant', '4,20'); await A.click('#qaAdd');
   const fid = await A.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('bc_ctx_')))).foyerId);
@@ -116,7 +119,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   await A.click('[data-tab="reglages"]'); await A.waitForSelector('#pfAjout');
   await A.click('#pfAjout'); await A.click('[data-pfnom="Nous"]'); await A.click('#pfCreer');
   verif('Alice : portefeuille « Nous » créé (nouveau budget vide)', await jusqua(() => A.$('#seedBtn'), 12000));
-  await A.click('#seedBtn');
+  await cliquerJusqua(A, '#seedBtn');
   await A.waitForSelector('#pfBtn'); await A.click('#pfBtn');
   verif('Alice : menu avec « Moi » et « Nous »', await jusqua(async () => { const o = await A.$$eval('.pf-item b', x => x.map(y => y.textContent)); return o.includes('Moi') && o.includes('Nous'); }, 15000));
   const nousId = await A.evaluate(() => document.querySelector('.pf-item.on').getAttribute('data-pfid'));
@@ -178,7 +181,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   verif('essai : compte d\'origine → budget d\'essai à créer (données d\'origine pas ouvertes)', await jusqua(() => E.$('#bvCreer')));
   await E.click('#bvCreer');
   verif('essai : budget d\'essai créé', await jusqua(() => E.$('#seedBtn')));
-  await E.click('#seedBtn');
+  await cliquerJusqua(E, '#seedBtn');
   verif('essai : l\'appli s\'ouvre sur le budget d\'essai', await jusqua(async () => !!(await E.$('[data-tab="comptes"]')) && (await E.textContent('#monthTitle')) !== 'Budget d\'origine'));
   await E.click('[data-tab="ajout"]'); await E.waitForSelector('#qaLabel');
   await E.fill('#qaLabel', 'Essai'); await E.fill('#qaMontant', '99'); await E.click('#qaAdd');
@@ -203,7 +206,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   /* la page a pu se redessiner au moment du toucher : on réessaie une fois si le bouton est toujours là */
   await attendre(1500); if(await V.$('#pfSupprOk:not([disabled])')) await V.click('#pfSupprOk');
   const okSuppr = await jusqua(async () => (await V.textContent('#monthTitle').catch(() => '')) === 'Budget d\'origine' && (await V.textContent('#pfBtn')).includes('Nous'), 20000);
-  verif('bascule : portefeuille d\'essai supprimé, retour sur « Nous »', okSuppr, V.errs.join(' | ') + ' / msg: ' + (await V.textContent('#rgFoyerMsg').catch(() => '?')) + ' / titre: ' + (await V.textContent('#monthTitle').catch(() => '?')) + ' / pf: ' + (await V.textContent('#pfBtn').catch(() => '?')));
+  verif('bascule : portefeuille d\'essai supprimé, retour sur « Nous »', okSuppr, V.errs.join(' | ') + ' / msg: ' + (await V.textContent('#rgFoyerMsg').catch(() => '?')) + ' / titre: ' + (await V.textContent('#monthTitle').catch(() => '?')) + ' / pf: ' + (await V.textContent('#pfBtn').catch(() => '?')) + ' / page: ' + (await V.textContent('body').catch(() => '?')).slice(0, 300) + ' / logs: ' + V.logs.join(' || ').slice(0, 600));
   let resteEssai = true, racine3 = null;
   await env.withSecurityRulesDisabled(async ctx => { const f = ctx.firestore(); resteEssai = (await f.doc('foyers/' + essaiId).get()).exists; racine3 = (await f.doc('config/main').get()).data(); });
   verif('bascule : le portefeuille d\'essai a bien disparu, les données d\'origine sont intactes', !resteEssai && racine3.report.compte === 1234);
