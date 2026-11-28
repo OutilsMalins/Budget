@@ -204,8 +204,15 @@ Chaque onglet est construit par `pageCartes(onglet, [[id, nom, fonction], …])`
 - Barre : **Mois · Budget · ＋ Ajouter · Bilan · Réglages**. Les anciens onglets `comptes` et `epargne` n'existent plus : `render()` et la lecture de `bc_tab` les redirigent (comptes → `saisie`, epargne → `budget`). `pageComptes` et `pageEpargne` ont été retirées (leurs cartes sont gardées).
 - **Ajouter** = seulement les 6 carrés et le formulaire (l'utilisateur ne veut plus y voir les dépenses saisies ni les revenus).
 - **Mois** (`pageSaisie`) : comptes et reste à dépenser, suggestions, « Revenus et prélèvements » (`aCocherCard`), « Dépenses du mois » (`renderAchatsCard('liste')`, ouverte par défaut, recherche), mes postes, virements et épargne du mois (`mouvementsCard`), « Mes comptes » (repliée, `plier('cpts')` : les boutons de compte l'ouvrent), taux de change. « Dernières dépenses » a été retirée (doublon de la liste complète).
-- **Budget** : revenus, postes, épargne, investissements, « Épargne du mois » (liste modifiable, sans formulaire : on ajoute dans Ajouter → Épargne).
-- **Fonctions avancées** (Réglages → Affichage, `avance()`, `localStorage bc_avance`, **cachées par défaut**, rien n'est effacé) : Pareto dans Bilan (les analyses `coachCard` restent toujours visibles, demande de l'utilisateur) ; résumé de l'épargne et les deux aides dans Budget ; prévisionnel (bouton « Préparer <mois> ») — montré quand même s'il contient déjà des montants (ils s'appliquent à la clôture) ; taux de change — montré quand même si un taux manque. Le tri et les filtres des postes restent toujours visibles.
+- **Budget** : revenus, postes, épargne, investissements, « Épargne du mois » (liste modifiable, sans formulaire : on ajoute dans Ajouter → Épargne), et les **deux aides** (épargne, investissement), toujours visibles (demande de l'utilisateur).
+- **Fonctions avancées** (Réglages → Affichage, `avance()`, `localStorage bc_avance`, **cachées par défaut**, rien n'est effacé) : Pareto dans Bilan (les analyses `coachCard` restent toujours visibles, demande de l'utilisateur) ; résumé de l'épargne dans Budget ; prévisionnel (bouton « Préparer <mois> ») — montré quand même s'il contient déjà des montants (ils s'appliquent à la clôture) ; taux de change — montré quand même si un taux manque. Le tri et les filtres des postes restent toujours visibles.
+
+### Tutoriel (28/11/2026)
+
+- Petit tour en 7 étapes (`tutoEtapes`, `tutoHtml`, `state.tuto`) : bienvenue, Budget, comptes (Mois → Mes comptes), ＋ Ajouter, Mois, Bilan, Réglages. Chaque étape ouvre l'onglet concerné et l'entoure dans la barre (`.tuto-hl`) ; carte en bas au-dessus d'un fond grisé.
+- Montré **une fois par téléphone** (`localStorage bc_tuto_vu`), à tout le monde (y compris les utilisateurs existants), « Passer » possible ; à revoir dans Réglages → « Affichage et aide » → « Revoir le tutoriel ». À la fin : onglet Budget si le budget est vide, sinon Mois.
+- Les tests posent `bc_tuto_vu = 1` pour que le tutoriel ne cache pas l'appli ; `tests/auto.js` le parcourt.
+- Le texte décrit seulement ce que fait l'appli. Si un onglet ou un bouton change, mettre le tutoriel à jour.
 
 ### Les onglets (description d'avant le 28/11/2026, voir ci-dessus pour la nouvelle répartition)
 

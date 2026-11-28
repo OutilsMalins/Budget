@@ -1037,6 +1037,21 @@
   .theme-pick i{display:block; height:40px; border-radius:9px;}
   .theme-pick b{display:block; font-size:13.5px;}
   .theme-pick em{display:block; font-style:normal; font-size:11.5px; color:var(--ink-muted);}
+  /* tutoriel */
+  .tuto-fond{position:fixed; inset:0; background:rgba(10,12,30,.45); z-index:30;}
+  body.tuto-on .tabbar{z-index:31;}
+  .tuto-carte{position:fixed; left:16px; right:16px; bottom:calc(92px + env(safe-area-inset-bottom,0px)); z-index:32; max-width:460px; margin:0 auto;
+    background:var(--card); color:var(--ink); border-radius:18px; padding:18px; box-shadow:0 18px 40px rgba(0,0,0,.3);}
+  .tuto-carte h3{margin:0 0 6px; font-size:17px;}
+  .tuto-carte p{margin:0; font-size:14.5px; line-height:1.45; color:var(--ink-muted);}
+  .tuto-carte p b{color:var(--ink);}
+  .tuto-pts{display:flex; gap:5px; margin:14px 0 12px;}
+  .tuto-pts i{width:7px; height:7px; border-radius:4px; background:var(--line);}
+  .tuto-pts i.on{background:var(--accent); width:18px;}
+  .tuto-act{display:flex; gap:8px; align-items:center;}
+  .tuto-act .sp{flex:1;}
+  .tab-btn.tuto-hl{box-shadow:0 0 0 2px var(--accent); animation:tutoPulse 1.4s ease-in-out infinite;}
+  @keyframes tutoPulse{50%{box-shadow:0 0 0 2px var(--accent), 0 0 0 7px rgba(79,70,229,.22);}}
 </style>
 <style>
   .prof-btn{position:absolute; top:2px; right:0; width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--ink-2); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0;}
@@ -1101,7 +1116,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "87f1362b68", BC_DATE = "28/11/2026";
+var BC_VERSION = "9a894260d3", BC_DATE = "28/11/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -2528,6 +2543,7 @@ function render(){
 
   autoPrelevements();
   /* 5 onglets depuis le 28/11/2026 : « Comptes » est dans Mois, « Épargne » dans Budget */
+  if(state.tuto==null && !state.tutoFait && !tutoVu()){ state.tuto = 0; state.tab = tutoEtapes()[0].tab; }
   if(state.tab==='comptes') state.tab = 'saisie';
   if(state.tab==='epargne') state.tab = 'budget';
   var d = state.data;
@@ -2542,10 +2558,12 @@ function render(){
   /* version page web : une page « Réglages » (compte, foyer, sauvegarde) fournie par BC_HOOKS */
   html += ({saisie:pageSaisie, ajout:pageAjout, budget:pageBudget, bilan:pageBilan, reglages:pageReglagesBase}[state.tab] || pageSaisie)();
 
+  if(state.tuto!=null) html += tutoHtml();
+  document.body.classList.toggle('tuto-on', state.tuto!=null);
   html += '<nav class="tabbar">'+
     tabBtn('saisie', ICON.home, 'Mois')+
     tabBtn('budget', ICON.list, 'Budget')+
-    '<button class="tab-btn tab-add'+(state.tab==='ajout'?' active':'')+'" data-tab="ajout" aria-label="Ajouter"><span class="ic"><i class="add-fab">'+ICON.plus+'</i></span>Ajouter</button>'+
+    '<button class="tab-btn tab-add'+(state.tab==='ajout'?' active':'')+(state.tuto!=null && state.tab==='ajout'?' tuto-hl':'')+'" data-tab="ajout" aria-label="Ajouter"><span class="ic"><i class="add-fab">'+ICON.plus+'</i></span>Ajouter</button>'+
     tabBtn('bilan', ICON.chart, 'Bilan')+
     tabBtn('reglages', ICON.gear, 'Réglages')+
     '</nav>';
@@ -2559,12 +2577,35 @@ function render(){
    réglage gardé sur ce téléphone (Réglages → Affichage) */
 function avance(){ try{ return localStorage.getItem('bc_avance')==='1'; }catch(e){ return false; } }
 function affichageCard(){
-  return '<div class="card"><h3>Affichage '+aideBtn('avance')+'</h3>'+
-    aideTxt('avance', 'Sans cette option, l\'appli montre l\'essentiel. Avec, elle ajoute : le Pareto (Bilan), le résumé et les aides pour choisir son épargne ou un investissement, le prévisionnel du mois prochain (Budget), le taux de change (Mois). Rien n\'est effacé : c\'est seulement caché. Le choix est gardé sur ce téléphone.')+
-    '<label class="sw-row"><span><b>Fonctions avancées</b><em>Pareto, aides, prévisionnel, taux de change</em></span><input type="checkbox" class="sw" id="avanceSw"'+(avance()?' checked':'')+'></label></div>';
+  return '<div class="card"><h3>Affichage et aide '+aideBtn('avance')+'</h3>'+
+    aideTxt('avance', 'Sans cette option, l\'appli montre l\'essentiel. Avec, elle ajoute : le Pareto (Bilan), le résumé de l\'épargne et le prévisionnel du mois prochain (Budget), le taux de change (Mois). Rien n\'est effacé : c\'est seulement caché. Le choix est gardé sur ce téléphone.')+
+    '<label class="sw-row"><span><b>Fonctions avancées</b><em>Pareto, résumé de l\'épargne, prévisionnel, taux de change</em></span><input type="checkbox" class="sw" id="avanceSw"'+(avance()?' checked':'')+'></label>'+
+    '<button type="button" class="btn btn-ghost" id="tutoRevoir" style="margin-top:10px;width:100%;">Revoir le tutoriel</button></div>';
+}
+/* ---------- tutoriel : un petit tour de l'appli, montré une fois (bc_tuto_vu), à revoir dans Réglages ---------- */
+function tutoEtapes(){
+  var pf = window.BC_HOOKS && BC_HOOKS.pageHaut;
+  return [
+    {tab:'saisie', t:'Bienvenue dans Budget Clair', p:'L\'appli vous aide à suivre votre argent mois par mois. Elle n\'est reliée à aucune banque : vous notez vous-même vos dépenses et vos revenus, elle fait les calculs. Ce petit tour prend une minute.'},
+    {tab:'budget', t:'1. Préparez votre budget', p:'Dans <b>Budget</b>, notez vos revenus prévus (salaire…) et vos postes de dépenses avec un montant prévu : fixes (loyer, abonnements) et variables (courses, essence…). Ajoutez aussi vos livrets et placements. Plus bas, deux aides expliquent comment choisir où épargner ou investir.'},
+    {tab:'saisie', t:'2. Indiquez vos comptes', p:'Dans <b>Mois</b>, carte « Mes comptes » : ajoutez chaque compte (banques, compte en devise, porte-monnaie…) et corrigez « Solde aujourd\'hui » pour partir du bon montant.'},
+    {tab:'ajout', t:'3. Notez tout avec ＋', p:'Le bouton <b>＋ Ajouter</b> sert à tout noter : dépense par carte, en espèces ou par chèque, virement entre comptes, revenu, versement d\'épargne. Quand vous tapez le nom d\'une dépense, l\'appli propose le poste d\'après vos dépenses passées.'},
+    {tab:'saisie', t:'4. Suivez votre mois', p:'<b>Mois</b> montre l\'argent disponible, ce qu\'il reste à dépenser, les revenus et prélèvements (cochés tout seuls à leur date si vous l\'avez notée) et la liste des dépenses du mois.'},
+    {tab:'bilan', t:'5. Faites le point', p:'<b>Bilan</b> donne les chiffres du mois et des analyses tirées de vos propres dépenses (certaines demandent 1 à 3 mois clôturés). En fin de mois, touchez « Clôturer » : le mois est archivé (avec un PDF) et les soldes passent au mois suivant.'},
+    {tab:'reglages', t:'6. À votre façon', p:'<b>Réglages</b> : automatismes, virements permanents, couleurs de l\'appli'+(pf?', portefeuilles à partager':'')+', fonctions avancées. Astuces : touchez <b>i</b> à côté d\'un titre pour une explication ; restez appuyé sur une carte pour la déplacer.'}
+  ];
+}
+function tutoVu(){ try{ return localStorage.getItem('bc_tuto_vu')==='1'; }catch(e){ return true; } }
+function tutoHtml(){
+  var E = tutoEtapes(), i = Math.max(0, Math.min(state.tuto, E.length-1)), e = E[i], der = i===E.length-1;
+  return '<div class="tuto-fond"></div><div class="tuto-carte" role="dialog" aria-label="Tutoriel"><h3>'+e.t+'</h3><p>'+e.p+'</p>'+
+    '<div class="tuto-pts">'+E.map(function(x, k){ return '<i class="'+(k===i?'on':'')+'"></i>'; }).join('')+'</div>'+
+    '<div class="tuto-act">'+(der ? '' : '<button type="button" class="link-btn" id="tutoPasser">Passer</button>')+'<span class="sp"></span>'+
+    (i>0 ? '<button type="button" class="btn btn-ghost" id="tutoPrec">Retour</button>' : '')+
+    '<button type="button" class="btn btn-primary" id="tutoSuiv">'+(der ? 'C\'est parti' : 'Suivant')+'</button></div></div>';
 }
 function tabBtn(id, icon, label){
-  return '<button class="tab-btn '+(state.tab===id?'active':'')+'" data-tab="'+id+'"'+(state.tab===id?' aria-current="page"':'')+'><span class="ic">'+icon+'</span>'+label+'</button>';
+  return '<button class="tab-btn '+(state.tab===id?'active':'')+(state.tuto!=null && state.tab===id?' tuto-hl':'')+'" data-tab="'+id+'"'+(state.tab===id?' aria-current="page"':'')+'><span class="ic">'+icon+'</span>'+label+'</button>';
 }
 /* ---------- style choisi (mémorisé sur ce téléphone) ---------- */
 var THEMES_UI = [
@@ -2823,9 +2864,11 @@ function pageBudget(){
     ['postes', 'Postes de dépenses', function(){ return plier('postes', postesCard(), eur(t.sortiesB)); }],
     ['ep', 'Épargne', function(){ return plier('ep', placementsCard('epargne'), (function(){ var e = epTotals('epargne'); return e.hasTotal ? eur(e.total) : ''; })()); }],
     ['inv', 'Investissements', function(){ return plier('inv', placementsCard('invest'), state.data.epargnes.some(function(e){ return catOf(e)==='invest'; }) ? eur(investSum()) : ''); }],
-    ['vers', 'Épargne du mois', versementsCard]
+    ['vers', 'Épargne du mois', versementsCard],
+    ['guide-ep', 'Aide : bien choisir son épargne', guideEpargneCard],
+    ['guide-inv', 'Aide : bien choisir un investissement', guideInvestCard]
   ];
-  if(avance()) L.push(['resume', 'Résumé de l\'épargne', epResumeCard], ['guide-ep', 'Aide : bien choisir son épargne', guideEpargneCard], ['guide-inv', 'Aide : bien choisir un investissement', guideInvestCard]);
+  if(avance()) L.push(['resume', 'Résumé de l\'épargne', epResumeCard]);
   return h + pageCartes('budget', L);
 }
 /* Transforme une carte « <div class="card"><h3>titre</h3>contenu</div> » en carte repliable :
@@ -5590,6 +5633,17 @@ function wireEvents(){
     var asc = state.history.slice().sort(function(a,b){ return String(a.id).localeCompare(String(b.id)); });
     telechargerPdf(asc, 'Bilans mensuels.pdf', dlAll);
   };
+  function tutoAller(i){ state.tuto = i; state.tab = tutoEtapes()[i].tab; state.ordreEdit = null; render(); window.scrollTo(0,0); }
+  function tutoFin(){
+    state.tuto = null; state.tutoFait = true; try{ localStorage.setItem('bc_tuto_vu', '1'); }catch(e){}
+    state.tab = (!state.data.revenus.length && !state.data.lignes.length) ? 'budget' : 'saisie';
+    try{ localStorage.setItem('bc_tab', state.tab); }catch(e){}
+    render(); window.scrollTo(0,0);
+  }
+  var tuS = document.getElementById('tutoSuiv'); if(tuS) tuS.onclick = function(){ if(state.tuto >= tutoEtapes().length-1) tutoFin(); else tutoAller(state.tuto+1); };
+  var tuP = document.getElementById('tutoPrec'); if(tuP) tuP.onclick = function(){ tutoAller(Math.max(0, state.tuto-1)); };
+  var tuX = document.getElementById('tutoPasser'); if(tuX) tuX.onclick = tutoFin;
+  var tuR = document.getElementById('tutoRevoir'); if(tuR) tuR.onclick = function(){ tutoAller(0); };
   var avSw = document.getElementById('avanceSw');
   if(avSw) avSw.onchange = function(){ try{ localStorage.setItem('bc_avance', avSw.checked ? '1' : '0'); }catch(e){} render(); toast(avSw.checked ? 'Fonctions avancées affichées' : 'Fonctions avancées cachées (rien n\'est effacé)', 'good'); };
   Array.prototype.forEach.call(document.querySelectorAll('[data-themepick]'), function(b){

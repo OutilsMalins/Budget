@@ -35,7 +35,7 @@ const seed = {
   const browser = await chromium.launch();
   const p = await browser.newPage({viewport: {width: 390, height: 844}});
   const errors = []; p.on('pageerror', e => errors.push(e.message));
-  await p.addInitScript(s => { window.__initStore = s; localStorage.clear(); }, seed);
+  await p.addInitScript(s => { window.__initStore = s; localStorage.clear(); localStorage.setItem('bc_tuto_vu', '1'); }, seed);
   await p.goto('file://' + page); await p.waitForTimeout(1500);
   const D = () => p.evaluate(() => JSON.parse(JSON.stringify(window.__store.docs)));
   let docs = await D(), cfg = docs['config/main'];
@@ -139,6 +139,23 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   verif('nouveau mois : solde reporté sans le chèque', Math.abs(s1 - s0) < 0.005, s1 + ' / ' + s0);
   await p.evaluate(() => { encaisserCheque(state.data.chequesReport[0].id, true); render(); }); await p.waitForTimeout(300);
   verif('encaissé le mois suivant : le solde baisse de 80 €', Math.abs((await p.evaluate(() => soldesComptes().compte.solde)) - (s1 - 80)) < 0.005);
+  /* tutoriel : montré une fois, 7 étapes, puis plus jamais ; à revoir dans Réglages */
+  await p.evaluate(() => { localStorage.removeItem('bc_tuto_vu'); state.tutoFait = false; state.tuto = null; render(); }); await p.waitForTimeout(300);
+  verif('tutoriel : affiché au premier lancement', !!(await p.$('.tuto-carte')));
+  let etapes = 1;
+  while (await p.$('#tutoPasser')) { await p.click('#tutoSuiv'); await p.waitForTimeout(150); etapes++; }
+  verif('tutoriel : 7 étapes', etapes === 7, etapes);
+  verif('tutoriel : dernière étape sur Réglages', await p.evaluate(() => state.tab === 'reglages'));
+  await p.click('#tutoSuiv'); await p.waitForTimeout(300);
+  verif('tutoriel : fermé et mémorisé', !(await p.$('.tuto-carte')) && (await p.evaluate(() => localStorage.getItem('bc_tuto_vu'))) === '1');
+  await p.evaluate(() => { render(); }); await p.waitForTimeout(200);
+  verif('tutoriel : ne revient pas tout seul', !(await p.$('.tuto-carte')));
+  await p.click('[data-tab="reglages"]'); await p.waitForTimeout(300); await p.click('#tutoRevoir'); await p.waitForTimeout(300);
+  verif('tutoriel : « Revoir le tutoriel » le relance', !!(await p.$('.tuto-carte')));
+  await p.click('#tutoPasser'); await p.waitForTimeout(300);
+  verif('tutoriel : « Passer » le ferme', !(await p.$('.tuto-carte')));
+  await p.click('[data-tab="budget"]'); await p.waitForTimeout(300);
+  verif('aides épargne et investissement visibles sans fonctions avancées', !!(await p.$('[data-cw="guide-ep"] .card')) && !!(await p.$('[data-cw="guide-inv"] .card')));
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
   await browser.close();
   process.exit(errors.length || !ok ? 1 : 0);

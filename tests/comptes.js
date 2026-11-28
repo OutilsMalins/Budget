@@ -37,7 +37,7 @@ function verif(nom, a, b){ const bon = Math.abs(a - b) < 0.005; if(!bon) ok = fa
   const browser = await chromium.launch();
   const p = await browser.newPage({viewport: {width: 390, height: 844}});
   const errors = []; p.on('pageerror', e => errors.push(e.message));
-  await p.addInitScript(s => { window.__initStore = s; localStorage.clear(); }, seed);
+  await p.addInitScript(s => { window.__initStore = s; localStorage.clear(); localStorage.setItem('bc_tuto_vu', '1'); }, seed);
   await p.goto('file://' + page); await p.waitForTimeout(1200);
   const soldes = () => p.evaluate(() => { const S = soldesComptes(); const o = {}; Object.keys(S).forEach(k => o[k] = Math.round(S[k].solde * 100) / 100); return o; });
   let S = await soldes();
