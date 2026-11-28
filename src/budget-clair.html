@@ -1822,24 +1822,25 @@ function render(){
   }
 
   autoPrelevements();
+  /* 5 onglets depuis le 28/11/2026 : « Comptes » est dans Mois, « Épargne » dans Budget */
+  if(state.tab==='comptes') state.tab = 'saisie';
+  if(state.tab==='epargne') state.tab = 'budget';
   var d = state.data;
   var html = '';
 
   /* en-tête commun aux deux pages */
-  html += '<div class="hero"><div>'+(state.editMois ? '<input class="month-edit" id="monthInput" value="'+escapeAttr(d.monthLabel)+'">' : '<h1 class="month-title" id="monthTitle">'+escHtml(d.monthLabel)+'</h1><button type="button" class="month-pen" id="monthPen" aria-label="Renommer le mois" title="Renommer le mois">✎</button>')+'<div class="sub">'+({saisie:'Où vous en êtes ce mois-ci.', comptes:'Vos comptes, vos virements.', reglages:'Automatismes, apparence et compte.', ajout:'Notez ici tout ce qui se passe sur vos comptes.', epargne:'Vos livrets, vos placements, et de l\'aide pour choisir.', budget:'Votre budget prévu : revenus, postes et placements.', bilan:'Le point sur le mois et l\'historique.'}[state.tab]||'')+'</div></div>'+
+  html += '<div class="hero"><div>'+(state.editMois ? '<input class="month-edit" id="monthInput" value="'+escapeAttr(d.monthLabel)+'">' : '<h1 class="month-title" id="monthTitle">'+escHtml(d.monthLabel)+'</h1><button type="button" class="month-pen" id="monthPen" aria-label="Renommer le mois" title="Renommer le mois">✎</button>')+'<div class="sub">'+({saisie:'Où vous en êtes : comptes, dépenses, revenus.', comptes:'Vos comptes, vos virements.', reglages:'Automatismes, apparence et compte.', ajout:'Notez ici tout ce qui se passe sur vos comptes.', epargne:'Vos livrets, vos placements, et de l\'aide pour choisir.', budget:'Votre budget prévu : revenus, postes, épargne et placements.', bilan:'Le point sur le mois et l\'historique.'}[state.tab]||'')+'</div></div>'+
     (state.tab==='bilan' ? '<div class="hero-actions"><button class="btn btn-ghost" id="closeMonthBtn">Clôturer '+escapeAttr(d.monthLabel)+'</button></div>' : '')+
     (window.BC_HOOKS && BC_HOOKS.heroBtn ? BC_HOOKS.heroBtn() : '')+'</div>';
   if(state.confirmClose && state.tab==='bilan') html += closePanel();
 
   /* version page web : une page « Réglages » (compte, foyer, sauvegarde) fournie par BC_HOOKS */
-  html += ({saisie:pageSaisie, comptes:pageComptes, epargne:pageEpargne, ajout:pageAjout, budget:pageBudget, bilan:pageBilan, reglages:pageReglagesBase}[state.tab] || pageSaisie)();
+  html += ({saisie:pageSaisie, ajout:pageAjout, budget:pageBudget, bilan:pageBilan, reglages:pageReglagesBase}[state.tab] || pageSaisie)();
 
   html += '<nav class="tabbar">'+
     tabBtn('saisie', ICON.home, 'Mois')+
-    tabBtn('comptes', ICON.bank, 'Comptes')+
-    tabBtn('epargne', ICON.grow, 'Épargne')+
-    '<button class="tab-btn tab-add'+(state.tab==='ajout'?' active':'')+'" data-tab="ajout" aria-label="Ajouter"><span class="ic"><i class="add-fab">'+ICON.plus+'</i></span>Ajouter</button>'+
     tabBtn('budget', ICON.list, 'Budget')+
+    '<button class="tab-btn tab-add'+(state.tab==='ajout'?' active':'')+'" data-tab="ajout" aria-label="Ajouter"><span class="ic"><i class="add-fab">'+ICON.plus+'</i></span>Ajouter</button>'+
     tabBtn('bilan', ICON.chart, 'Bilan')+
     tabBtn('reglages', ICON.gear, 'Réglages')+
     '</nav>';
@@ -1847,7 +1848,15 @@ function render(){
   app.innerHTML = html;
   wireEvents();
   if(window.BC_HOOKS && BC_HOOKS.wire) BC_HOOKS.wire();
-  if(state.tab==='bilan') renderPareto();
+  if(state.tab==='bilan' && avance()) renderPareto();
+}
+/* « Fonctions avancées » (Pareto, analyses, aides, prévisionnel, taux) : cachées par défaut,
+   réglage gardé sur ce téléphone (Réglages → Affichage) */
+function avance(){ try{ return localStorage.getItem('bc_avance')==='1'; }catch(e){ return false; } }
+function affichageCard(){
+  return '<div class="card"><h3>Affichage '+aideBtn('avance')+'</h3>'+
+    aideTxt('avance', 'Sans cette option, l\'appli montre l\'essentiel. Avec, elle ajoute : les 4 analyses et le Pareto (Bilan), le résumé et les aides pour choisir son épargne ou un investissement, le prévisionnel du mois prochain (Budget), le taux de change (Mois). Rien n\'est effacé : c\'est seulement caché. Le choix est gardé sur ce téléphone.')+
+    '<label class="sw-row"><span><b>Fonctions avancées</b><em>Analyses, Pareto, aides, prévisionnel, taux de change</em></span><input type="checkbox" class="sw" id="avanceSw"'+(avance()?' checked':'')+'></label></div>';
 }
 function tabBtn(id, icon, label){
   return '<button class="tab-btn '+(state.tab===id?'active':'')+'" data-tab="'+id+'"'+(state.tab===id?' aria-current="page"':'')+'><span class="ic">'+icon+'</span>'+label+'</button>';
@@ -2082,23 +2091,37 @@ document.addEventListener('click', function(ev){
 }, true);
 function pageSaisie(){
   var t = totals();
-  return pageCartes('saisie', [
+  var L = [
     ['solde', 'Comptes et reste à dépenser', function(){ return compteCard(t); }],
     ['sugg', 'Suggestions', function(){ return suggestionsCard(t); }],
+    ['cocher', 'Revenus et prélèvements', function(){ return aCocherCard(t); }],
+    ['depenses', 'Dépenses du mois', function(){ return renderAchatsCard('liste'); }],
     ['postes', 'Mes postes ce mois', postesMoisCard],
-    ['dernieres', 'Dernières dépenses', dernieresCard]
-  ]);
+    ['mvts', 'Virements et épargne du mois', mouvementsCard],
+    ['cpts', 'Mes comptes', function(){ return plier('cpts', comptesListeCard(t), eur(t.totalComptes)); }]
+  ];
+  /* taux de change : avec les fonctions avancées, ou dès qu'un taux manque */
+  if(avance() || devisesUtilisees().some(tauxManquant)) L.push(['taux', 'Taux de change', tauxCard]);
+  return pageCartes('saisie', L);
 }
 function pageBudget(){
   var d = state.data, nk = nextKey(d.moisCle);
   var next = state.budgetMode==='next';
-  var h = '<div class="budget-switch">'+seg('budgetMode',[['cur',''+escHtml(labelFromKey(d.moisCle).split(' ')[0])+' (en cours)'],['next','Préparer '+escHtml(labelFromKey(nk).split(' ')[0])]], next?'next':'cur')+'</div>';
+  /* prévisionnel : avec les fonctions avancées, ou s'il contient déjà des montants (ils s'appliquent à la clôture) */
+  var pp = (d.prochain||{})[nk], aPlan = !!(pp && (Object.keys(pp.lignes||{}).length || Object.keys(pp.revenus||{}).length));
+  var h = '';
+  if(avance() || aPlan) h = '<div class="budget-switch">'+seg('budgetMode',[['cur',''+escHtml(labelFromKey(d.moisCle).split(' ')[0])+' (en cours)'],['next','Préparer '+escHtml(labelFromKey(nk).split(' ')[0])]], next?'next':'cur')+'</div>';
+  else next = false;
   if(next) return h + prochainCard();
-  var t = totals();
-  return h + pageCartes('budget', [
+  var t = totals(), L = [
     ['rev', 'Revenus', function(){ return plier('rev', revenusCard(), eur(t.revB)); }],
-    ['postes', 'Postes de dépenses', function(){ return plier('postes', postesCard(), eur(t.sortiesB)); }]
-  ]);
+    ['postes', 'Postes de dépenses', function(){ return plier('postes', postesCard(), eur(t.sortiesB)); }],
+    ['ep', 'Épargne', function(){ return plier('ep', placementsCard('epargne'), (function(){ var e = epTotals('epargne'); return e.hasTotal ? eur(e.total) : ''; })()); }],
+    ['inv', 'Investissements', function(){ return plier('inv', placementsCard('invest'), state.data.epargnes.some(function(e){ return catOf(e)==='invest'; }) ? eur(investSum()) : ''); }],
+    ['vers', 'Épargne du mois', versementsCard]
+  ];
+  if(avance()) L.push(['resume', 'Résumé de l\'épargne', epResumeCard], ['guide-ep', 'Aide : bien choisir son épargne', guideEpargneCard], ['guide-inv', 'Aide : bien choisir un investissement', guideInvestCard]);
+  return h + pageCartes('budget', L);
 }
 /* Transforme une carte « <div class="card"><h3>titre</h3>contenu</div> » en carte repliable :
    on ne voit que le titre et le total ; la flèche déroule le contenu. */
@@ -2221,7 +2244,7 @@ function compteCard(t){
     return '<button type="button" class="cpt-chip" data-cptgo="'+escapeAttr(c.id)+'">'+cptPastille(c.id)+'<span>'+escHtml(c.label||'(sans nom)')+'</span><b'+(o.solde<0?' class="neg"':'')+'>'+money(o.solde, o.dev)+'</b></button>';
   }).join('')+'</div>';
   if(av.cheques) h += '<div class="hint-line chq-line">Chèques pas encore encaissés : '+(av.cheques>0?'−':'+')+eur(Math.abs(av.cheques))+' (déjà retirés des fins de mois)</div>';
-  if(devisesUtilisees().some(tauxManquant)) h += '<div class="hint-line warn-line">Taux de change inconnu : le total compte 1 pour 1. Indiquez le taux dans l\'onglet Comptes.</div>';
+  if(devisesUtilisees().some(tauxManquant)) h += '<div class="hint-line warn-line">Taux de change inconnu : le total compte 1 pour 1. Indiquez-le plus bas, carte « Taux de change ».</div>';
   /* deux fins de mois : sans nouvelle dépense, et en dépensant tout le budget prévu */
   var resteAPrevoir = Math.max(0, t.varB - t.varR - hp) + Math.max(0, t.epB - t.epR) + Math.max(0, t.invB - t.invR);
   var finTout = finMois - resteAPrevoir;
@@ -2278,7 +2301,7 @@ function compteCard(t){
 function pageReglagesBase(){
   var H = window.BC_HOOKS || {}, items = [];
   if(H.pageHaut) items.push(['pf', 'Portefeuilles', H.pageHaut]);
-  items.push(['auto', 'Automatismes', automatismesCard], ['theme', 'Apparence', themeCard]);
+  items.push(['auto', 'Automatismes', automatismesCard], ['affichage', 'Affichage', affichageCard], ['theme', 'Apparence', themeCard]);
   if(H.page) items.push(['compte', 'Mon compte et sauvegarde', H.page]);
   return pageCartes('reglages', items);
 }
@@ -2438,18 +2461,7 @@ function chiffresCard(){
   return h;
 }
 
-/* ================= PAGE ÉPARGNE ET INVESTISSEMENT ================= */
-function pageEpargne(){
-  var t = totals();
-  return pageCartes('epargne', [
-    ['resume', 'Résumé', epResumeCard],
-    ['ep', 'Épargne', function(){ return plier('ep', placementsCard('epargne'), (function(){ var e = epTotals('epargne'); return e.hasTotal ? eur(e.total) : ''; })()); }],
-    ['inv', 'Investissements', function(){ return plier('inv', placementsCard('invest'), state.data.epargnes.some(function(e){ return catOf(e)==='invest'; }) ? eur(investSum()) : ''); }],
-    ['vers', 'Épargne du mois', versementsCard],
-    ['guide-ep', 'Aide : bien choisir son épargne', guideEpargneCard],
-    ['guide-inv', 'Aide : bien choisir un investissement', guideInvestCard]
-  ]);
-}
+/* ================= ÉPARGNE ET INVESTISSEMENT (cartes de l'onglet Budget) ================= */
 /* dépenses mensuelles de référence : le prévu du mois, sinon la moyenne des mois clôturés */
 function depensesMensuelles(){
   var t = totals();
@@ -2556,11 +2568,8 @@ function pageAjout(){
   else if(mode==='revenu') h += revenuAjoutCard();
   else if(mode==='epargne') h += epargneAjoutCard();
   else h += renderAchatsCard('form');
-  return h + pageCartes('ajout', [
-    ['liste', 'Dépenses saisies', function(){ return renderAchatsCard('liste'); }],
-    ['cocher', 'À cocher ce mois', function(){ return aCocherCard(t); }],
-    ['mvts', 'Virements et épargne du mois', mouvementsCard]
-  ]);
+  /* ce qui est déjà noté se voit dans l'onglet Mois */
+  return h;
 }
 /* ---------- revenu : un revenu prévu qui arrive, ou un nouveau revenu ponctuel ---------- */
 function revenuAjoutCard(){
@@ -2590,7 +2599,7 @@ function revenuAjoutCard(){
 /* ---------- épargne : un versement sur un livret ou un placement ---------- */
 function epargneAjoutCard(){
   var E = state.data.epargnes;
-  if(!E.length) return '<div class="card"><h3>Épargne</h3><p class="hint-line" style="margin-top:0;">Ajoutez d\'abord un livret ou un placement dans l\'onglet Épargne.</p></div>';
+  if(!E.length) return '<div class="card"><h3>Épargne</h3><p class="hint-line" style="margin-top:0;">Ajoutez d\'abord un livret ou un placement dans l\'onglet Budget.</p></div>';
   var dv = state.draftVersement || (state.draftVersement = {date:todayISO(), montant:'', epId:E[0].id, source:'compte'});
   var h = '<div class="card"><h3>Versement d\'épargne '+aideBtn('epajout')+'</h3>';
   h += aideTxt('epajout', 'L\'argent passe d\'un compte vers un livret ou un placement. Pour reprendre de l\'argent de l\'épargne vers un compte, utilisez « Virement ».');
@@ -2613,26 +2622,7 @@ function postesMoisCard(){
   }).join('')+'</div></div>';
   return h;
 }
-function dernieresCard(){
-  var A = (state.data.achats||[]).slice().sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); }).slice(0,5);
-  var h = '<div class="card"><h3>Dernières dépenses</h3>';
-  if(!A.length) h += '<p class="hint-line" style="margin-top:0;">Aucune dépense ce mois-ci. Touchez ＋ en bas pour en ajouter une.</p>';
-  else h += '<div class="cm-list">'+A.map(function(a){
-    var ic = a.cheque ? '🧾' : (cptDep(a)==='especes' || (compteById(cptDep(a))||{}).kind==='especes' ? '💵' : '💳');
-    return '<div><span><i class="dl-ic">'+ic+'</i>'+escHtml(a.label||'(sans libellé)')+'<em>'+frDate(a.date)+'</em></span><b'+((+a.montant||0)<0?' style="color:var(--good);"':'')+'>'+((+a.montant||0)<0 ? '+'+eur(-a.montant) : eur(+a.montant||0))+'</b></div>';
-  }).join('')+'</div><button type="button" class="link-btn" data-goajout="liste" style="margin-top:8px;">Toutes les dépenses</button>';
-  return h + '</div>';
-}
-
-/* ================= PAGE COMPTES ================= */
-function pageComptes(){
-  var t = totals();
-  return pageCartes('comptes', [
-    ['liste', 'Mes comptes', function(){ return comptesListeCard(t); }],
-    ['mvts', 'Virements du mois', mouvementsCard],
-    ['taux', 'Taux de change', tauxCard]
-  ]);
-}
+/* ================= COMPTES (cartes de l'onglet Mois) ================= */
 /* « ep:<id> » = un placement (livret, PEA…) ; sinon un compte */
 function virOptions(sel){
   var h = '<optgroup label="Comptes">'+comptesActifs().concat(comptesAll().filter(function(c){ return c.archive && c.id===sel; })).map(function(c){
@@ -2812,7 +2802,7 @@ function aCocherCard(t){
   var nR = R.filter(function(r){ return r.recu; }).length, nF = F.filter(function(l){ return l.paye; }).length;
   var paye = F.filter(function(l){ return l.paye; }).reduce(function(s,l){ return s+(+l.reel||0); },0);
   var aVen = F.filter(function(l){ return !l.paye; }).reduce(function(s,l){ return s+(+l.budget||0); },0);
-  var h = '<div class="card"><h3>À cocher ce mois '+aideBtn('cocher')+'</h3>'+aideTxt('cocher', 'Cochez un revenu quand il arrive, un prélèvement quand il passe. Le montant prévu est repris : corrigez-le s\'il est différent. La petite case « le … » sert à noter le jour du prélèvement : ce jour-là, l\'appli le coche toute seule (marqué « auto ») et vous prévient de ceux qui arrivent dans la semaine. Si un prélèvement n\'est finalement pas passé, décochez-le : l\'appli ne le recochera pas.');
+  var h = '<div class="card"><h3>Revenus et prélèvements '+aideBtn('cocher')+'</h3>'+aideTxt('cocher', 'Cochez un revenu quand il arrive, un prélèvement quand il passe. Le montant prévu est repris : corrigez-le s\'il est différent. La petite case « le … » sert à noter le jour du prélèvement : ce jour-là, l\'appli le coche toute seule (marqué « auto ») et vous prévient de ceux qui arrivent dans la semaine. Si un prélèvement n\'est finalement pas passé, décochez-le : l\'appli ne le recochera pas.');
   var rb = '<div class="checklist">'+R.map(function(r){
     return '<label class="chk-row'+(r.recu?' done':'')+'"><input type="checkbox" class="chk" data-recu="'+r.id+'" '+(r.recu?'checked':'')+'>'+
       '<span class="chk-lbl">'+escHtml(r.label||'(sans nom)')+(r.recu && r.autoCoche ? ' <small class="auto-tag">auto</small>' : '')+(comptesActifs().length>1 ? '<small>'+escHtml(cptLabel(cptRev(r)))+'</small>' : '')+'</span>'+
@@ -2820,7 +2810,7 @@ function aCocherCard(t){
       (r.recu ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input chk-amt" data-rreel="'+r.id+'" value="'+numStr(valDev(r,'reel'))+'" onclick="event.stopPropagation()">'
               : '<span class="chk-prevu">'+((+r.budget||0)?money(valDev(r,'budget'), estDevise(r)?r.devise:'EUR'):'—')+'</span>')+'</label>';
   }).join('')+'</div>';
-  if(!R.length) rb = '<p class="hint-line">Aucun revenu : ajoutez-en dans l\'onglet Budget.</p>';
+  if(!R.length) rb = '<p class="hint-line">Aucun revenu : ajoutez-en avec ＋ Ajouter → Revenu.</p>';
   h += sec('cocherRev', nR<R.length, 'Revenus reçus <span class="sec-count">'+nR+'/'+R.length+'</span><span class="sec-amt">'+eur(t.revR)+'</span>', rb);
   F = F.slice().sort(function(a,b){ return ((a.paye?1:0)-(b.paye?1:0)) || ((isSet(a.jour)?+a.jour:99)-(isSet(b.jour)?+b.jour:99)); });
   var fb = '<div class="checklist">'+F.map(function(l){
@@ -2881,10 +2871,10 @@ function prelevementsCard(){
 function pageBilan(){
   return pdfMoisCard() + pageCartes('bilan', [
     ['chiffres', 'Chiffres du mois', chiffresCard],
-    ['coach', 'Analyser mon budget', coachCard],
+    ['coach', 'Analyser mon budget', function(){ return avance() ? coachCard() : ''; }],
     ['bilan', 'Bilan du mois', function(){ return plier('bilan', bilanCard()); }],
     ['repart', 'Où va l\'argent', function(){ return plier('repart', repartitionCard()); }],
-    ['pareto', 'Pareto', function(){ return plier('pareto', paretoCard()); }],
+    ['pareto', 'Pareto', function(){ return avance() ? plier('pareto', paretoCard()) : ''; }],
     ['hist', 'Historique des mois', function(){ return plier('hist', renderHistoryCard()); }]
   ]);
 }
@@ -3151,7 +3141,7 @@ function renderAchatsCard(partie){
   h += '<div class="qa-actions"><button class="btn btn-primary" id="qaAdd">'+(remb?'Ajouter le remboursement':'Ajouter')+'</button><button class="btn btn-ghost" id="qaFav" title="Enregistrer comme favori">☆ Favori</button></div>';
   h += '</div>';
   if(remb) h += '<p class="hint-line">Choisissez le poste de la dépense remboursée (Santé pour la Sécu ou la mutuelle, Loisirs si un ami vous rembourse un resto…). Le remboursement se déduit de ce poste et l\'argent revient sur le compte choisi.</p>';
-  if(devQa!=='EUR') h += '<p class="hint-line">Montant en '+devQa+', converti en euros pour le budget'+(tauxManquant(devQa)?' (<b style="color:var(--warning);">taux inconnu</b> : indiquez-le dans Comptes)':' (1 '+devQa+' = '+numStr4(tauxDe(devQa))+' €)')+'.</p>';
+  if(devQa!=='EUR') h += '<p class="hint-line">Montant en '+devQa+', converti en euros pour le budget'+(tauxManquant(devQa)?' (<b style="color:var(--warning);">taux inconnu</b> : indiquez-le dans Mois → Taux de change)':' (1 '+devQa+' = '+numStr4(tauxDe(devQa))+' €)')+'.</p>';
 
   /* la liste des dépenses saisies : repliée par défaut, la saisie reste toujours visible */
   var hListe = h + '</div>'; h = '';
@@ -3225,7 +3215,7 @@ function renderAchatsCard(partie){
     h += '</div>';
   }
   var totMois = d.achats.reduce(function(s2,a){ return s2+(+a.montant||0); },0);
-  return '<div class="card">'+sec('deplist', !!(state.depQ), 'Dépenses saisies <span class="sec-count">'+d.achats.length+'</span><span class="sec-amt">'+eur(totMois)+'</span>', h)+'</div>';
+  return '<div class="card">'+sec('deplist', true, 'Dépenses du mois <span class="sec-count">'+d.achats.length+'</span><span class="sec-amt">'+eur(totMois)+'</span>', h)+'</div>';
 }
 /* dernier compte utilisé pour une dépense (mémorisé sur ce téléphone) */
 function dernierCompte(){
@@ -3249,8 +3239,8 @@ function placementsCard(cat){
   var E = state.data.epargnes.filter(function(e){ return catOf(e)===cat; }), et = epTotals(cat);
   var h = '<div class="card"><h3>'+(inv?'Investissements':'Épargne')+' <span class="count">('+E.length+')</span> '+aideBtn('pl-'+cat)+'</h3>';
   h += aideTxt('pl-'+cat, inv
-    ? 'Le montant = tout ce que vous y avez mis. Il augmente tout seul quand vous notez un versement (onglet Épargne → « Épargne du mois »). Touchez › pour la plateforme et le type.'
-    : 'Le solde augmente tout seul quand vous notez un versement (onglet Épargne → « Épargne du mois »). Si votre banque affiche un autre montant (intérêts…), corrigez-le ici. Touchez une ligne pour l\'endroit (banque, maison…), le type et un objectif à atteindre.');
+    ? 'Le montant = tout ce que vous y avez mis. Il augmente tout seul quand vous notez un versement (＋ Ajouter → Épargne). Touchez › pour la plateforme et le type.'
+    : 'Le solde augmente tout seul quand vous notez un versement (＋ Ajouter → Épargne). Si votre banque affiche un autre montant (intérêts…), corrigez-le ici. Touchez une ligne pour l\'endroit (banque, maison…), le type et un objectif à atteindre.');
   /* deux chiffres, pas plus */
   var total = inv ? investSum() : (et.hasTotal ? et.total : 0);
   h += '<div class="ep-stats">';
@@ -3315,8 +3305,8 @@ function placementsCard(cat){
     h += '<p class="hint-line" style="margin-top:6px;">Supprimer un type ne supprime aucun placement : ils passent sur le premier type de la liste.</p></div>';
   }
   h += '<p class="hint-line" style="display:none">'+(inv
-    ? 'Le montant = tout ce que vous y avez mis. Il augmente tout seul quand vous notez un versement (onglet Épargne → « Épargne du mois »).'
-    : 'Le solde augmente tout seul quand vous notez un versement (onglet Épargne → « Épargne du mois »). Si votre banque affiche un autre montant (intérêts…), corrigez-le ici.')+'</p>';
+    ? 'Le montant = tout ce que vous y avez mis. Il augmente tout seul quand vous notez un versement (＋ Ajouter → Épargne).'
+    : 'Le solde augmente tout seul quand vous notez un versement (＋ Ajouter → Épargne). Si votre banque affiche un autre montant (intérêts…), corrigez-le ici.')+'</p>';
   h += '</div>';
   return h;
 }
@@ -3392,18 +3382,9 @@ function placementOptions(sel){
 }
 function versementsCard(){
   var E = state.data.epargnes, et = epTotals();
-  var dv = state.draftVersement || (state.draftVersement = {date:todayISO(), montant:'', epId:(E[0]?E[0].id:''), source:'compte'});
   var titre = 'Épargne du mois <span class="sec-count">'+et.nbVersements+'</span><span class="sec-amt">'+eur(et.versePlus)+'</span>';
   if(!E.length) return '<div class="card">'+sec('vers', false, titre, '<p class="hint-line">Ajoutez d\'abord un livret ou un placement plus haut dans cet onglet.</p>')+'</div>';
-  var h = '';
-  h += '<div class="quick-add qa-v">';
-  h += '<input type="date" class="text-input qa-date" id="vDate" value="'+escapeAttr(dv.date)+'">';
-  h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="vMontant" value="'+escapeAttr(dv.montant)+'" placeholder="Montant">';
-  h += '<select class="chip-select" id="vPlacement">'+placementOptions(dv.epId)+'</select>';
-  h += '<label class="qa-cpt"><span>Depuis</span><select class="chip-select" id="vSource">'+compteOptions(cptOk(dv.source))+'</select></label>';
-  h += '<button class="btn btn-primary" id="vAdd">Ajouter</button>';
-  h += '</div>';
-
+  var h = '<p class="hint-line" style="margin-top:0;">Pour noter un versement : ＋ Ajouter → Épargne.</p>';
   var all = [];
   E.forEach(function(e){ (e.versements||[]).forEach(function(v){ if((+v.montant||0)>=0) all.push({v:v, e:e}); }); });
   all.sort(function(a,b){ return String(b.v.date||'').localeCompare(String(a.v.date||'')); });
@@ -4904,6 +4885,8 @@ function wireEvents(){
     var asc = state.history.slice().sort(function(a,b){ return String(a.id).localeCompare(String(b.id)); });
     telechargerPdf(asc, 'Bilans mensuels.pdf', dlAll);
   };
+  var avSw = document.getElementById('avanceSw');
+  if(avSw) avSw.onchange = function(){ try{ localStorage.setItem('bc_avance', avSw.checked ? '1' : '0'); }catch(e){} render(); toast(avSw.checked ? 'Fonctions avancées affichées' : 'Fonctions avancées cachées (rien n\'est effacé)', 'good'); };
   Array.prototype.forEach.call(document.querySelectorAll('[data-themepick]'), function(b){
     b.onclick = function(){ var id = b.getAttribute('data-themepick'); try{ localStorage.setItem('bc_theme', id); }catch(e){} appliquerTheme(id); render(); };
   });
@@ -4914,7 +4897,7 @@ function wireEvents(){
     b.onclick = function(){ state.addMode = b.getAttribute('data-addmode'); try{ localStorage.setItem('bc_addmode', state.addMode); }catch(e){} render(); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-goajout]'), function(b){
-    b.onclick = function(){ state.tab = 'ajout'; try{ localStorage.setItem('bc_tab', 'ajout'); }catch(e){} state.sec = state.sec || {}; state.sec.deplist = true; render(); var el = document.querySelector('[data-sec="deplist"]'); if(el) el.scrollIntoView({block:'start'}); };
+    b.onclick = function(){ state.tab = 'saisie'; try{ localStorage.setItem('bc_tab', 'saisie'); }catch(e){} state.sec = state.sec || {}; state.sec.deplist = true; render(); var el = document.querySelector('[data-sec="deplist"]'); if(el) el.scrollIntoView({block:'start'}); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-revrecu]'), function(b){
     b.onclick = function(){
@@ -5001,7 +4984,7 @@ function wireEvents(){
       var a = b.getAttribute('data-sug'), i = a.indexOf(':'), k = i<0 ? a : a.slice(0,i), arg = i<0 ? '' : a.slice(i+1), d = state.data;
       state.sec = state.sec || {};
       if(k==='clore'){ allerA('bilan'); state.confirmClose = true; render(); window.scrollTo(0,0); return; }
-      if(k==='comptes'){ allerA('comptes'); render(); window.scrollTo(0,0); return; }
+      if(k==='comptes'){ allerA('saisie'); render(); var tx = document.querySelector('[data-cw="taux"]'); if(tx) tx.scrollIntoView({block:'start', behavior:'smooth'}); return; }
       if(k==='chq'){ var v2 = arg.split(':'); encaisserCheque(v2[1], v2[0]==='r'); render(); toast('Chèque encaissé : le solde du compte est à jour', 'good'); return; }
       if(k==='renflouer'){
         var S = soldesComptes(), src = comptesActifs().filter(function(c){ return c.id!==arg && c.kind!=='especes' && (c.devise||'EUR')===devDe(arg); }).sort(function(x,y){ return S[y.id].solde - S[x.id].solde; })[0];
@@ -5014,11 +4997,11 @@ function wireEvents(){
         allerVirement(); return;
       }
       if(k==='chercher' || k==='deplist'){
-        allerA('ajout'); state.sec.deplist = true; state.payFilter = 'all'; state.depQ = k==='chercher' ? arg : '';
+        allerA('saisie'); state.sec.deplist = true; state.payFilter = 'all'; state.depQ = k==='chercher' ? arg : '';
         render(); var el = document.querySelector('[data-sec="deplist"]'); if(el) el.scrollIntoView({block:'start', behavior:'smooth'}); return;
       }
       if(k==='jours'){
-        allerA('ajout'); state.sec.cocherRev = true; state.sec.cocherPrel = true; render();
+        allerA('saisie'); state.sec.cocherRev = true; state.sec.cocherPrel = true; render();
         var vide = Array.prototype.find.call(document.querySelectorAll('[data-jour],[data-rjour]'), function(x){ return !x.value; });
         if(vide){ vide.scrollIntoView({block:'center', behavior:'smooth'}); setTimeout(function(){ vide.focus(); }, 350); }
         return;
@@ -5034,7 +5017,7 @@ function wireEvents(){
     };
   });
   /* ---------- comptes : ouvrir, modifier, ajouter, masquer ---------- */
-  function allerComptes(){ state.tab = 'comptes'; try{ localStorage.setItem('bc_tab', 'comptes'); }catch(e){} }
+  function allerComptes(){ state.tab = 'saisie'; state.sec = state.sec || {}; state.sec['b-cpts'] = true; try{ localStorage.setItem('bc_tab', 'saisie'); }catch(e){} }
   Array.prototype.forEach.call(document.querySelectorAll('[data-cptgo]'), function(b){
     b.onclick = function(){ allerComptes(); state.cptOpen = b.getAttribute('data-cptgo'); render(); var el = document.querySelector('[data-cptopen="'+state.cptOpen+'"]'); if(el) el.scrollIntoView({block:'center'}); };
   });
@@ -5510,7 +5493,7 @@ var resizeTimer=null;
 window.addEventListener('resize', function(){ if(!state.exists) return; clearTimeout(resizeTimer); resizeTimer=setTimeout(renderPareto, 200); });
 
 try{
-  var savedTab = localStorage.getItem('bc_tab'); if(savedTab==='saisie'||savedTab==='bilan'||savedTab==='budget'||savedTab==='comptes'||savedTab==='reglages'||savedTab==='epargne'||savedTab==='ajout') state.tab = savedTab;
+  var savedTab = localStorage.getItem('bc_tab'); if(savedTab==='comptes') savedTab = 'saisie'; if(savedTab==='epargne') savedTab = 'budget'; if(savedTab==='saisie'||savedTab==='bilan'||savedTab==='budget'||savedTab==='reglages'||savedTab==='ajout') state.tab = savedTab;
   try{ state.sec = JSON.parse(localStorage.getItem('bc_sec')||'{}') || {}; }catch(e){ state.sec = {}; }
   try{ state.guideInv = JSON.parse(localStorage.getItem('bc_guide')||'{}') || {}; }catch(e){ state.guideInv = {}; }
   state.addMode = localStorage.getItem('bc_addmode') || 'carte';

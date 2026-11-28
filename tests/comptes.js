@@ -45,7 +45,7 @@ function verif(nom, a, b){ const bon = Math.abs(a - b) < 0.005; if(!bon) ok = fa
   verif('anciennes espèces', S.especes, ancienEspeces);
 
   /* compte suisse, taux saisi à la main */
-  await p.click('[data-tab="comptes"]'); await p.waitForTimeout(300);
+  await p.click('[data-tab="saisie"]'); await p.waitForTimeout(300); await p.evaluate(() => { state.sec['b-cpts'] = true; render(); }); await p.waitForTimeout(200);
   await p.click('#addCptBtn'); await p.waitForTimeout(300);
   const cid = await p.evaluate(() => state.cptOpen);
   await p.fill('[data-clabel="' + cid + '"]', 'Compte suisse'); await p.waitForTimeout(100);
