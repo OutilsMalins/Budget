@@ -1050,6 +1050,12 @@
   .tuto-pts i.on{background:var(--accent); width:18px;}
   .tuto-act{display:flex; gap:8px; align-items:center;}
   .tuto-act .sp{flex:1;}
+  .tuto-pdf .btn{flex:1;}
+  .tuto-carte.tuto-haut{bottom:auto; top:calc(12px + env(safe-area-inset-top,0px));}
+  body.tuto-on #app{padding-bottom:360px;}
+  body.tuto-on #toast{display:none;}
+  .tuto-cible{position:relative; z-index:31; pointer-events:none; border-radius:18px; box-shadow:0 0 0 3px var(--accent), 0 0 0 8px rgba(79,70,229,.25);}
+  .btn.tuto-cible{border-radius:12px;}
   .tab-btn.tuto-hl{box-shadow:0 0 0 2px var(--accent); animation:tutoPulse 1.4s ease-in-out infinite;}
   @keyframes tutoPulse{50%{box-shadow:0 0 0 2px var(--accent), 0 0 0 7px rgba(79,70,229,.22);}}
 </style>
@@ -1116,7 +1122,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "9a894260d3", BC_DATE = "28/11/2026";
+var BC_VERSION = "cc7abe31cb", BC_DATE = "28/11/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -2569,6 +2575,7 @@ function render(){
     '</nav>';
 
   app.innerHTML = html;
+  if(state.tuto!=null) tutoCibles(false);
   wireEvents();
   if(window.BC_HOOKS && BC_HOOKS.wire) BC_HOOKS.wire();
   if(state.tab==='bilan' && avance()) renderPareto();
@@ -2584,25 +2591,52 @@ function affichageCard(){
 }
 /* ---------- tutoriel : un petit tour de l'appli, montré une fois (bc_tuto_vu), à revoir dans Réglages ---------- */
 function tutoEtapes(){
-  var pf = window.BC_HOOKS && BC_HOOKS.pageHaut;
+  var pf = window.BC_HOOKS && BC_HOOKS.pageHaut, ios = estIOS();
   return [
-    {tab:'saisie', t:'Bienvenue dans Budget Clair', p:'L\'appli vous aide à suivre votre argent mois par mois. Elle n\'est reliée à aucune banque : vous notez vous-même vos dépenses et vos revenus, elle fait les calculs. Ce petit tour prend une minute.'},
-    {tab:'budget', t:'1. Préparez votre budget', p:'Dans <b>Budget</b>, notez vos revenus prévus (salaire…) et vos postes de dépenses avec un montant prévu : fixes (loyer, abonnements) et variables (courses, essence…). Ajoutez aussi vos livrets et placements. Plus bas, deux aides expliquent comment choisir où épargner ou investir.'},
-    {tab:'saisie', t:'2. Indiquez vos comptes', p:'Dans <b>Mois</b>, carte « Mes comptes » : ajoutez chaque compte (banques, compte en devise, porte-monnaie…) et corrigez « Solde aujourd\'hui » pour partir du bon montant.'},
-    {tab:'ajout', t:'3. Notez tout avec ＋', p:'Le bouton <b>＋ Ajouter</b> sert à tout noter : dépense par carte, en espèces ou par chèque, virement entre comptes, revenu, versement d\'épargne. Quand vous tapez le nom d\'une dépense, l\'appli propose le poste d\'après vos dépenses passées.'},
-    {tab:'saisie', t:'4. Suivez votre mois', p:'<b>Mois</b> montre l\'argent disponible, ce qu\'il reste à dépenser, les revenus et prélèvements (cochés tout seuls à leur date si vous l\'avez notée) et la liste des dépenses du mois.'},
-    {tab:'bilan', t:'5. Faites le point', p:'<b>Bilan</b> donne les chiffres du mois et des analyses tirées de vos propres dépenses (certaines demandent 1 à 3 mois clôturés). En fin de mois, touchez « Clôturer » : le mois est archivé (avec un PDF) et les soldes passent au mois suivant.'},
-    {tab:'reglages', t:'6. À votre façon', p:'<b>Réglages</b> : automatismes, virements permanents, couleurs de l\'appli'+(pf?', portefeuilles à partager':'')+', fonctions avancées. Astuces : touchez <b>i</b> à côté d\'un titre pour une explication ; restez appuyé sur une carte pour la déplacer.'}
+    {tab:'saisie', t:'Bienvenue dans Budget Clair', p:'L\'appli vous aide à suivre votre argent mois par mois. Elle n\'est reliée à aucune banque : vous notez vous-même vos dépenses et vos revenus, elle fait les calculs. Ce petit tour montre où se trouve chaque chose.'},
+    {tab:'budget', c:['[data-cw="rev"]','[data-cw="postes"]'], t:'1. Préparez votre budget', p:'Ici, dans <b>Budget</b> : « Revenus » (salaire…) et « Postes de dépenses » avec un montant prévu, fixes (loyer, abonnements) ou variables (courses, essence…). Touchez une carte pour l\'ouvrir.'},
+    {tab:'budget', c:['[data-cw="ep"]','[data-cw="inv"]'], t:'2. Vos livrets et placements', p:'Juste en dessous : « Épargne » (Livret A, LDDS…) et « Investissements » (PEA, assurance vie…). Indiquez ce que vous avez déjà.'},
+    {tab:'budget', c:['[data-cw="guide-ep"]','[data-cw="guide-inv"]'], t:'3. Épargner sans savoir où ?', p:'Ces deux aides posent 3 questions et donnent des pistes à étudier, avec une fiche pour chacune. Ce sont des informations générales, pas un conseil personnalisé.'},
+    {tab:'saisie', c:['[data-cw="cpts"]'], t:'4. Indiquez vos comptes', p:'Dans <b>Mois</b>, carte « Mes comptes » : touchez-la, puis « + Ajouter un compte » (banque, compte en devise, porte-monnaie…). Corrigez « Solde aujourd\'hui » pour partir du bon montant.'},
+    {tab:'ajout', c:['.add-modes'], t:'5. Notez tout avec ＋', p:'Le bouton <b>＋</b> en bas sert à tout noter : choisissez un carré (carte, espèces, chèque, virement, revenu, épargne), puis remplissez le formulaire juste en dessous.'},
+    {tab:'saisie', c:['[data-cw="solde"]'], t:'6. Où vous en êtes', p:'En haut de <b>Mois</b> : l\'argent disponible sur vos comptes, les fins de mois estimées et ce qu\'il reste à dépenser.'},
+    {tab:'saisie', c:['[data-cw="cocher"]','[data-cw="depenses"]'], t:'7. Revenus, prélèvements, dépenses', p:'Plus bas : les revenus et prélèvements du mois (cochés tout seuls à leur date si vous l\'avez notée) et la liste de vos dépenses, avec une recherche.'},
+    {tab:'bilan', c:['[data-cw="coach"]'], t:'8. Faites le point', p:'Dans <b>Bilan</b> : les chiffres du mois et 4 analyses tirées de vos propres dépenses (certaines demandent 1 à 3 mois clôturés).'},
+    {tab:'bilan', c:['#closeMonthBtn'], t:'9. En fin de mois', p:'Touchez « Clôturer » : le mois est archivé, les soldes passent au mois suivant et un nouveau mois commence.'},
+    {tab:'bilan', c:['#closeMonthBtn'], pdf:true, t:'10. Garder vos bilans en PDF ?', p:'À chaque clôture, l\'appli peut préparer le bilan du mois en PDF. '+(ios ? 'Sur iPhone, un bouton « Enregistrer le PDF » apparaît : choisissez « Enregistrer dans Fichiers », puis le dossier que vous voulez.' : 'Sur ordinateur, il se télécharge tout seul dans le dossier de téléchargements du navigateur.')+' Facultatif, modifiable dans Réglages → Automatismes.'},
+    {tab:'reglages', c:['[data-cw="auto"]','[data-cw="affichage"]'], t:'11. À votre façon', p:'<b>Réglages</b> : automatismes, virements permanents, couleurs'+(pf?', portefeuilles à partager':'')+', fonctions avancées, et ce tutoriel. Astuces : touchez <b>i</b> pour une explication ; restez appuyé sur une carte pour la déplacer.'}
   ];
+}
+/* bilan PDF à chaque clôture : '1' oui, '0' non, rien = oui (réglage de cet appareil) */
+function pdfAuto(){ var v = null; try{ v = localStorage.getItem('bc_pdfauto'); }catch(e){} return v!=='0'; }
+function estIOS(){ return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); }
+/* entoure ce que l'étape décrit (au-dessus du fond grisé) ; « defiler » amène le premier élément en haut de l'écran */
+function tutoCibles(defiler){
+  Array.prototype.forEach.call(document.querySelectorAll('.tuto-cible'), function(x){ x.classList.remove('tuto-cible'); });
+  if(state.tuto==null) return;
+  var e = tutoEtapes()[state.tuto]; if(!e || !e.c) { if(defiler) window.scrollTo(0,0); return; }
+  var L = e.c.map(function(q){ return document.querySelector(q); }).filter(function(x){ return x && x.offsetHeight>0; });
+  L.forEach(function(x){ x.classList.add('tuto-cible'); });
+  if(defiler){
+    if(!L.length) window.scrollTo(0,0);
+    else window.scrollTo(0, Math.max(0, L[0].getBoundingClientRect().top + window.pageYOffset - 70));
+  }
+  /* si ce qui est entouré passe sous la bulle, la bulle se met en haut de l'écran */
+  var carte = document.querySelector('.tuto-carte'); if(!carte) return;
+  carte.classList.remove('tuto-haut');
+  var cr = carte.getBoundingClientRect();
+  if(L.some(function(x){ var r = x.getBoundingClientRect(); return r.bottom > cr.top + 8 && r.top < cr.bottom; })) carte.classList.add('tuto-haut');
 }
 function tutoVu(){ try{ return localStorage.getItem('bc_tuto_vu')==='1'; }catch(e){ return true; } }
 function tutoHtml(){
   var E = tutoEtapes(), i = Math.max(0, Math.min(state.tuto, E.length-1)), e = E[i], der = i===E.length-1;
   return '<div class="tuto-fond"></div><div class="tuto-carte" role="dialog" aria-label="Tutoriel"><h3>'+e.t+'</h3><p>'+e.p+'</p>'+
     '<div class="tuto-pts">'+E.map(function(x, k){ return '<i class="'+(k===i?'on':'')+'"></i>'; }).join('')+'</div>'+
+    (e.pdf ? '<div class="tuto-act tuto-pdf"><button type="button" class="btn btn-ghost" id="tutoPdfNon">Non merci</button><button type="button" class="btn btn-primary" id="tutoPdfOui">Oui, à chaque clôture</button></div>'+
+      '<div class="tuto-act" style="margin-top:8px;"><span class="sp"></span><button type="button" class="link-btn" id="tutoPrec">Retour</button></div></div>' :
     '<div class="tuto-act">'+(der ? '' : '<button type="button" class="link-btn" id="tutoPasser">Passer</button>')+'<span class="sp"></span>'+
     (i>0 ? '<button type="button" class="btn btn-ghost" id="tutoPrec">Retour</button>' : '')+
-    '<button type="button" class="btn btn-primary" id="tutoSuiv">'+(der ? 'C\'est parti' : 'Suivant')+'</button></div></div>';
+    '<button type="button" class="btn btn-primary" id="tutoSuiv">'+(der ? 'C\'est parti' : 'Suivant')+'</button></div></div>');
 }
 function tabBtn(id, icon, label){
   return '<button class="tab-btn '+(state.tab===id?'active':'')+(state.tuto!=null && state.tab===id?' tuto-hl':'')+'" data-tab="'+id+'"'+(state.tab===id?' aria-current="page"':'')+'><span class="ic">'+icon+'</span>'+label+'</button>';
@@ -3064,6 +3098,7 @@ function automatismesCard(){
   h += interrupteur('prelev', 'Cocher les prélèvements à leur date', 'Le jour noté (« le … » dans À cocher), au montant prévu');
   h += interrupteur('revenus', 'Cocher les revenus à leur date', 'Salaire, allocations… le jour noté, au montant prévu');
   h += interrupteur('sugg', 'Suggestions sur l\'écran Mois', 'Découvert, épargne pas encore versée, doublons, mois à clôturer…');
+  h += '<label class="sw-row"><span><b>Bilan en PDF à chaque clôture</b><em>'+(estIOS() ? 'Un bouton « Enregistrer le PDF » apparaît : « Enregistrer dans Fichiers », puis le dossier de votre choix' : 'Téléchargé tout seul dans le dossier de téléchargements du navigateur')+'. Réglage de cet appareil.</em></span><input type="checkbox" class="sw" id="pdfAutoSw"'+(pdfAuto()?' checked':'')+'></label>';
   h += '<div class="sub-t">Virements permanents</div>';
   if(!P.length) h += '<p class="hint-line" style="margin-top:2px;">Aucun. Cochez « Virement permanent » en faisant un virement (onglet Ajouter), ou ajoutez-en un ici.</p>';
   P.forEach(function(p){
@@ -3628,11 +3663,11 @@ function pageBilan(){
 }
 /* Juste après une clôture : le PDF du mois en un toucher, pour le ranger dans un dossier « Budget » */
 function pdfMoisCard(){
-  if(!state.justClosed || !state.dl) return '';
+  if(!state.justClosed || !state.dl || !pdfAuto()) return '';
   var m = state.history.find(function(x){ return x._id===state.justClosed; });
   if(!m) return '';
   return '<div class="card pdf-banner"><div><b>📦 '+escHtml(m.label||m._id)+' est clôturé.</b><br><span>Gardez son bilan dans votre dossier Budget.</span></div>'+
-    '<div class="dl-row"><button class="btn-mini dl-bilan dl-pdf" data-dlpdf="'+escapeAttr(m._id)+'">📄 Télécharger le PDF</button><button class="btn-mini" id="pdfBannerX">Plus tard</button></div></div>';
+    '<div class="dl-row"><button class="btn-mini dl-bilan dl-pdf" data-dlpdf="'+escapeAttr(m._id)+'">📄 Enregistrer le PDF</button><button class="btn-mini" id="pdfBannerX">Plus tard</button></div></div>';
 }
 
 /* ---------- où va l'argent : prévu, réel et cible (règle 50/30/20) ---------- */
@@ -5138,7 +5173,19 @@ function doCloseMonth(){
     state.confirmClose = false;
     persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport']);
     state.justClosed = key;
-    toast('📦 '+escHtml(archive.label)+' clôturé — téléchargez son bilan en PDF dans l\'onglet Bilan.', 'good');
+    toast('📦 '+escHtml(archive.label)+' clôturé'+(pdfAuto() ? (estIOS() ? ' — touchez « Enregistrer le PDF » pour garder son bilan.' : ' — son bilan en PDF se télécharge.') : '.'), 'good');
+    if(pdfAuto() && state.dl){
+      /* PDF prêt tout de suite : sur ordinateur il se télécharge seul ; sur iPhone, il faut toucher le bouton (Safari l'exige) */
+      chargerPdfLibs().then(function(){
+        if(estIOS()) return;
+        var essais = 0;
+        (function chercher(){
+          var m = state.history.find(function(x){ return x._id===key; });
+          if(m) telechargerPdf([m], nomFichier(m.label||m._id).replace(/\.html$/,'.pdf'), null);
+          else if(++essais < 20) setTimeout(chercher, 300);
+        })();
+      }).catch(function(){});
+    }
     ensureMonthSubscriptions();
     attachDerived();
     render();
@@ -5633,7 +5680,7 @@ function wireEvents(){
     var asc = state.history.slice().sort(function(a,b){ return String(a.id).localeCompare(String(b.id)); });
     telechargerPdf(asc, 'Bilans mensuels.pdf', dlAll);
   };
-  function tutoAller(i){ state.tuto = i; state.tab = tutoEtapes()[i].tab; state.ordreEdit = null; render(); window.scrollTo(0,0); }
+  function tutoAller(i){ state.tuto = i; state.tab = tutoEtapes()[i].tab; state.ordreEdit = null; render(); tutoCibles(true); }
   function tutoFin(){
     state.tuto = null; state.tutoFait = true; try{ localStorage.setItem('bc_tuto_vu', '1'); }catch(e){}
     state.tab = (!state.data.revenus.length && !state.data.lignes.length) ? 'budget' : 'saisie';
@@ -5643,6 +5690,11 @@ function wireEvents(){
   var tuS = document.getElementById('tutoSuiv'); if(tuS) tuS.onclick = function(){ if(state.tuto >= tutoEtapes().length-1) tutoFin(); else tutoAller(state.tuto+1); };
   var tuP = document.getElementById('tutoPrec'); if(tuP) tuP.onclick = function(){ tutoAller(Math.max(0, state.tuto-1)); };
   var tuX = document.getElementById('tutoPasser'); if(tuX) tuX.onclick = tutoFin;
+  function tutoPdf(v){ try{ localStorage.setItem('bc_pdfauto', v); }catch(e){} tutoAller(state.tuto+1); }
+  var tpo = document.getElementById('tutoPdfOui'); if(tpo) tpo.onclick = function(){ tutoPdf('1'); };
+  var tpn = document.getElementById('tutoPdfNon'); if(tpn) tpn.onclick = function(){ tutoPdf('0'); };
+  var pas = document.getElementById('pdfAutoSw');
+  if(pas) pas.onchange = function(){ try{ localStorage.setItem('bc_pdfauto', pas.checked ? '1' : '0'); }catch(e){} render(); toast(pas.checked ? 'Bilan en PDF proposé à chaque clôture' : 'Plus de PDF à la clôture (toujours possible dans l\'Historique)', 'good'); };
   var tuR = document.getElementById('tutoRevoir'); if(tuR) tuR.onclick = function(){ tutoAller(0); };
   var avSw = document.getElementById('avanceSw');
   if(avSw) avSw.onchange = function(){ try{ localStorage.setItem('bc_avance', avSw.checked ? '1' : '0'); }catch(e){} render(); toast(avSw.checked ? 'Fonctions avancées affichées' : 'Fonctions avancées cachées (rien n\'est effacé)', 'good'); };
