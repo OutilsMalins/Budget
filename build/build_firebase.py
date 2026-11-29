@@ -46,7 +46,7 @@ def rep(a, b, n=1):
 # ---------- icône : fichier à côté de la page (plus fiable sur iPhone qu'une image intégrée)
 a = s.index('<link rel="apple-touch-icon"')
 b = s.index('>', a) + 1
-s = s[:a] + '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">' + s[b:]
+s = s[:a] + '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<link rel="manifest" href="manifest.json">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">' + s[b:]
 rep('<meta name="apple-mobile-web-app-title" content="Budget Clair">', '<meta name="apple-mobile-web-app-title" content="'+('Budget essai' if ESSAI else 'Budget')+'">')
 if ESSAI: rep('<title>Budget</title>', '<title>Budget (essai)</title>')
 
@@ -767,6 +767,21 @@ doc = ('<!doctype html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n'
        + s[head_end:body_start] + SHIM + s[body_start:] + '\n</body>\n</html>\n')
 os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
 open(out_path, 'w', encoding='utf-8').write(doc)
-if ESSAI and not args:   # l'icône à côté de la page d'essai
-    shutil.copyfile(os.path.join(ROOT, 'apple-touch-icon.png'), os.path.join(ROOT, 'essai', 'apple-touch-icon.png'))
+# ---------- installation comme une appli (Chrome, Edge, Android) : manifeste + icônes à côté de la page
+ICONES = ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
+MANIFESTE = {
+    'name': 'Budget Clair (essai)' if ESSAI else 'Budget Clair',
+    'short_name': 'Budget essai' if ESSAI else 'Budget',
+    'lang': 'fr', 'start_url': './', 'scope': './', 'id': './',
+    'display': 'standalone', 'background_color': '#e7eafc', 'theme_color': '#2a78d6',
+    'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
+              {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
+              {'src': 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]
+}
+if not args:
+    dossier = os.path.dirname(os.path.abspath(out_path))
+    import json as _json
+    open(os.path.join(dossier, 'manifest.json'), 'w', encoding='utf-8').write(_json.dumps(MANIFESTE, ensure_ascii=False, indent=2) + '\n')
+    if ESSAI:   # les icônes à côté de la page d'essai
+        for f in ICONES: shutil.copyfile(os.path.join(ROOT, f), os.path.join(ROOT, 'essai', f))
 print('ok', len(doc))

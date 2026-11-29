@@ -31,6 +31,8 @@ build/build_firebase.py   fabrique la version page web (Firebase, comptes, foyer
 index.html                l'appli en ligne (NOUVELLE version depuis la bascule du 20/11/2026), générée par le script
 essai/index.html          version d'essai (…/Budget/essai/), gardée pour tester avant de publier — générée par le script
 apple-touch-icon.png      icône iPhone (180×180, € blanc sur bleu)
+icon-192.png, icon-512.png, icon-maskable-512.png   icônes pour l'installation via Chrome/Edge/Android (même dessin)
+manifest.json             manifeste d'appli web, ÉCRIT PAR LE SCRIPT (racine et essai/) : ne pas modifier à la main
 firestore.rules           COPIE DE RÉFÉRENCE des règles Firestore (adresses factices : voir Déploiement)
 tests/stub-claude.js      fausse base de données pour tester la source dans un navigateur
 tests/smoke.js            test Playwright : 5 onglets, erreurs JS, boucle de rendu, captures
@@ -89,6 +91,7 @@ Vérification rapide de la syntaxe : extraire les blocs `<script>` dans un fichi
   - `foyers/{id}` + sous-collections : seulement les membres ; `invitations/{email}` ; `users/{uid}` (foyer choisi).
 - **Création de compte :** Firebase Auth e-mail/mot de passe (inscription ouverte). Vérification de l'adresse obligatoire pour rejoindre un foyer par invitation.
 - Sur iPhone, la page est ajoutée à l'écran d'accueil (« Ouvrir comme app web »).
+- **Installation via Chrome** (29/11/2026, l'utilisateur : « impossible » sur Chrome) : il manquait un manifeste. Le script écrit `manifest.json` (name, short_name, start_url/scope/id `./`, display standalone, icônes 192/512/maskable) à côté de `index.html` et de `essai/index.html` (nom « Budget Clair (essai) », icônes copiées), et ajoute `<link rel="manifest">`. Pas de service worker (Chrome n'en exige plus pour installer, d'après ce qui est connu ; pas vérifiable ici). Vérifié : manifeste lu sans erreur par Chromium ; le bouton « Installer » lui-même n'a pas pu être vérifié (Chromium sans écran). Sur Chrome iPhone : Partager → « Ajouter à l'écran d'accueil » (iOS 16.4 ou plus).
 
 ### 2. Artefact Claude, la version d'origine
 
