@@ -1038,6 +1038,54 @@
   .theme-pick i{display:block; height:40px; border-radius:9px;}
   .theme-pick b{display:block; font-size:13.5px;}
   .theme-pick em{display:block; font-style:normal; font-size:11.5px; color:var(--ink-muted);}
+  /* Postes de dépenses sur tablette et ordinateur : l'appli fait au plus 760 px de large, le tableau à 8 colonnes
+     n'y tient pas (nom du poste écrasé). Même présentation en cartes que sur téléphone (29/11/2026). */
+  @media (min-width:701px){
+    /* :where() : même priorité que les règles « table.rows » du téléphone */
+    table.rows:where(#postesTable){min-width:0; width:100%; border-collapse:separate; border-spacing:0;}
+    table.rows:where(#postesTable) thead{display:none;}
+    table.rows:where(#postesTable), table.rows:where(#postesTable) tbody, table.rows:where(#postesTable) tr, table.rows:where(#postesTable) td{display:block; width:100%;}
+    table.rows:where(#postesTable) tr{border:1px solid var(--border); border-radius:12px; padding:8px 10px; margin-bottom:10px; background:var(--surface); position:relative;}
+    table.rows:where(#postesTable) td{padding:4px 0; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left;}
+    table.rows:where(#postesTable) td.num{text-align:left;}
+    table.rows:where(#postesTable) td::before{content:attr(data-l); font-size:11px; font-weight:700; color:var(--ink-muted); text-transform:uppercase; letter-spacing:.03em; flex:0 0 auto;}
+    table.rows:where(#postesTable) td:not([data-l])::before{content:'';}
+    table.rows:where(#postesTable) td.grow input, table.rows:where(#postesTable) td input, table.rows:where(#postesTable) td select{width:auto; flex:1 1 auto; min-width:0; max-width:62%;}
+    table.rows:where(#postesTable) td .num-input{width:auto; flex:1 1 auto; text-align:right;}
+    table.rows:where(#postesTable) td.act{justify-content:flex-end; padding-top:6px; margin-top:2px; border-top:1px dashed var(--border);}
+    table.rows:where(#postesTable) td.act::before{content:'';}
+    table.rows:where(#postesTable) .mini-bar{width:60%;}
+    #postesTable tr{position:relative; display:grid; grid-template-columns:124px minmax(0,1fr) 84px; align-items:center; gap:3px 8px; padding:7px 34px 7px 9px; margin-bottom:7px;}
+    #postesTable td{padding:0; display:flex; align-items:center; gap:6px; min-width:0;}
+    #postesTable td[data-l="Type"]{grid-column:1; grid-row:1;}
+    #postesTable td[data-l="Type"] .chip-select{flex:1 1 auto; width:100%; min-width:0; padding-left:2px !important; padding-right:2px !important; -webkit-appearance:none; appearance:none; text-align:center; text-align-last:center;}
+    #postesTable td[data-l="Poste"]{grid-column:2 / span 2; grid-row:1;}
+    #postesTable td.act{position:absolute; top:7px; right:4px; border:0; margin:0; padding:0;}
+    #postesTable td.act.confirm{position:static; grid-column:1 / -1; grid-row:4; justify-content:flex-end; padding-top:4px;}
+    #postesTable td.act.confirm{flex-wrap:wrap; justify-content:flex-end;}
+    #postesTable td[data-l="Type"]::before, #postesTable td[data-l="Poste"]::before, #postesTable td[data-l="Consommé"]::before{content:'';}
+    #postesTable td[data-l="Prévisionnel"], #postesTable td[data-l="Réel"], #postesTable td[data-l="Reste"]{
+      grid-row:2; flex-direction:column; align-items:flex-start; gap:0; min-width:0;}
+    #postesTable td[data-l="Prévisionnel"]{grid-column:1;}
+    #postesTable td[data-l="Réel"]{grid-column:2;}
+    #postesTable td[data-l="Reste"]{grid-column:3; align-items:flex-end; text-align:right;}
+    #postesTable td[data-l="Reste"]::before{align-self:flex-end;}
+    #postesTable td[data-l]::before{font-size:9px; letter-spacing:0;}
+    #postesTable td[data-l="Nature"]{grid-column:1; grid-row:3;}
+    #postesTable td[data-l="Nature"]::before{content:none;}
+    #postesTable td[data-l="Nature"] .nat-btn{width:100%;}
+    #postesTable td[data-l="Consommé"]{grid-column:2 / -1; grid-row:3; padding-top:2px;}
+    #postesTable .mini-bar{width:100%; height:5px;}
+    #postesTable .text-input{padding:4px 7px; font-size:13.5px; max-width:none;}
+    #postesTable .num-input{padding:3px 6px; font-size:13px; width:100%; max-width:none; text-align:left;}
+    #postesTable .chip-select{padding:3px 8px; font-size:11px; max-width:none;}
+    #postesTable .reel-auto{align-items:flex-start; font-size:13px;}
+    #postesTable .reel-fixe{justify-content:flex-start; width:100%;}
+    #postesTable .reel-fixe .num-input{flex:1 1 auto;}
+    #postesTable .reel-auto em{font-size:9px;}
+    #postesTable .ecart-tag{font-size:12.5px;}
+    #postesTable .del-btn{padding:2px 6px; font-size:14px;}
+  }
   /* tutoriel */
   .tuto-fond{position:fixed; inset:0; background:rgba(10,12,30,.45); z-index:30;}
   body.tuto-on .tabbar{z-index:31;}
@@ -1123,7 +1171,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "5973d77611", BC_DATE = "29/11/2026";
+var BC_VERSION = "3c192312bd", BC_DATE = "29/11/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -3840,8 +3888,9 @@ function postesCard(){
       html += '<tr>';
       html += '<td data-l="Type"><select class="chip-select type-'+l.type+'" data-type-for="'+l.id+'"><option value="fixe" '+(l.type==='fixe'?'selected':'')+'>Fixe</option><option value="variable" '+(l.type==='variable'?'selected':'')+'>Variable</option><option value="epargne" '+(l.type==='epargne'?'selected':'')+'>Épargne</option><option value="invest" '+(l.type==='invest'?'selected':'')+'>Investissement</option></select></td>';
       var natOk = (l.type==='fixe' || l.type==='variable');
-      html += '<td data-l="Nature">'+(natOk ? '<button type="button" class="nat-btn '+(l.dispensable?'nat-env':'nat-bes')+'" data-nature="'+l.id+'" title="Toucher pour changer">'+(l.dispensable?'🎉 Envie':'🏠 Besoin')+'</button>' : '')+'</td>';
+      /* même ordre que les titres du tableau : Type, Poste, Nature (sur téléphone, la grille place chaque case par son data-l) */
       html += '<td data-l="Poste" class="grow"><span class="rename-wrap"><input class="text-input" data-label-for="'+l.id+'" value="'+escapeAttr(l.label)+'" placeholder="Nom du poste" title="Touchez pour renommer"><i aria-hidden="true">✏️</i></span></td>';
+      html += '<td data-l="Nature">'+(natOk ? '<button type="button" class="nat-btn '+(l.dispensable?'nat-env':'nat-bes')+'" data-nature="'+l.id+'" title="Toucher pour changer">'+(l.dispensable?'🎉 Envie':'🏠 Besoin')+'</button>' : '')+'</td>';
       html += '<td data-l="Prévisionnel'+(estDevise(l)?' ('+l.devise+')':'')+'" class="num"><input type="text" inputmode="decimal" autocomplete="off" class="num-input" data-budget-for="'+l.id+'" value="'+numStr(valDev(l,'budget'))+'"></td>';
       if(auto){
         var n = autoEp ? epTotals(l.type).nbVersements : achatsDu(l.id).length;
