@@ -233,6 +233,19 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   await p.fill('[data-label-for="' + idNeuf + '"]', 'Coiffeur'); await p.dispatchEvent('[data-label-for="' + idNeuf + '"]', 'change'); await p.waitForTimeout(300);
   verif('Budget → nouveau poste « Coiffeur » : devient « 💇 Coiffeur »', (await p.evaluate(id => state.data.lignes.find(l => l.id === id).label, idNeuf)) === '💇 Coiffeur');
   verif('un poste existant renommé ne reçoit pas de logo', await p.evaluate(() => { const l = state.data.lignes.find(x => x.id === 'l2'); return !/^\p{Extended_Pictographic}/u.test(l.label); }));
+  /* nouveau compte : on choisit ses catégories avant de créer le budget (01/12/2026) */
+  const q = await browser.newPage({viewport: {width: 390, height: 844}});
+  q.on('pageerror', e => errors.push(e.message));
+  await q.addInitScript(() => { localStorage.clear(); localStorage.setItem('bc_tuto_vu', '1'); window.__initStore = {}; });
+  await q.goto('file://' + page); await q.waitForTimeout(1200);
+  verif('budget vide : catégories proposées, certaines déjà cochées', (await q.$$('[data-seedpick]')).length > 20 && (await q.$$('.seed-chip.on')).length > 5);
+  await q.click('[data-seedpick="loyer"]'); await q.click('[data-seedpick="animaux"]');
+  await q.fill('#seedNew', 'Canapé'); await q.click('#seedAdd'); await q.waitForTimeout(100);
+  verif('catégorie ajoutée à la main, avec son logo (🛋️ Canapé)', (await q.textContent('.seed-chip.perso')).includes('🛋️ Canapé'));
+  await q.click('#seedBtn'); await q.waitForTimeout(1200);
+  const choisies = await q.evaluate(() => state.data ? state.data.lignes.map(l => l.label) : []);
+  verif('budget créé avec les catégories choisies', choisies.includes('🛋️ Canapé') && choisies.includes('🐾 Animaux') && !choisies.some(l => /Loyer/.test(l)) && choisies.includes('🛒 Courses'), choisies.join(', '));
+  await q.close();
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
   await browser.close();
   process.exit(errors.length || !ok ? 1 : 0);
