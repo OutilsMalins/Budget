@@ -183,6 +183,27 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   verif('poubelle : confirmation demandée', !!(await p.$('.swipe-confirm [data-delok="r:r2"]')));
   await p.click('.swipe-confirm [data-delok="r:r2"]'); await p.waitForTimeout(300);
   verif('revenu supprimé après confirmation', await p.evaluate(() => !state.data.revenus.some(r => r.id === 'r2')));
+  /* carré « Remboursement » à part (01/12/2026) */
+  await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click('[data-addmode="carte"]'); await p.waitForTimeout(200);
+  verif('Ajouter : 7 carrés dont « Remboursement »', (await p.$$('[data-addmode]')).length === 7 && !!(await p.$('[data-addmode="remb"]')));
+  verif('Carte : plus de choix « Dépense / Remboursement »', !(await p.$('[data-seg^="qaSens:"]')) && !(await p.$('[data-seg^="rembPar:"]')));
+  await p.click('[data-addmode="remb"]'); await p.waitForTimeout(200);
+  verif('Remboursement : choix « Sur un compte / En espèces / Par chèque »', !!(await p.$('[data-seg="rembPar:compte"]')) && !!(await p.$('[data-seg="rembPar:cheque"]')));
+  const soldeR0 = await p.evaluate(() => soldesComptes().compte.solde);
+  await p.fill('#qaLabel', 'Mutuelle'); await p.fill('#qaMontant', '30'); await p.click('#qaAdd'); await p.waitForTimeout(300);
+  const rb = await p.evaluate(() => deps.docs.find(a => a.label === 'Mutuelle'));
+  verif('remboursement sur un compte : enregistré en négatif (−30 €)', rb && rb.montant === -30 && !rb.cheque, JSON.stringify(rb));
+  verif('…et le solde du compte monte de 30 €', Math.abs((await p.evaluate(() => soldesComptes().compte.solde)) - (soldeR0 + 30)) < 0.005);
+  await p.click('[data-seg="rembPar:cheque"]'); await p.waitForTimeout(200);
+  verif('par chèque : numéro du chèque reçu proposé', !!(await p.$('#qaChqNum')));
+  const soldeR1 = await p.evaluate(() => soldesComptes().compte.solde);
+  await p.fill('#qaLabel', 'Remboursement Julien'); await p.fill('#qaMontant', '20'); await p.click('#qaAdd'); await p.waitForTimeout(300);
+  const rc = await p.evaluate(() => deps.docs.find(a => a.label === 'Remboursement Julien'));
+  verif('remboursement par chèque : chèque à encaisser', rc && rc.montant === -20 && rc.cheque && rc.cheque.encaisse === false, JSON.stringify(rc));
+  verif('…le solde ne bouge qu\'à l\'encaissement', Math.abs((await p.evaluate(() => soldesComptes().compte.solde)) - soldeR1) < 0.005);
+  await p.click('[data-addmode="carte"]'); await p.waitForTimeout(200);
+  await p.fill('#qaLabel', 'Boulangerie test'); await p.fill('#qaMontant', '3'); await p.click('#qaAdd'); await p.waitForTimeout(300);
+  verif('après un remboursement, Carte enregistre bien une dépense (+3 €)', (await p.evaluate(() => (deps.docs.find(a => a.label === 'Boulangerie test') || {}).montant)) === 3);
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
   await browser.close();
   process.exit(errors.length || !ok ? 1 : 0);

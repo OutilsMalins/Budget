@@ -507,7 +507,7 @@
     .qa-actions{width:100%;} .qa-actions .btn-primary{flex:2 1 auto;} .qa-actions .btn-ghost{flex:1 1 auto;}
     /* en colonne, une base de 180 px s'appliquait à la hauteur : champ démesuré */
     .quick-add > *{flex:0 0 auto !important; min-width:0;}
-    .quick-add{display:grid !important; grid-template-columns:minmax(0,1fr) 124px; gap:8px; grid-template-areas:"sens sens" "label amount" "poste nature" "date pay" "chq chq" "fav add";}
+    .quick-add{display:grid !important; grid-template-columns:minmax(0,1fr) 124px; gap:8px; grid-template-areas:"label amount" "poste nature" "date pay" "chq chq" "fav add";}
     .quick-add.qa-remb{grid-template-areas:"sens sens" "label amount" "poste poste" "date pay" "chq chq" "add add";}
     .quick-add.qa-remb #qaFav{display:none;}
     .qa-sens{grid-area:sens;} #qaNature{grid-area:nature;}
@@ -877,6 +877,8 @@
   .add-mode{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; aspect-ratio:1.35; border:1.5px solid var(--line); background:var(--surface); border-radius:14px; cursor:pointer; font-family:inherit; color:var(--ink-2); padding:6px;}
   .add-mode .am-ic{font-size:24px; line-height:1;}
   .add-mode .am-l{font-size:13px; font-weight:650;}
+  .add-grid > .add-mode:last-child:nth-child(3n+1){grid-column:1 / -1; flex-direction:row; aspect-ratio:auto; padding:12px; gap:10px;}
+  @media (max-width:400px){ .add-mode .am-l{font-size:12px;} }
   .add-mode.on{border-color:var(--accent); background:var(--accent-bg); color:var(--accent);}
   .tab-add .add-fab{display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; margin-top:-16px; border-radius:50%; background:var(--accent); color:var(--accent-ink, #fff); box-shadow:0 6px 16px rgba(0,0,0,.22); font-style:normal;}
   .tab-add .add-fab .i{width:24px; height:24px; stroke-width:2.4;}
@@ -1183,7 +1185,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "f916ea810e", BC_DATE = "01/12/2026";
+var BC_VERSION = "ec107fa3db", BC_DATE = "01/12/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -2660,7 +2662,7 @@ function tutoEtapes(){
     {tab:'budget', c:['[data-cw="ep"]','[data-cw="inv"]'], t:'2. Vos livrets et placements', p:'Juste en dessous : « Épargne » (Livret A, LDDS…) et « Investissements » (PEA, assurance vie…). Indiquez ce que vous avez déjà.'},
     {tab:'budget', c:['[data-cw="guide-ep"]','[data-cw="guide-inv"]'], t:'3. Épargner sans savoir où ?', p:'Ces deux aides posent 3 questions et donnent des pistes à étudier, avec une fiche pour chacune. Ce sont des informations générales, pas un conseil personnalisé.'},
     {tab:'saisie', c:['[data-cw="cpts"]'], t:'4. Indiquez vos comptes', p:'Dans <b>Mois</b>, carte « Mes comptes » : touchez-la, puis « + Ajouter un compte » (banque, compte en devise, porte-monnaie…). Corrigez « Solde aujourd\'hui » pour partir du bon montant.'},
-    {tab:'ajout', c:['.add-modes'], t:'5. Notez tout avec ＋', p:'Le bouton <b>＋</b> en bas sert à tout noter : choisissez un carré (carte, espèces, chèque, virement, revenu, épargne), puis remplissez le formulaire juste en dessous.'},
+    {tab:'ajout', c:['.add-modes'], t:'5. Notez tout avec ＋', p:'Le bouton <b>＋</b> en bas sert à tout noter : choisissez un carré (carte, espèces, chèque, virement, revenu, remboursement, épargne), puis remplissez le formulaire juste en dessous.'},
     {tab:'saisie', c:['[data-cw="solde"]'], t:'6. Où vous en êtes', p:'En haut de <b>Mois</b> : l\'argent disponible sur vos comptes, les fins de mois estimées et ce qu\'il reste à dépenser.'},
     {tab:'saisie', c:['[data-cw="cocher"]','[data-cw="depenses"]'], t:'7. Revenus, prélèvements, dépenses', p:'Plus bas : les revenus et prélèvements du mois (cochés tout seuls à leur date si vous l\'avez notée) et la liste de vos dépenses, avec une recherche.'},
     {tab:'bilan', c:['[data-cw="coach"]'], t:'8. Faites le point', p:'Dans <b>Bilan</b> : les chiffres du mois et 4 analyses tirées de vos propres dépenses (certaines demandent 1 à 3 mois clôturés).'},
@@ -3453,7 +3455,7 @@ function guideInvestCard(){
 /* ================= PAGE AJOUTER : le seul endroit où l'on note ce qui se passe sur les comptes ================= */
 var MODES_AJOUT = [
   ['carte', '💳', 'Carte'], ['especes', '💵', 'Espèces'], ['cheque', '🧾', 'Chèque'],
-  ['virement', '⇄', 'Virement'], ['revenu', '💶', 'Revenu'], ['epargne', '🐷', 'Épargne']
+  ['virement', '⇄', 'Virement'], ['revenu', '💶', 'Revenu'], ['remb', '↩️', 'Remboursement'], ['epargne', '🐷', 'Épargne']
 ];
 function modeAjout(){ return MODES_AJOUT.some(function(m){ return m[0]===state.addMode; }) ? state.addMode : 'carte'; }
 function pageAjout(){
@@ -3996,13 +3998,16 @@ function comptesDuMode(mode){
   return A.length ? A : comptesActifs();
 }
 function renderAchatsCard(partie){
-  var d = state.data, mode = ['carte','especes','cheque'].indexOf(state.addMode)>-1 ? state.addMode : 'carte';
+  var d = state.data, mode = ['carte','especes','cheque','remb'].indexOf(state.addMode)>-1 ? state.addMode : 'carte';
   var dr = state.draft || (state.draft = {date:todayISO(), label:'', montant:'', posteId:defaultPosteId(), compte:dernierCompte(), sens:'dep', nature:''});
-  var okCpt = comptesDuMode(mode);
+  /* Remboursement : un carré à part (01/12/2026, demande de l'utilisateur) ; on choisit comment l'argent revient */
+  var remb = mode==='remb';
+  dr.sens = remb ? 'remb' : 'dep';
+  var rembPar = ['compte','especes','cheque'].indexOf(dr.rembPar)>-1 ? dr.rembPar : 'compte';
+  var okCpt = comptesDuMode(remb ? ({compte:'carte', especes:'especes', cheque:'cheque'})[rembPar] : mode);
   if(!dr.compte || !okCpt.some(function(c){ return c.id===dr.compte; })) dr.compte = (okCpt.find(function(c){ return c.id===dernierCompte(); }) || okCpt[0] || {id:'compte'}).id;
-  dr.cheque = mode==='cheque';
+  dr.cheque = mode==='cheque' || (remb && rembPar==='cheque');
   var devQa = devDe(dr.compte);
-  var remb = dr.sens==='remb';
   var natQa = dr.nature || natureDuPoste(dr.posteId);
   var list = d.achats.slice().sort(function(a,b){
     return String(b.date||'').localeCompare(String(a.date||'')) || String(a.splitOf||a.id).localeCompare(String(b.splitOf||b.id)) || ((a.splitOf?1:0)-(b.splitOf?1:0));
@@ -4012,7 +4017,7 @@ function renderAchatsCard(partie){
   /* total par compte (en euros), pour le filtre */
   var parCpt = {}; d.achats.forEach(function(a){ var c = cptDep(a); parCpt[c] = (parCpt[c]||0) + (+a.montant||0); });
 
-  var titreMode = {carte:'Dépense par carte', especes:'Dépense en espèces', cheque:'Dépense par chèque'}[mode];
+  var titreMode = {carte:'Dépense par carte', especes:'Dépense en espèces', cheque:'Dépense par chèque', remb:'Remboursement reçu'}[mode];
   var h = '<div class="card"><h3>'+titreMode+' '+aideBtn('depenses')+'</h3>';
   h += aideTxt('depenses', 'Courses, essence, sorties… chaque dépense se déduit de son poste. Quand vous tapez le nom (ex. « Leclerc »), l\'appli choisit le poste d\'après vos dépenses passées : vous pouvez toujours le changer. Touchez une dépense de la liste pour la modifier, la séparer ou la supprimer. « ☆ Favori » garde une dépense fréquente pour la retrouver en un toucher.<br><button type="button" class="link-btn" data-gotopostes>Renommer ou ajouter un poste</button>');
 
@@ -4034,7 +4039,7 @@ function renderAchatsCard(partie){
 
   /* saisie rapide */
   h += '<div class="quick-add'+(remb?' qa-remb':'')+'">';
-  h += '<div class="qa-sens">'+seg('qaSens',[['dep','Dépense'],['remb','Remboursement']], remb?'remb':'dep')+'</div>';
+  if(remb) h += '<div class="qa-sens">'+seg('rembPar',[['compte','Sur un compte'],['especes','En espèces'],['cheque','Par chèque']], rembPar)+'</div>';
   h += '<input type="date" class="text-input qa-date" id="qaDate" value="'+escapeAttr(dr.date)+'">';
   h += '<input class="text-input qa-label" id="qaLabel" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
   h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
@@ -4042,10 +4047,10 @@ function renderAchatsCard(partie){
   if(!remb) h += '<button type="button" class="nat-btn '+(natQa==='envie'?'nat-env':'nat-bes')+'" id="qaNature" title="Toucher pour changer">'+(natQa==='envie'?'🎉 Envie':'🏠 Besoin')+'</button>';
   h += '<label class="qa-cpt"><span>'+(remb?'Revient sur':(mode==='especes'?'Porte-monnaie':(mode==='cheque'?'Chèque du compte':'Carte du compte')))+'</span><select class="chip-select" id="qaCompte">'+
        okCpt.map(function(c){ return '<option value="'+escapeAttr(c.id)+'" '+(c.id===dr.compte?'selected':'')+'>'+escHtml(c.label||'(sans nom)')+((c.devise||'EUR')!=='EUR'?' ('+c.devise+')':'')+'</option>'; }).join('')+'</select></label>';
-  if(mode==='cheque') h += '<label class="qa-chq"><span>'+(remb?'Chèque reçu n°':'Chèque n°')+'</span><input type="text" inputmode="numeric" autocomplete="off" class="text-input" id="qaChqNum" value="'+escapeAttr(dr.chqNum||'')+'" placeholder="facultatif"></label>';
+  if(dr.cheque) h += '<label class="qa-chq"><span>'+(remb?'Chèque reçu n°':'Chèque n°')+'</span><input type="text" inputmode="numeric" autocomplete="off" class="text-input" id="qaChqNum" value="'+escapeAttr(dr.chqNum||'')+'" placeholder="facultatif"></label>';
   h += '<div class="qa-actions"><button class="btn btn-primary" id="qaAdd">'+(remb?'Ajouter le remboursement':'Ajouter')+'</button><button class="btn btn-ghost" id="qaFav" title="Enregistrer comme favori">☆ Favori</button></div>';
   h += '</div>';
-  if(remb) h += '<p class="hint-line">Choisissez le poste de la dépense remboursée (Santé pour la Sécu ou la mutuelle, Loisirs si un ami vous rembourse un resto…). Le remboursement se déduit de ce poste et l\'argent revient sur le compte choisi.</p>';
+  if(remb) h += '<p class="hint-line">Choisissez le poste de la dépense remboursée (Santé pour la Sécu ou la mutuelle, Loisirs si un ami vous rembourse un resto…). Le remboursement se déduit de ce poste et l\'argent revient sur le compte choisi'+(rembPar==='cheque' ? ' quand vous marquez le chèque encaissé' : '')+'.</p>';
   if(devQa!=='EUR') h += '<p class="hint-line">Montant en '+devQa+', converti en euros pour le budget'+(tauxManquant(devQa)?' (<b style="color:var(--warning);">taux inconnu</b> : indiquez-le dans Mois → Taux de change)':' (1 '+devQa+' = '+numStr4(tauxDe(devQa))+' €)')+'.</p>';
 
   /* la liste des dépenses saisies : repliée par défaut, la saisie reste toujours visible */
@@ -5647,6 +5652,7 @@ function wireEvents(){
     b.onclick = function(){
       var kv = b.getAttribute('data-seg').split(':');
       if(kv[0]==='qaSens'){ if(state.draft){ state.draft.sens = kv[1]; } render(); return; }
+      if(kv[0]==='rembPar'){ if(state.draft){ state.draft.rembPar = kv[1]; } render(); return; }
       state[kv[0]] = kv[1];
       try{ localStorage.setItem('bc_'+kv[0], kv[1]); }catch(e){}
       render();
@@ -6230,7 +6236,7 @@ function wireEvents(){
     if(dv!=='EUR'){ o.devise = dv; o.montantDevise = sgn*montant; }
     deps.add(o);
     montant = Math.abs(o.montant);
-    state.draft = {date: dr.date||todayISO(), label:'', montant:'', posteId: dr.posteId, compte: cpt, sens: 'dep', nature: '', posteManuel: false, chqNum: ''};
+    state.draft = {date: dr.date||todayISO(), label:'', montant:'', posteId: dr.posteId, compte: cpt, sens: 'dep', nature: '', posteManuel: false, chqNum: '', rembPar: dr.rembPar};
     render();
     if(apresLeMois(o.date)) avisMoisSuivant(o.date);
     else if(estRemb) toast('↩️ Remboursement de '+eur(montant)+' enregistré', 'good');
