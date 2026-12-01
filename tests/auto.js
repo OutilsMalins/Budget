@@ -172,7 +172,7 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   /* revenus de l'onglet Mois : glisser vers la gauche → poubelle → confirmation */
   await p.click('[data-tab="saisie"]'); await p.waitForTimeout(300);
   await p.evaluate(() => { state.sec = Object.assign(state.sec || {}, {cocherRev: true}); render(); }); await p.waitForTimeout(200);
-  const ligneR = await p.$('[data-swipe="r:r2"] .swipe-row'); await ligneR.scrollIntoViewIfNeeded(); const bR = await ligneR.boundingBox();
+  const ligneR = await p.$('[data-swipe="r:r2"] .swipe-row'); await ligneR.evaluate(e => e.scrollIntoView({block: 'center'})); await p.waitForTimeout(200); const bR = await ligneR.boundingBox();
   const recuAvant = await p.evaluate(() => state.data.revenus.find(r => r.id === 'r2').recu);
   await p.mouse.move(bR.x + bR.width - 30, bR.y + bR.height / 2); await p.mouse.down();
   for (let k = 1; k <= 8; k++) { await p.mouse.move(bR.x + bR.width - 30 - k * 14, bR.y + bR.height / 2); await p.waitForTimeout(16); }
