@@ -237,6 +237,13 @@ Problème signalé : une dépense datée du 1er décembre, saisie en novembre, e
 - 7ᵉ carré `['remb', '↩️', 'Remboursement']` dans `MODES_AJOUT` (entre Revenu et Épargne ; le 7ᵉ carré, seul sur sa ligne, prend toute la largeur). Demande de l'utilisateur : un remboursement n'est ni une dépense ni un revenu → carré à part, et **plus de choix « Dépense / Remboursement » dans Carte, Espèces, Chèque** (le `seg('qaSens')` a été retiré de la saisie ; le gestionnaire reste, inutilisé).
 - Même formulaire que les dépenses (`renderAchatsCard` avec `mode==='remb'` → `dr.sens='remb'`), plus « Sur un compte / En espèces / Par chèque » (`seg('rembPar')`, `dr.rembPar`) qui choisit les comptes proposés et `dr.cheque`. Enregistré comme avant : dépense en **négatif** sur le poste remboursé ; par chèque, le solde ne monte qu'à l'encaissement.
 
+### Prélèvements dans la liste des postes, et « Nouveau poste » dans Ajouter (01/12/2026)
+
+- Exemple de l'utilisateur : électricité prévue 180 €, mais deux prélèvements le mois du changement de fournisseur.
+- `posteOptions(sel, placeholder, avecNouveau)` : « Dépenses courantes » (variables) puis « Prélèvements » (fixes) en `<optgroup>`, et dans Ajouter (`avecNouveau`) une option `__nouveau` « ＋ Nouveau poste… ».
+- **Une dépense rangée sur un prélèvement compte dans ce prélèvement** : `reelOf(fixe)` = `l.reel` (le prélèvement coché) + `sumAchats(l.id)` ; `achatsHorsPoste()` exclut les postes fixes (avant, ces dépenses étaient comptées « sans poste »). Les soldes ne comptent rien en double (prélèvement via `l.reel`, dépense via `achats`). Budget → Postes affiche « + 62,00 € (1 dépense) » sous le réel d'un prélèvement (`.fixe-plus`, en dehors de `.reel-fixe`).
+- `nouveauPosteForm()` (`state.nouveauPoste`) : nom, « Dépense courante / Prélèvement » (`seg('npType')`), prévu par mois (facultatif), Besoin/Envie (`seg('npNat')`) ; « Créer le poste » l'ajoute à `lignes` et le choisit pour la saisie en cours.
+
 ### Supprimer un revenu en le faisant glisser (01/12/2026)
 
 - Onglet Mois → « Revenus et prélèvements » → Revenus reçus : chaque revenu est dans un `.swipe` (`data-swipe="r:<id>"`). Glisser vers la gauche (au doigt : touch, à la souris : pointer ; moteur `Swipe`, `swipeDebut/Bouge/Fin`, à côté du `Drag` des cartes) révèle une poubelle rouge (`.swipe-del`, `data-del="r:<id>"`) ; elle ouvre une confirmation dans la ligne (`.swipe-confirm`, réutilise `data-delok`/`data-delno` et la suppression existante `r:`). Revenu récurrent : prévenu qu'il ne sera plus prévu les mois suivants (les archives ne changent pas). Le glissement ne coche pas la case (`Swipe.avale` avale le clic). Pas fait pour les prélèvements (pas demandé).

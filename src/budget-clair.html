@@ -230,6 +230,11 @@
   .dep.open{border-color:var(--accent);}
   .dep-line{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; padding:9px 12px; font-family:inherit; text-align:left; cursor:pointer; color:var(--ink);}
   .mois-suiv{color:var(--accent); font-weight:700;}
+  .np-form{display:flex; flex-direction:column; gap:8px; margin-top:10px; padding:12px; border:1.5px dashed var(--accent); border-radius:12px; background:var(--surface);}
+  .np-form .seg{width:100%; display:flex;} .np-form .seg button{flex:1 1 0;}
+  .np-ligne{display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+  .np-form .num-input, .np-form .text-input{width:100%; max-width:none; text-align:left;}
+  .fixe-plus{display:block; flex:1 0 100%; font-style:normal; font-size:11px; line-height:1.3; color:var(--ink-muted); white-space:normal;}
   /* glisser vers la gauche pour supprimer */
   .swipe{position:relative; overflow:hidden; border-radius:10px;}
   .swipe-del{position:absolute; top:0; right:0; bottom:0; width:72px; border:0; border-radius:0 10px 10px 0; background:var(--critical); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
@@ -1717,7 +1722,7 @@ function isAutoEpargne(l){
 /* Réel d'un poste : saisi pour les dépenses fixes, calculé pour les variables. */
 function reelOf(l){
   if(!l) return 0;
-  if(l.type==='fixe') return +l.reel||0;
+  if(l.type==='fixe') return (+l.reel||0) + sumAchats(l.id);   /* prélèvement + dépenses notées sur ce poste */
   if(l.type==='epargne') return isAutoEpargne(l) ? epTotals('epargne').verse : (+l.reel||0);
   if(l.type==='invest') return isAutoEpargne(l) ? epTotals('invest').verse : (+l.reel||0);
   return sumAchats(l.id);
@@ -1733,7 +1738,7 @@ function natureDuPoste(posteId){
   return (l && l.dispensable) ? 'envie' : 'besoin';
 }
 function achatsHorsPoste(){
-  var vars = state.data.lignes.filter(function(l){ return l.type==='variable'; }).map(function(l){ return l.id; });
+  var vars = state.data.lignes.filter(function(l){ return l.type==='variable' || l.type==='fixe'; }).map(function(l){ return l.id; });
   return state.data.achats.filter(function(a){ return !a.posteId || vars.indexOf(a.posteId)<0; });
 }
 function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -3259,7 +3264,8 @@ function postesCard(){
         html += '<td data-l="Réel" class="num"><span class="reel-auto" title="'+(autoEp?'Total versé ce mois dans vos placements':'Somme des dépenses rattachées à ce poste')+'">'+eur(reel)+'<em>'+(n? n+' '+mot : (autoEp?'aucun versement':'aucune dépense'))+'</em></span></td>';
       } else {
         html += '<td data-l="Réel" class="num"><span class="reel-fixe"><input type="checkbox" class="chk" data-paye="'+l.id+'" '+(l.paye?'checked':'')+' title="Prélevé">'+
-          (l.paye ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" data-reel-for="'+l.id+'" value="'+numStr(valDev(l,'reel'))+'">' : '<span class="muted">à venir</span>')+'</span></td>';
+          (l.paye ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" data-reel-for="'+l.id+'" value="'+numStr(valDev(l,'reel'))+'">' : '<span class="muted">à venir</span>')+'</span>'+
+          (achatsDu(l.id).length ? '<em class="fixe-plus">+ '+eur(sumAchats(l.id))+' ('+achatsDu(l.id).length+' dépense'+(achatsDu(l.id).length>1?'s':'')+')</em>' : '')+'</td>';
       }
       html += '<td data-l="Reste" class="num"><span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></td>';
       html += '<td data-l="Consommé">'+(l.type==='fixe' && comptesActifs().length>1 ? '<select class="chip-select cpt-sel" data-lcompte="'+l.id+'" title="Prélevé sur">'+compteOptions(cptFixe(l))+'</select>' : '')+'<div class="mini-bar" title="'+Math.round(ratio*100)+' % du prévisionnel"><i style="width:'+Math.min(100,Math.round(ratio*100))+'%; background:'+col+';"></i></div></td>';
@@ -3275,18 +3281,33 @@ function postesCard(){
 
 /* Seuls les postes variables sont proposés à la saisie : les dépenses fixes se
    gèrent directement dans le tableau des postes (prévisionnel / réel). */
-function posteOptions(selected, placeholder){
+function posteOptions(selected, placeholder, avecNouveau){
   var vars = state.data.lignes.filter(function(l){ return l.type==='variable'; });
+  var fixes = state.data.lignes.filter(function(l){ return l.type==='fixe'; });
+  var opt = function(l){ return '<option value="'+l.id+'" '+(selected===l.id?'selected':'')+'>'+escHtml(l.label||'(sans nom)')+'</option>'; };
   /* plus d'option « sans poste » : seulement un rappel tant qu'aucun poste n'est choisi */
   var h = selected ? '' : '<option value="" selected disabled>'+(placeholder||'Choisir un poste')+'</option>';
-  h += vars.map(function(l){ return '<option value="'+l.id+'" '+(selected===l.id?'selected':'')+'>'+escHtml(l.label||'(sans nom)')+'</option>'; }).join('');
-  /* un achat déjà rattaché à un poste fixe reste visible, pour ne rien perdre */
-  var fixeSel = selected && state.data.lignes.find(function(l){ return l.id===selected && l.type==='fixe'; });
-  if(fixeSel) h += '<option value="'+fixeSel.id+'" selected>'+escHtml(fixeSel.label||'(sans nom)')+' (poste fixe)</option>';
+  /* prélèvements aussi (01/12/2026, demande de l'utilisateur : ex. 2 prélèvements d'électricité au changement de fournisseur) */
+  if(fixes.length){
+    h += '<optgroup label="Dépenses courantes">'+vars.map(opt).join('')+'</optgroup>';
+    h += '<optgroup label="Prélèvements">'+fixes.map(opt).join('')+'</optgroup>';
+  } else h += vars.map(opt).join('');
+  if(avecNouveau) h += '<option value="__nouveau">＋ Nouveau poste…</option>';
   return h;
 }
 
 /* comptes proposés selon le mode : espèces → porte-monnaie ; carte et chèque → comptes en banque */
+/* créer un poste sans quitter Ajouter (01/12/2026) */
+function nouveauPosteForm(){
+  var np = state.nouveauPoste;
+  return '<div class="np-form"><b>Nouveau poste</b>'+
+    '<input class="text-input" id="npLabel" value="'+escapeAttr(np.label)+'" placeholder="Nom (ex. Électricité nouveau fournisseur)">'+
+    seg('npType', [['variable','Dépense courante'],['fixe','Prélèvement']], np.type)+
+    '<div class="np-ligne"><input type="text" inputmode="decimal" autocomplete="off" class="num-input" id="npBudget" value="'+escapeAttr(np.budget)+'" placeholder="Prévu par mois (facultatif)">'+
+    seg('npNat', [['besoin','🏠 Besoin'],['envie','🎉 Envie']], np.dispensable ? 'envie' : 'besoin')+'</div>'+
+    '<div class="tf-row"><button class="btn btn-primary" id="npOk">Créer le poste</button><button class="btn btn-ghost" id="npNon">Annuler</button></div>'+
+    '<p class="hint-line" style="margin:0;">Il apparaît aussi dans Budget → Postes de dépenses'+(np.type==='fixe' ? ' et dans « Revenus et prélèvements »' : '')+'.</p></div>';
+}
 function comptesDuMode(mode){
   var A = comptesActifs().filter(function(c){ return mode==='especes' ? c.kind==='especes' : c.kind!=='especes'; });
   return A.length ? A : comptesActifs();
@@ -3337,13 +3358,14 @@ function renderAchatsCard(partie){
   h += '<input type="date" class="text-input qa-date" id="qaDate" value="'+escapeAttr(dr.date)+'">';
   h += '<input class="text-input qa-label" id="qaLabel" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
   h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
-  h += '<select class="chip-select qa-poste" id="qaPoste">'+posteOptions(dr.posteId)+'</select>';
+  h += '<select class="chip-select qa-poste" id="qaPoste">'+posteOptions(dr.posteId, null, true)+'</select>';
   if(!remb) h += '<button type="button" class="nat-btn '+(natQa==='envie'?'nat-env':'nat-bes')+'" id="qaNature" title="Toucher pour changer">'+(natQa==='envie'?'🎉 Envie':'🏠 Besoin')+'</button>';
   h += '<label class="qa-cpt"><span>'+(remb?'Revient sur':(mode==='especes'?'Porte-monnaie':(mode==='cheque'?'Chèque du compte':'Carte du compte')))+'</span><select class="chip-select" id="qaCompte">'+
        okCpt.map(function(c){ return '<option value="'+escapeAttr(c.id)+'" '+(c.id===dr.compte?'selected':'')+'>'+escHtml(c.label||'(sans nom)')+((c.devise||'EUR')!=='EUR'?' ('+c.devise+')':'')+'</option>'; }).join('')+'</select></label>';
   if(dr.cheque) h += '<label class="qa-chq"><span>'+(remb?'Chèque reçu n°':'Chèque n°')+'</span><input type="text" inputmode="numeric" autocomplete="off" class="text-input" id="qaChqNum" value="'+escapeAttr(dr.chqNum||'')+'" placeholder="facultatif"></label>';
   h += '<div class="qa-actions"><button class="btn btn-primary" id="qaAdd">'+(remb?'Ajouter le remboursement':'Ajouter')+'</button><button class="btn btn-ghost" id="qaFav" title="Enregistrer comme favori">☆ Favori</button></div>';
   h += '</div>';
+  if(state.nouveauPoste) h += nouveauPosteForm();
   if(remb) h += '<p class="hint-line">Choisissez le poste de la dépense remboursée (Santé pour la Sécu ou la mutuelle, Loisirs si un ami vous rembourse un resto…). Le remboursement se déduit de ce poste et l\'argent revient sur le compte choisi'+(rembPar==='cheque' ? ' quand vous marquez le chèque encaissé' : '')+'.</p>';
   if(devQa!=='EUR') h += '<p class="hint-line">Montant en '+devQa+', converti en euros pour le budget'+(tauxManquant(devQa)?' (<b style="color:var(--warning);">taux inconnu</b> : indiquez-le dans Mois → Taux de change)':' (1 '+devQa+' = '+numStr4(tauxDe(devQa))+' €)')+'.</p>';
 
@@ -4947,6 +4969,8 @@ function wireEvents(){
       var kv = b.getAttribute('data-seg').split(':');
       if(kv[0]==='qaSens'){ if(state.draft){ state.draft.sens = kv[1]; } render(); return; }
       if(kv[0]==='rembPar'){ if(state.draft){ state.draft.rembPar = kv[1]; } render(); return; }
+      if(kv[0]==='npType'){ if(state.nouveauPoste) state.nouveauPoste.type = kv[1]; render(); return; }
+      if(kv[0]==='npNat'){ if(state.nouveauPoste) state.nouveauPoste.dispensable = kv[1]==='envie'; render(); return; }
       state[kv[0]] = kv[1];
       try{ localStorage.setItem('bc_'+kv[0], kv[1]); }catch(e){}
       render();
@@ -5501,7 +5525,7 @@ function wireEvents(){
     var p = suggestionPoste(dr.label);
     if(p && p!==dr.posteId){
       dr.posteId = p; dr.nature = '';
-      var sel = document.getElementById('qaPoste'); if(sel){ sel.innerHTML = posteOptions(p); sel.value = p; sel.classList.add('sugg'); setTimeout(function(){ sel.classList.remove('sugg'); }, 900); }
+      var sel = document.getElementById('qaPoste'); if(sel){ sel.innerHTML = posteOptions(p, null, true); sel.value = p; sel.classList.add('sugg'); setTimeout(function(){ sel.classList.remove('sugg'); }, 900); }
       var nb = document.getElementById('qaNature'); if(nb){ var nat = natureDuPoste(p); nb.className = 'nat-btn '+(nat==='envie'?'nat-env':'nat-bes'); nb.textContent = nat==='envie'?'🎉 Envie':'🏠 Besoin'; }
     }
   };
@@ -5509,7 +5533,30 @@ function wireEvents(){
   var qaCpt = document.getElementById('qaCompte');
   if(qaCpt) qaCpt.onchange = function(){ dr.compte = qaCpt.value; try{ localStorage.setItem('bc_cpt', dr.compte); }catch(e){} render(); };
   var qaPosteEl = document.getElementById('qaPoste');
-  if(qaPosteEl) qaPosteEl.onchange = function(){ dr.posteId = qaPosteEl.value; dr.nature = ''; dr.posteManuel = true; render(); };
+  if(qaPosteEl) qaPosteEl.onchange = function(){
+    if(qaPosteEl.value==='__nouveau'){ state.nouveauPoste = state.nouveauPoste || {label:'', type:'variable', budget:'', dispensable:false}; render(); var nl = document.getElementById('npLabel'); if(nl) nl.focus(); return; }
+    dr.posteId = qaPosteEl.value; dr.nature = ''; dr.posteManuel = true; render();
+  };
+  var np = state.nouveauPoste;
+  if(np){
+    var npL = document.getElementById('npLabel'); if(npL) npL.oninput = function(){ np.label = npL.value; };
+    var npB = document.getElementById('npBudget'); if(npB) npB.oninput = function(){ np.budget = npB.value; };
+    var npNon = document.getElementById('npNon'); if(npNon) npNon.onclick = function(){ state.nouveauPoste = null; render(); };
+    var npOk = document.getElementById('npOk');
+    if(npOk) npOk.onclick = function(){
+      var nom = String(np.label||'').trim();
+      if(!nom){ if(npL){ npL.classList.add('field-error'); npL.focus(); } return; }
+      var id = nextId(state.data.lignes,'l'), b = r2(parseAmount(np.budget)||0);
+      var l = {id:id, label:nom, type:np.type==='fixe' ? 'fixe' : 'variable', paiement:'carte', budget:b, reel:0, dispensable:!!np.dispensable};
+      if(l.type==='fixe') l.paye = false;
+      state.data.lignes.push(l); state.posteOrder = null;
+      persist(true, ['lignes']);
+      dr.posteId = id; dr.nature = ''; dr.posteManuel = true; state.nouveauPoste = null;
+      render();
+      toast('Poste « '+escHtml(nom)+' » créé'+(b ? ' ('+eur(b)+' prévus par mois)' : '')+'. Il est choisi pour cette saisie.', 'good');
+      var m = document.getElementById('qaMontant'); if(m) m.focus();
+    };
+  }
   var qaNat = document.getElementById('qaNature');
   if(qaNat) qaNat.onclick = function(){ var cur = dr.nature || natureDuPoste(dr.posteId); dr.nature = (cur==='envie') ? 'besoin' : 'envie'; render(); };
   var qaAdd = document.getElementById('qaAdd');
