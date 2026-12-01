@@ -237,6 +237,15 @@
   .dep.open{border-color:var(--accent);}
   .dep-line{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; padding:9px 12px; font-family:inherit; text-align:left; cursor:pointer; color:var(--ink);}
   .mois-suiv{color:var(--accent); font-weight:700;}
+  /* glisser vers la gauche pour supprimer */
+  .swipe{position:relative; overflow:hidden; border-radius:10px;}
+  .swipe-del{position:absolute; top:0; right:0; bottom:0; width:72px; border:0; border-radius:0 10px 10px 0; background:var(--critical); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  .swipe-row{position:relative; z-index:1; transition:transform .22s ease; touch-action:pan-y;}
+  .swipe.glisse .swipe-row{transition:none;}
+  .swipe.open .swipe-row{transform:translateX(-72px);}
+  .swipe-confirm{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:9px 10px; border:1px solid var(--critical); border-radius:10px; background:var(--critical-bg);}
+  .swipe-confirm em{display:block; font-style:normal; font-size:12px; color:var(--ink-2); margin-top:2px;}
+  .swipe-confirm-act{display:flex; gap:6px;}
   .rouvrir-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px;}
   .rouvrir-panel{margin-top:12px;}
   .dep-date{flex:0 0 auto; font-size:12px; font-weight:700; color:var(--ink-muted); font-variant-numeric:tabular-nums;}
@@ -1174,7 +1183,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "809982bdf3", BC_DATE = "01/12/2026";
+var BC_VERSION = "f916ea810e", BC_DATE = "01/12/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -2920,6 +2929,51 @@ document.addEventListener('touchstart', function(ev){ if(ev.touches.length!==1){
 document.addEventListener('touchmove', function(ev){ var t = ev.touches[0]; if(t && dragBouge(t.clientX, t.clientY)) ev.preventDefault(); }, {passive:false, capture:true});
 document.addEventListener('touchend', dragLache, true);
 document.addEventListener('touchcancel', dragLache, true);
+/* ---------- glisser une ligne vers la gauche → poubelle (revenus de l'onglet Mois) ---------- */
+var Swipe = {el:null, x:0, y:0, dx:0, actif:false, ouvert:false, avale:false};
+function swipeFermerTout(sauf){
+  Array.prototype.forEach.call(document.querySelectorAll('.swipe.open'), function(w){ if(w!==sauf) w.classList.remove('open'); });
+  if(!sauf) state.swipeOpen = null;
+}
+function swipeDebut(x, y, cible){
+  var w = cible && cible.closest ? cible.closest('.swipe') : null;
+  if(!w){ if(state.swipeOpen && !(cible.closest && cible.closest('.swipe-del'))) swipeFermerTout(null); Swipe.el = null; return; }
+  if(cible.closest('.swipe-del') || cible.closest('input:not([type="checkbox"])')){ Swipe.el = null; return; }
+  Swipe.el = w; Swipe.x = x; Swipe.y = y; Swipe.dx = 0; Swipe.actif = false; Swipe.ouvert = w.classList.contains('open');
+}
+function swipeBouge(x, y){
+  if(!Swipe.el) return false;
+  var dx = x - Swipe.x, dy = y - Swipe.y;
+  if(!Swipe.actif){
+    if(Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)*1.5){
+      Swipe.actif = true; Swipe.el.classList.add('glisse');
+      clearTimeout(Drag.timer); Drag.timer = null; Drag.el = null;   /* pas de « réorganiser » pendant un glissement */
+    } else { if(Math.abs(dy) > 10) Swipe.el = null; return false; }
+  }
+  Swipe.dx = Math.max(-96, Math.min(0, (Swipe.ouvert ? -72 : 0) + dx));
+  Swipe.el.querySelector('.swipe-row').style.transform = 'translateX('+Swipe.dx+'px)';
+  return true;
+}
+function swipeFin(){
+  var w = Swipe.el; Swipe.el = null; if(!w) return;
+  if(!Swipe.actif){
+    if(Swipe.ouvert){ w.classList.remove('open'); state.swipeOpen = null; Swipe.avale = true; setTimeout(function(){ Swipe.avale = false; }, 400); }
+    return;
+  }
+  w.classList.remove('glisse'); w.querySelector('.swipe-row').style.transform = '';
+  var ouvrir = Swipe.dx < -36;
+  swipeFermerTout(w); w.classList.toggle('open', ouvrir);
+  state.swipeOpen = ouvrir ? w.getAttribute('data-swipe') : null;
+  Swipe.avale = true; setTimeout(function(){ Swipe.avale = false; }, 400);   /* pas de case cochée par le glissement */
+}
+document.addEventListener('touchstart', function(ev){ if(ev.touches.length===1) swipeDebut(ev.touches[0].clientX, ev.touches[0].clientY, ev.target); }, {passive:true, capture:true});
+document.addEventListener('touchmove', function(ev){ var t = ev.touches[0]; if(t && swipeBouge(t.clientX, t.clientY)) ev.preventDefault(); }, {passive:false, capture:true});
+document.addEventListener('touchend', swipeFin, true);
+document.addEventListener('touchcancel', swipeFin, true);
+document.addEventListener('pointerdown', function(ev){ if(ev.pointerType==='mouse' && !ev.button) swipeDebut(ev.clientX, ev.clientY, ev.target); }, true);
+document.addEventListener('pointermove', function(ev){ if(ev.pointerType==='mouse') swipeBouge(ev.clientX, ev.clientY); }, true);
+document.addEventListener('pointerup', function(ev){ if(ev.pointerType==='mouse') swipeFin(); }, true);
+document.addEventListener('click', function(ev){ if(Swipe.avale && !(ev.target.closest && ev.target.closest('.swipe-del'))){ ev.preventDefault(); ev.stopPropagation(); } }, true);
 /* à la souris (ordinateur) */
 document.addEventListener('pointerdown', function(ev){ if(ev.pointerType==='mouse' && !ev.button) dragDebut(ev.clientX, ev.clientY, ev.target); }, true);
 document.addEventListener('pointermove', function(ev){ if(ev.pointerType==='mouse') dragBouge(ev.clientX, ev.clientY); }, true);
@@ -3645,13 +3699,20 @@ function aCocherCard(t){
   var nR = R.filter(function(r){ return r.recu; }).length, nF = F.filter(function(l){ return l.paye; }).length;
   var paye = F.filter(function(l){ return l.paye; }).reduce(function(s,l){ return s+(+l.reel||0); },0);
   var aVen = F.filter(function(l){ return !l.paye; }).reduce(function(s,l){ return s+(+l.budget||0); },0);
-  var h = '<div class="card"><h3>Revenus et prélèvements '+aideBtn('cocher')+'</h3>'+aideTxt('cocher', 'Cochez un revenu quand il arrive, un prélèvement quand il passe. Le montant prévu est repris : corrigez-le s\'il est différent. La petite case « le … » sert à noter le jour du prélèvement : ce jour-là, l\'appli le coche toute seule (marqué « auto ») et vous prévient de ceux qui arrivent dans la semaine. Si un prélèvement n\'est finalement pas passé, décochez-le : l\'appli ne le recochera pas.');
+  var h = '<div class="card"><h3>Revenus et prélèvements '+aideBtn('cocher')+'</h3>'+aideTxt('cocher', 'Cochez un revenu quand il arrive, un prélèvement quand il passe. Le montant prévu est repris : corrigez-le s\'il est différent. La petite case « le … » sert à noter le jour du prélèvement : ce jour-là, l\'appli le coche toute seule (marqué « auto ») et vous prévient de ceux qui arrivent dans la semaine. Si un prélèvement n\'est finalement pas passé, décochez-le : l\'appli ne le recochera pas. Pour supprimer un revenu, faites-le glisser vers la gauche puis touchez la poubelle.');
   var rb = '<div class="checklist">'+R.map(function(r){
-    return '<label class="chk-row'+(r.recu?' done':'')+'"><input type="checkbox" class="chk" data-recu="'+r.id+'" '+(r.recu?'checked':'')+'>'+
+    /* glisser vers la gauche → poubelle (01/12/2026, demande de l'utilisateur) */
+    var cle = 'r:'+r.id;
+    if(state.armedDelete===cle){
+      return '<div class="swipe-confirm"><span><b>Supprimer « '+escHtml(r.label||'sans nom')+' » ?</b>'+(r.ponctuel ? '' : '<em>Il ne sera plus prévu les mois suivants. Les mois déjà clôturés ne changent pas.</em>')+'</span>'+
+        '<span class="swipe-confirm-act"><button class="btn-mini danger" data-delok="'+cle+'">Supprimer</button><button class="btn-mini" data-delno="1">Annuler</button></span></div>';
+    }
+    return '<div class="swipe'+(state.swipeOpen===cle?' open':'')+'" data-swipe="'+cle+'"><button type="button" class="swipe-del" data-del="'+cle+'" aria-label="Supprimer '+escapeAttr(r.label||'')+'">'+ICON.trash+'</button>'+
+      '<label class="chk-row swipe-row'+(r.recu?' done':'')+'"><input type="checkbox" class="chk" data-recu="'+r.id+'" '+(r.recu?'checked':'')+'>'+
       '<span class="chk-lbl">'+escHtml(r.label||'(sans nom)')+(r.recu && r.autoCoche ? ' <small class="auto-tag">auto</small>' : '')+(comptesActifs().length>1 ? '<small>'+escHtml(cptLabel(cptRev(r)))+'</small>' : '')+'</span>'+
       '<span class="chk-jour" onclick="event.stopPropagation()">le <input type="text" inputmode="numeric" autocomplete="off" class="num-input" data-rjour="'+r.id+'" value="'+(isSet(r.jour)?(+r.jour):'')+'" placeholder="–" onclick="event.preventDefault();event.stopPropagation();this.focus()"></span>'+
       (r.recu ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input chk-amt" data-rreel="'+r.id+'" value="'+numStr(valDev(r,'reel'))+'" onclick="event.stopPropagation()">'
-              : '<span class="chk-prevu">'+((+r.budget||0)?money(valDev(r,'budget'), estDevise(r)?r.devise:'EUR'):'—')+'</span>')+'</label>';
+              : '<span class="chk-prevu">'+((+r.budget||0)?money(valDev(r,'budget'), estDevise(r)?r.devise:'EUR'):'—')+'</span>')+'</label></div>';
   }).join('')+'</div>';
   if(!R.length) rb = '<p class="hint-line">Aucun revenu : ajoutez-en avec ＋ Ajouter → Revenu.</p>';
   h += sec('cocherRev', nR<R.length, 'Revenus reçus <span class="sec-count">'+nR+'/'+R.length+'</span><span class="sec-amt">'+eur(t.revR)+'</span>', rb);
@@ -6322,7 +6383,7 @@ function wireEvents(){
   /* Suppression : une corbeille ouvre une confirmation dans la ligne elle-même
      (Oui / Non), sans minuterie — on voit toujours quelle ligne est concernée. */
   Array.prototype.forEach.call(document.querySelectorAll('[data-del]'), function(btn){
-    btn.onclick = function(){ state.armedDelete = btn.getAttribute('data-del'); render(); };
+    btn.onclick = function(){ state.armedDelete = btn.getAttribute('data-del'); state.swipeOpen = null; render(); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-delno]'), function(btn){
     btn.onclick = function(){ state.armedDelete = null; render(); };
