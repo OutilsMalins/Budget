@@ -1202,7 +1202,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "5343f06cc4", BC_DATE = "01/12/2026";
+var BC_VERSION = "e75f0d4ae6", BC_DATE = "01/12/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -1213,6 +1213,7 @@ var BC_VERSION = "5343f06cc4", BC_DATE = "01/12/2026";
   }
   function montrerBandeau(){
     if(document.getElementById('majBandeau')) return;
+    var f = document.getElementById('majFaite'); if(f) f.remove();
     var b = document.createElement('div');
     b.className = 'maj-bandeau'; b.id = 'majBandeau';
     b.innerHTML = '<span><b>Mise à jour disponible</b><br>Une nouvelle version de l\'appli est prête.</span><button type="button" id="majOk">Mettre à jour</button>';
@@ -1237,8 +1238,24 @@ var BC_VERSION = "5343f06cc4", BC_DATE = "01/12/2026";
   window.addEventListener('focus', function(){ verifier(false); });
   window.addEventListener('pageshow', function(){ verifier(false); });
   setInterval(function(){ verifier(true); }, 10*60*1000);
+  /* Rouverte après une mise à jour sans être passée par le bouton (appli fermée puis rouverte :
+     le téléphone a chargé directement la nouvelle version) : on le dit, avec un bouton OK
+     (01/12/2026, demande de l'utilisateur : chacun doit savoir qu'il y a eu une mise à jour). */
+  var parBouton = /[?&]v=/.test(location.search), vue = null;
+  try{ vue = localStorage.getItem('bc_version_vue'); localStorage.setItem('bc_version_vue', BC_VERSION); }catch(e){}
+  if(vue && vue!==BC_VERSION && !parBouton){
+    var montrerFaite = function(){
+      if(document.getElementById('majBandeau')) return;
+      var b = document.createElement('div');
+      b.className = 'maj-bandeau'; b.id = 'majFaite';
+      b.innerHTML = '<span><b>L\'appli a été mise à jour</b><br>Vous avez la nouvelle version (du '+BC_DATE+').</span><button type="button" id="majVu">OK</button>';
+      document.body.appendChild(b);
+      document.getElementById('majVu').onclick = function(){ b.remove(); };
+    };
+    if(document.body) montrerFaite(); else document.addEventListener('DOMContentLoaded', montrerFaite);
+  }
   /* l'adresse ?v=… a servi : on la remet propre (même page, rien n'est rechargé) */
-  if(/[?&]v=/.test(location.search)) try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  if(parBouton) try{ history.replaceState(null, '', location.pathname); }catch(e){}
 })();
 /* ===== Firebase : comptes + base de données, à la place du stockage de Claude ===== */
 (function(){
