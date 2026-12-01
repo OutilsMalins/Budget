@@ -241,6 +241,8 @@
   .np-form .seg{width:100%; display:flex;} .np-form .seg button{flex:1 1 0;}
   .np-ligne{display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
   .np-form .num-input, .np-form .text-input{width:100%; max-width:none; text-align:left;}
+  .np-apercu{font-size:12.5px; color:var(--ink-muted);}
+  .np-apercu b{color:var(--ink); font-weight:650;}
   .fixe-plus{display:block; flex:1 0 100%; font-style:normal; font-size:11px; line-height:1.3; color:var(--ink-muted); white-space:normal;}
   /* glisser vers la gauche pour supprimer */
   .swipe{position:relative; overflow:hidden; border-radius:10px;}
@@ -1190,7 +1192,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "6930859eea", BC_DATE = "01/12/2026";
+var BC_VERSION = "e36dc68262", BC_DATE = "01/12/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -4003,11 +4005,60 @@ function posteOptions(selected, placeholder, avecNouveau){
 }
 
 /* comptes proposés selon le mode : espèces → porte-monnaie ; carte et chèque → comptes en banque */
+/* ---------- logo automatique d'un nouveau poste, d'après son nom (01/12/2026) ----------
+   Chaque entrée : [logo, mots qui commencent un mot du nom]. Les plus précis d'abord.
+   Sans correspondance : un logo général selon le type. Les postes existants ne sont jamais modifiés. */
+var LOGOS_POSTES = [
+  ['🛋️', ['canape','sofa','fauteuil','meuble','ikea','conforama','but ']], ['🛏️', ['matelas','literie','lit ']],
+  ['🏠', ['loyer','logement','maison','appartement','appart','habitation','syndic','charges locatives']],
+  ['⚡', ['electricite','edf','engie','totalenergies','energie','ekwateur','octopus']], ['🔥', ['gaz','chauffage','fioul','granules','bois de chauffage']],
+  ['💧', ['eau ','veolia','suez']], ['🌐', ['internet','box','fibre','adsl','wifi']],
+  ['📱', ['telephone','portable','mobile','forfait','bouygues','orange','sfr','free','sosh','red by','b and you']],
+  ['🛡️', ['assurance','maif','macif','matmut','axa','allianz','groupama']], ['💊', ['pharmacie','medicament']],
+  ['🩺', ['mutuelle','sante','medecin','docteur','dentiste','psy','kine','osteo','ophtalmo','hopital','opticien','lunettes']],
+  ['🛒', ['courses','supermarche','alimentation','nourriture','leclerc','carrefour','auchan','lidl','aldi','intermarche','super u','casino','monoprix','franprix','picard']],
+  ['⛽', ['essence','carburant','gasoil','gazole','diesel','plein','total ','station']], ['🅿️', ['parking','stationnement','peage','autoroute']],
+  ['🚗', ['voiture','auto ','garage','pneu','vidange','controle technique','credit auto','leasing','loa ','lld ']],
+  ['🚆', ['transport','train','sncf','tgv','bus','metro','navigo','tram']], ['✈️', ['vacances','voyage','avion','hotel','airbnb','location vacances','sejour']],
+  ['☕', ['cafe','starbucks','boulangerie','patisserie']], ['🍔', ['fast food','mcdo','mcdonald','burger','kfc','pizza','uber eats','deliveroo','livraison repas']],
+  ['🍽️', ['restaurant','resto','restau','repas','cantine','dejeuner','diner']], ['🍻', ['bar ','bars','apero','soiree','sortie','boite']],
+  ['🏋️', ['sport','salle de sport','basic fit','fitness','piscine','club','foot','tennis','yoga']], ['🎬', ['cinema','ciné','concert','spectacle','theatre','musee']],
+  ['📺', ['netflix','disney','canal','prime video','amazon prime','streaming','deezer','youtube','tv ','television']], ['🎵', ['spotify','musique','apple music']],
+  ['🎮', ['jeux video','jeu video','playstation','xbox','nintendo','steam','loisirs','loisir','hobby']], ['🎲', ['pmu','loto','paris sportif','casino','fdj','betclic','winamax']],
+  ['👕', ['vetement','habit','shopping','chaussure','zara','h m','kiabi','decathlon','mode ']], ['🎁', ['cadeau','noel','anniversaire','fete']],
+  ['🧸', ['enfant','bebe','creche','nounou','garde','jouet','couche']], ['🎒', ['ecole','scolarite','cantine scolaire','fournitures','etudes','universite']],
+  ['🐾', ['animal','animaux','chien','chat','veterinaire','croquette','toilettage']], ['💇', ['coiffeur','coiffure','beaute','esthetique','barbier','ongles','maquillage']],
+  ['🏛️', ['impot','taxe','tresor public','amende']], ['🏦', ['credit','pret','emprunt','banque','frais bancaire','agios']],
+  ['🔨', ['travaux','bricolage','renovation','castorama','leroy merlin','brico']], ['🌱', ['jardin','plantes','jardinage']],
+  ['🔌', ['electromenager','frigo','lave linge','lave vaisselle','four ','aspirateur']], ['💻', ['informatique','ordinateur','pc ','apple','tablette','logiciel','abonnement cloud']],
+  ['📚', ['livre','librairie','fnac','presse','journal','magazine','formation']], ['🚬', ['tabac','cigarette','vape','cigarette electronique']],
+  ['🧹', ['menage','entretien maison','produits menagers','pressing','laverie']], ['🤝', ['don ','dons','association','charite']],
+  ['🐷', ['epargne','livret']], ['📈', ['investissement','bourse','pea','assurance vie','crypto']],
+  ['📦', ['divers','autre','imprevu','imprevus']]
+];
+function aUnLogo(label){
+  var t = String(label||'').trim(); if(!t) return false;
+  try{ return new RegExp('^\\p{Extended_Pictographic}', 'u').test(t); }catch(e){ return t.charCodeAt(0) > 0x2000 && !/^[A-Za-zÀ-ÿ0-9]/.test(t); }
+}
+function logoPour(label, type){
+  var n = ' '+normLib(label)+' ';
+  for(var i=0; i<LOGOS_POSTES.length; i++){
+    var mots = LOGOS_POSTES[i][1];
+    for(var j=0; j<mots.length; j++){
+      var m = normLib(mots[j]); if(!m) continue;
+      /* le mot doit commencer un mot du nom (« eau » ne trouve pas « cadeau ») */
+      if(n.indexOf(' '+m) > -1) return LOGOS_POSTES[i][0];
+    }
+  }
+  return type==='fixe' ? '🧾' : (type==='epargne' ? '🐷' : (type==='invest' ? '📈' : '🛍️'));
+}
+function avecLogo(label, type){ var t = String(label||'').trim(); return (!t || aUnLogo(t)) ? t : logoPour(t, type)+' '+t; }
 /* créer un poste sans quitter Ajouter (01/12/2026) */
 function nouveauPosteForm(){
   var np = state.nouveauPoste;
   return '<div class="np-form"><b>Nouveau poste</b>'+
     '<input class="text-input" id="npLabel" value="'+escapeAttr(np.label)+'" placeholder="Nom (ex. Électricité nouveau fournisseur)">'+
+    '<span class="np-apercu" id="npApercu">'+(String(np.label||'').trim() ? 'Apparaîtra comme : <b>'+escHtml(avecLogo(np.label, np.type))+'</b>' : 'Le petit logo est ajouté tout seul d\'après le nom.')+'</span>'+
     seg('npType', [['variable','Dépense courante'],['fixe','Prélèvement']], np.type)+
     '<div class="np-ligne"><input type="text" inputmode="decimal" autocomplete="off" class="num-input" id="npBudget" value="'+escapeAttr(np.budget)+'" placeholder="Prévu par mois (facultatif)">'+
     seg('npNat', [['besoin','🏠 Besoin'],['envie','🎉 Envie']], np.dispensable ? 'envie' : 'besoin')+'</div>'+
@@ -5783,6 +5834,14 @@ function wireEvents(){
   bindInput('data-rreel','revenus','reel',true,false);
   bindInput('data-type-for','lignes','type',false,true);
   bindInput('data-label-for','lignes','label',false,false);
+  /* nouveau poste : quand le nom est tapé (champ quitté), le petit logo est ajouté tout seul */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-label-for]'), function(el){
+    el.onchange = function(){
+      var it = findItem('lignes', el.getAttribute('data-label-for')); if(!it || !it.logoAuto || !String(it.label||'').trim()) return;
+      it.label = avecLogo(it.label, it.type); it.logoAuto = null;
+      persist(true, ['lignes']); render();
+    };
+  });
   bindInput('data-budget-for','lignes','budget',true,false);
   bindInput('data-reel-for','lignes','reel',true,false);
   /* type d'un placement : « ➕ Nouveau type… » le crée sur place */
@@ -6245,12 +6304,17 @@ function wireEvents(){
   };
   var np = state.nouveauPoste;
   if(np){
-    var npL = document.getElementById('npLabel'); if(npL) npL.oninput = function(){ np.label = npL.value; };
+    var npL = document.getElementById('npLabel');
+    if(npL) npL.oninput = function(){
+      np.label = npL.value;
+      var ap = document.getElementById('npApercu');
+      if(ap) ap.innerHTML = String(np.label||'').trim() ? 'Apparaîtra comme : <b>'+escHtml(avecLogo(np.label, np.type))+'</b>' : 'Le petit logo est ajouté tout seul d\'après le nom.';
+    };
     var npB = document.getElementById('npBudget'); if(npB) npB.oninput = function(){ np.budget = npB.value; };
     var npNon = document.getElementById('npNon'); if(npNon) npNon.onclick = function(){ state.nouveauPoste = null; render(); };
     var npOk = document.getElementById('npOk');
     if(npOk) npOk.onclick = function(){
-      var nom = String(np.label||'').trim();
+      var nom = avecLogo(np.label, np.type);
       if(!nom){ if(npL){ npL.classList.add('field-error'); npL.focus(); } return; }
       var id = nextId(state.data.lignes,'l'), b = r2(parseAmount(np.budget)||0);
       var l = {id:id, label:nom, type:np.type==='fixe' ? 'fixe' : 'variable', paiement:'carte', budget:b, reel:0, dispensable:!!np.dispensable};
@@ -6427,7 +6491,7 @@ function wireEvents(){
   var addBtn = document.getElementById('addRowBtn');
   if(addBtn) addBtn.onclick = function(){
     var id = nextId(state.data.lignes,'l');
-    state.data.lignes.push({id:id, label:'', type:'variable', paiement:'carte', budget:0, reel:0});
+    state.data.lignes.push({id:id, label:'', type:'variable', paiement:'carte', budget:0, reel:0, logoAuto:true});
     state.filter='all'; state.payFilter='all'; state.posteOrder = null;
     persist(true, ['lignes']); render();
     var el = document.querySelector('[data-label-for="'+id+'"]'); if(el) el.focus();

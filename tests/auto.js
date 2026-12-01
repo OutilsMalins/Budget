@@ -217,9 +217,22 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   verif('« Nouveau poste… » ouvre le formulaire', !!(await p.$('#npLabel')));
   await p.fill('#npLabel', 'Électricité Engie'); await p.click('[data-seg="npType:fixe"]'); await p.waitForTimeout(200);
   await p.fill('#npBudget', '90'); await p.click('#npOk'); await p.waitForTimeout(300);
-  const nouveau = await p.evaluate(() => state.data.lignes.find(l => l.label === 'Électricité Engie'));
+  const nouveau = await p.evaluate(() => state.data.lignes.find(l => /Électricité Engie$/.test(l.label)));
   verif('poste créé : prélèvement de 90 € par mois', nouveau && nouveau.type === 'fixe' && nouveau.budget === 90, JSON.stringify(nouveau));
+  verif('…avec son petit logo ajouté tout seul (⚡)', nouveau && nouveau.label === '⚡ Électricité Engie', nouveau && nouveau.label);
   verif('…et déjà choisi pour la saisie', await p.evaluate(id => state.draft.posteId === id && document.getElementById('qaPoste').value === id, nouveau && nouveau.id));
+  /* logo automatique : aperçu dans Ajouter, et dans Budget → « + Ajouter un poste » */
+  await p.selectOption('#qaPoste', '__nouveau'); await p.waitForTimeout(300);
+  await p.fill('#npLabel', 'Canapé'); await p.waitForTimeout(100);
+  verif('aperçu : « Apparaîtra comme : 🛋️ Canapé »', (await p.textContent('#npApercu')).includes('🛋️ Canapé'), await p.textContent('#npApercu'));
+  await p.click('#npNon'); await p.waitForTimeout(200);
+  await p.click('[data-tab="budget"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { state.sec = Object.assign(state.sec || {}, {'b-postes': true}); render(); }); await p.waitForTimeout(200);
+  await p.click('#addRowBtn'); await p.waitForTimeout(300);
+  const idNeuf = await p.evaluate(() => state.data.lignes[state.data.lignes.length - 1].id);
+  await p.fill('[data-label-for="' + idNeuf + '"]', 'Coiffeur'); await p.dispatchEvent('[data-label-for="' + idNeuf + '"]', 'change'); await p.waitForTimeout(300);
+  verif('Budget → nouveau poste « Coiffeur » : devient « 💇 Coiffeur »', (await p.evaluate(id => state.data.lignes.find(l => l.id === id).label, idNeuf)) === '💇 Coiffeur');
+  verif('un poste existant renommé ne reçoit pas de logo', await p.evaluate(() => { const l = state.data.lignes.find(x => x.id === 'l2'); return !/^\p{Extended_Pictographic}/u.test(l.label); }));
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
   await browser.close();
   process.exit(errors.length || !ok ? 1 : 0);
