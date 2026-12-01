@@ -169,6 +169,20 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   verif('PDF désactivé : pas de bandeau après la clôture', !(await p.$('.pdf-banner')));
   await p.click('[data-tab="budget"]'); await p.waitForTimeout(300);
   verif('aides épargne et investissement visibles sans fonctions avancées', !!(await p.$('[data-cw="guide-ep"] .card')) && !!(await p.$('[data-cw="guide-inv"] .card')));
+  /* revenus de l'onglet Mois : glisser vers la gauche → poubelle → confirmation */
+  await p.click('[data-tab="saisie"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { state.sec = Object.assign(state.sec || {}, {cocherRev: true}); render(); }); await p.waitForTimeout(200);
+  const ligneR = await p.$('[data-swipe="r:r2"] .swipe-row'); await ligneR.evaluate(e => e.scrollIntoView({block: 'center'})); await p.waitForTimeout(200); const bR = await ligneR.boundingBox();
+  const recuAvant = await p.evaluate(() => state.data.revenus.find(r => r.id === 'r2').recu);
+  await p.mouse.move(bR.x + bR.width - 30, bR.y + bR.height / 2); await p.mouse.down();
+  for (let k = 1; k <= 8; k++) { await p.mouse.move(bR.x + bR.width - 30 - k * 14, bR.y + bR.height / 2); await p.waitForTimeout(16); }
+  await p.mouse.up(); await p.waitForTimeout(400);
+  verif('glisser un revenu vers la gauche : la poubelle apparaît', await p.$eval('[data-swipe="r:r2"]', e => e.classList.contains('open')));
+  verif('…sans cocher ni décocher le revenu', (await p.evaluate(() => state.data.revenus.find(r => r.id === 'r2').recu)) === recuAvant);
+  await p.click('[data-swipe="r:r2"] .swipe-del'); await p.waitForTimeout(300);
+  verif('poubelle : confirmation demandée', !!(await p.$('.swipe-confirm [data-delok="r:r2"]')));
+  await p.click('.swipe-confirm [data-delok="r:r2"]'); await p.waitForTimeout(300);
+  verif('revenu supprimé après confirmation', await p.evaluate(() => !state.data.revenus.some(r => r.id === 'r2')));
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
   await browser.close();
   process.exit(errors.length || !ok ? 1 : 0);

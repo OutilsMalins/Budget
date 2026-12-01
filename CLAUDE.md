@@ -232,6 +232,10 @@ Problème signalé : une dépense datée du 1er décembre, saisie en novembre, e
 - **Rouvrir le dernier mois clôturé** (Bilan → Historique, bouton seulement pour le mois juste avant le mois en cours, `rouvrirPanel`, `doReopenMonth`) : l'archive n'est **pas effacée** (`rouvert: true`, ignorée par `state.history` ; la reclôture la remplace). Config remise depuis `snapshot` : revenus, postes, placements, report (+ comptes créés depuis), `chequesReport` (gardé dans le snapshot depuis le 01/12/2026 ; avant : retrait des chèques de ce mois). Gardé : postes/revenus/placements créés depuis (remis à zéro), montants prévus du mois en cours → `prochain[mois en cours]` (réappliqués à la reclôture), `programmes.dernierMois` ramené au mois rouvert. Les opérations notées dans le mois suivant restent en base avec leur `mois` et reviennent après la reclôture. Perdu (dit à l'utilisateur) : cases cochées à la main dans le mois suivant (revenus/prélèvements), modifications de placements faites depuis.
 - Cas réel de l'utilisateur : rouvrir novembre puis le clôturer à nouveau range la dépense du 1er décembre dans décembre (`tests/cloture.js`). Attention aux doublons s'il l'avait ressaisie en décembre (la suggestion « doublon possible » les signale).
 
+### Supprimer un revenu en le faisant glisser (01/12/2026)
+
+- Onglet Mois → « Revenus et prélèvements » → Revenus reçus : chaque revenu est dans un `.swipe` (`data-swipe="r:<id>"`). Glisser vers la gauche (au doigt : touch, à la souris : pointer ; moteur `Swipe`, `swipeDebut/Bouge/Fin`, à côté du `Drag` des cartes) révèle une poubelle rouge (`.swipe-del`, `data-del="r:<id>"`) ; elle ouvre une confirmation dans la ligne (`.swipe-confirm`, réutilise `data-delok`/`data-delno` et la suppression existante `r:`). Revenu récurrent : prévenu qu'il ne sera plus prévu les mois suivants (les archives ne changent pas). Le glissement ne coche pas la case (`Swipe.avale` avale le clic). Pas fait pour les prélèvements (pas demandé).
+
 ### Les onglets (description d'avant le 28/11/2026, voir ci-dessus pour la nouvelle répartition)
 
 - **Mois (`pageSaisie`)**, quatre cartes :
