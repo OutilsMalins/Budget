@@ -38,6 +38,7 @@ tests/stub-claude.js      fausse base de données pour tester la source dans un 
 tests/smoke.js            test Playwright : 5 onglets, erreurs JS, boucle de rendu, captures
 tests/auto.js             automatismes, virements programmés, suggestions, chèques
 tests/comptes.js          comptes multiples : anciennes données = mêmes soldes, CHF, virements, clôture
+tests/cloture.js          clôture + réouverture : opérations datées du mois suivant, cas réel du 01/12/2026 (25 vérifications)
 tests/rules.test.js       règles Firestore dans l'émulateur (40 cas)
 tests/web.test.js         page web + émulateur : inscription, foyer, invitation, import, données d'origine, version d'essai (27 vérifications)
 ```
@@ -51,6 +52,7 @@ python3 build/build_firebase.py --essai  # -> essai/index.html (version d'essai 
 node tests/smoke.js                      # Playwright (déjà installé dans l'environnement cloud)
 node tests/comptes.js
 node tests/auto.js
+node tests/cloture.js
 node tests/smoke.js sauvegarde.json      # avec une « copie de secours » exportée par l'appli
 cd tests && npm install                  # une fois : émulateur Firebase (Java requis) + SDK
 npm run test:rules                       # règles Firestore
@@ -222,6 +224,13 @@ Chaque onglet est construit par `pageCartes(onglet, [[id, nom, fonction], …])`
 - Question posée dans le tutoriel (« Oui, à chaque clôture » / « Non merci ») et interrupteur dans Réglages → Automatismes. Réglage **par appareil** : `localStorage bc_pdfauto` ('0' = non ; absent ou '1' = oui), `pdfAuto()`.
 - Oui : à la clôture, les bibliothèques PDF sont chargées ; **sur ordinateur** le PDF se télécharge tout seul (dossier de téléchargements du navigateur) ; **sur iPhone** (`estIOS()`) Safari exige un toucher : le bandeau « Enregistrer le PDF » apparaît, puis feuille de partage → « Enregistrer dans Fichiers » → dossier au choix. Une page web ne peut pas écrire seule dans un dossier choisi une fois pour toutes (limite dite à l'utilisateur).
 - Non : pas de bandeau ni de téléchargement ; le PDF reste disponible dans l'Historique des mois.
+
+### Opérations datées du mois suivant et réouverture d'un mois (01/12/2026)
+
+Problème signalé : une dépense datée du 1er décembre, saisie en novembre, est restée dans l'archive de novembre à la clôture (idem revenus), et un mois clôturé ne pouvait plus être corrigé.
+- **Rangement par la date à la clôture** (`doCloseMonth` puis `cloturerMois(key, H)`, `horsMois()`) : avant d'archiver, les dépenses, versements et virements du mois dont la **date** est d'un mois suivant changent de `mois` (`update({mois})`, retirés de l'écran) ; les revenus ponctuels datés du mois suivant ne vont pas dans l'archive et restent dans la liste ; un revenu récurrent reçu (`recuLe`) le mois suivant est archivé « non reçu » et reste coché pour le nouveau mois. Le panneau de clôture liste ces opérations. Pendant le mois, elles comptent déjà dans les soldes (argent parti) ; à la saisie, un message prévient (`avisMoisSuivant`) et la liste des dépenses affiche « → décembre ».
+- **Rouvrir le dernier mois clôturé** (Bilan → Historique, bouton seulement pour le mois juste avant le mois en cours, `rouvrirPanel`, `doReopenMonth`) : l'archive n'est **pas effacée** (`rouvert: true`, ignorée par `state.history` ; la reclôture la remplace). Config remise depuis `snapshot` : revenus, postes, placements, report (+ comptes créés depuis), `chequesReport` (gardé dans le snapshot depuis le 01/12/2026 ; avant : retrait des chèques de ce mois). Gardé : postes/revenus/placements créés depuis (remis à zéro), montants prévus du mois en cours → `prochain[mois en cours]` (réappliqués à la reclôture), `programmes.dernierMois` ramené au mois rouvert. Les opérations notées dans le mois suivant restent en base avec leur `mois` et reviennent après la reclôture. Perdu (dit à l'utilisateur) : cases cochées à la main dans le mois suivant (revenus/prélèvements), modifications de placements faites depuis.
+- Cas réel de l'utilisateur : rouvrir novembre puis le clôturer à nouveau range la dépense du 1er décembre dans décembre (`tests/cloture.js`). Attention aux doublons s'il l'avait ressaisie en décembre (la suggestion « doublon possible » les signale).
 
 ### Les onglets (description d'avant le 28/11/2026, voir ci-dessus pour la nouvelle répartition)
 

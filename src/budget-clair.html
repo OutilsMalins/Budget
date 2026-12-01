@@ -229,6 +229,9 @@
   .dep{border:1px solid var(--border); border-radius:12px; background:var(--surface); overflow:hidden;}
   .dep.open{border-color:var(--accent);}
   .dep-line{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; padding:9px 12px; font-family:inherit; text-align:left; cursor:pointer; color:var(--ink);}
+  .mois-suiv{color:var(--accent); font-weight:700;}
+  .rouvrir-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px;}
+  .rouvrir-panel{margin-top:12px;}
   .dep-date{flex:0 0 auto; font-size:12px; font-weight:700; color:var(--ink-muted); font-variant-numeric:tabular-nums;}
   .dep-lbl{flex:1 1 auto; min-width:0; font-size:14.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .dep-lbl em{display:block; font-style:normal; font-size:12px; font-weight:500; color:var(--ink-muted); overflow:hidden; text-overflow:ellipsis;}
@@ -1324,7 +1327,8 @@ async function initDb(){
   }
   claude.use('downloads').then(function(dl){ state.dl = dl; requestRender(); }).catch(function(){ state.dl = null; });
   state.db.collection('mois').orderBy('id','desc').limit(60).onSnapshot(function(qs){
-    state.history = qs.docs.map(function(x){ var o=JSON.parse(JSON.stringify(x.data())); o._id=x.id; return o; });
+    /* un mois « rouvert » garde son archive (rien n'est effacé) mais ne compte plus tant qu'il n'est pas reclôturé */
+    state.history = qs.docs.map(function(x){ var o=JSON.parse(JSON.stringify(x.data())); o._id=x.id; return o; }).filter(function(o){ return !o.rouvert; });
     requestRender();
   }, function(err){ console.error('mois', err); });
 
@@ -3315,7 +3319,8 @@ function renderAchatsCard(partie){
       h += '<button type="button" class="dep-line" data-depopen="'+a.id+'"><span class="dep-date">'+(dd?dd[2]+'/'+dd[1]:'—')+'</span>'+
            '<span class="dep-lbl">'+escHtml(a.label||'(sans libellé)')+'<em>'+(estRemb?'↩️ Remboursement · ':'')+(a.splitOf?'✂️ part · ':(aDesParts[a.id]?'✂️ séparée · ':''))+(poste?escHtml(poste.label):'⚠️ Sans poste')+
            (!estRemb && natA!==natureDuPoste(a.posteId) ? (natA==='envie'?' · envie':' · besoin') : '')+(comptesActifs().length>1 || cptDep(a)!=='compte' ? ' · '+escHtml(cptLabel(cptDep(a))) : '')+
-           (a.cheque ? ' · chèque'+(a.cheque.num?' n° '+escHtml(a.cheque.num):'')+(a.cheque.encaisse?' encaissé':' <b class="chq-att">à encaisser</b>') : '')+'</em></span>'+
+           (a.cheque ? ' · chèque'+(a.cheque.num?' n° '+escHtml(a.cheque.num):'')+(a.cheque.encaisse?' encaissé':' <b class="chq-att">à encaisser</b>') : '')+
+           (apresLeMois(a.date) ? ' · <b class="mois-suiv">→ '+escHtml(nomMois(moisDe(a.date)).split(' ')[0])+'</b>' : '')+'</em></span>'+
            '<b class="dep-amt'+(estRemb?' remb':'')+'">'+(estRemb?'+'+eur(-a.montant):eur(+a.montant||0))+(estDevise(a)?'<small>'+money(Math.abs(+a.montantDevise||0), a.devise)+'</small>':'')+'</b></button>';
       if(open){
         h += '<div class="dep-edit">';
@@ -4466,13 +4471,66 @@ function closePanel(){
   var planC = d.prochain && d.prochain[nextKey(d.moisCle)];
   if(planC && [planC.lignes, planC.revenus].some(function(o){ return Object.keys(o||{}).some(function(k){ return isSet(o[k]); }); })) h += '<li>Le prévisionnel préparé pour <strong>'+escHtml(suivant)+'</strong> (onglet Budget → « Préparer ») sera appliqué.</li>';
   h += '<li>Remis à zéro : les achats du mois et la colonne « réel » des revenus et des dépenses fixes. Vos lignes, vos prévisionnels et vos placements sont conservés.</li>';
+  var HM = horsMois(), nHM = nbHorsMois(HM);
+  if(nHM){
+    var noms = HM.deps.map(function(a){ return (a.label||'Dépense')+' ('+frDate(a.date)+')'; })
+      .concat(HM.vers.map(function(v){ return 'Versement d\'épargne ('+frDate(v.date)+')'; }))
+      .concat(HM.trans.map(function(x){ return 'Virement ('+frDate(x.date)+')'; }))
+      .concat(HM.revP.map(function(r){ return (r.label||'Revenu')+' ('+frDate(r.date)+')'; }))
+      .concat(HM.revR.map(function(r){ return (r.label||'Revenu')+' reçu le '+frDate(r.recuLe); }));
+    h += '<li><b>Datées après '+escHtml(d.monthLabel)+'</b> : '+nHM+' opération'+(nHM>1?'s passeront':' passera')+' dans le mois de leur date ('+noms.map(escHtml).join(', ')+'), pas dans l\'archive de '+escHtml(d.monthLabel)+'.</li>';
+  }
+  h += '<li>Une erreur après coup ? Le dernier mois clôturé peut être rouvert : Bilan → Historique des mois → « Rouvrir ».</li>';
   h += '</ul>';
   h += '<div class="actions"><button class="btn btn-primary" id="confirmCloseBtn">Confirmer la clôture</button><button class="btn btn-ghost" id="cancelCloseBtn">Annuler</button></div></div>';
   return h;
 }
+/* ---------- opérations datées après le mois en cours (01/12/2026, demande de l'utilisateur) ----------
+   Une dépense, un virement, un versement ou un revenu daté du mois suivant est noté tout de suite
+   (il compte dans les soldes), mais à la clôture il passe dans le mois de sa date au lieu de rester
+   dans le mois clôturé. */
+function moisDe(date){ var m = String(date||'').slice(0,7); return /^\d{4}-\d{2}$/.test(m) ? m : ''; }
+function apresLeMois(date, cle){ var m = moisDe(date); return !!m && m > (cle || (state.data && state.data.moisCle) || ''); }
+function moisPrec(k){ var p = String(k||'').split('-'), y = +p[0], m = +p[1]-1; if(m<1){ m = 12; y--; } return y+'-'+String(m).padStart(2,'0'); }
+function horsMois(){
+  var k = state.data.moisCle, f = function(x){ return apresLeMois(x.date, k); };
+  return {deps: deps.docs.filter(f), vers: vers.docs.filter(f), trans: trans.docs.filter(f),
+    revP: state.data.revenus.filter(function(r){ return r.ponctuel && apresLeMois(r.date, k); }),
+    revR: state.data.revenus.filter(function(r){ return !r.ponctuel && r.recu && apresLeMois(r.recuLe, k); })};
+}
+function nbHorsMois(H){ return H.deps.length + H.vers.length + H.trans.length + H.revP.length + H.revR.length; }
+function nomMois(cle){ return labelFromKey(cle).toLowerCase(); }
+function avisMoisSuivant(date){
+  if(!apresLeMois(date)) return false;
+  var m = nomMois(moisDe(date)), c = String(state.data.monthLabel||'').toLowerCase();
+  setTimeout(function(){ toast('📅 Datée de '+escHtml(m)+' : elle passera toute seule dans '+escHtml(m)+' quand vous clôturerez '+escHtml(c)+'.', 'good'); }, 150);
+  return true;
+}
 function doCloseMonth(){
-  var d = state.data, t = totals(), et = epTotals();
-  var key = d.moisCle || monthKeyFromLabel(d.monthLabel);
+  var d = state.data, key = d.moisCle || monthKeyFromLabel(d.monthLabel), H = horsMois(), ecrits = [];
+  /* 1. ce qui est daté après le mois change de mois (dans la base et à l'écran) */
+  [['depenses', H.deps, deps], ['versements', H.vers, vers], ['transferts', H.trans, trans]].forEach(function(g){
+    if(!g[1].length) return;
+    g[1].forEach(function(x){ ecrits.push(state.db.collection(g[0]).doc(x.id).update({mois: moisDe(x.date)})); });
+    var ids = g[1].map(function(x){ return x.id; });
+    g[2].docs = g[2].docs.filter(function(x){ return ids.indexOf(x.id)<0; });
+  });
+  attachDerived();
+  Promise.all(ecrits).then(function(){ cloturerMois(key, H); }).catch(function(err){
+    console.error('cloture: changement de mois', err);
+    var p = document.querySelector('.close-panel');
+    if(p) p.insertAdjacentHTML('beforeend','<p class="hint-line" style="color:var(--critical);">Impossible de ranger les opérations du mois suivant (connexion ?). Le mois n\'est pas clôturé. Réessayez.</p>');
+  });
+}
+function cloturerMois(key, H){
+  var d = state.data;
+  /* 2. revenus datés du mois suivant : ils ne comptent pas dans l'archive, ils restent pour le mois suivant */
+  var revAvant = JSON.parse(JSON.stringify(d.revenus));
+  var revSuivants = H.revP, recusApres = H.revR.map(function(r){ return JSON.parse(JSON.stringify(r)); });
+  var idsR = recusApres.map(function(r){ return r.id; });
+  d.revenus = d.revenus.filter(function(r){ return revSuivants.indexOf(r)<0; });
+  d.revenus.forEach(function(r){ if(idsR.indexOf(r.id)>-1){ r.recu = false; r.reel = 0; r.recuLe = null; r.autoCoche = false; if(estDevise(r)) r.reelDevise = 0; } });
+  var t = totals(), et = epTotals();
   var archive = {
     id: key,
     label: d.monthLabel,
@@ -4490,7 +4548,7 @@ function doCloseMonth(){
       epargneVerse: epTotals('epargne').verse, investVerse: epTotals('invest').verse, epargneGain: et.hasGain ? et.gain : null
     },
     bilan: bilanLignes(),
-    snapshot: { revenus: d.revenus, lignes: d.lignes, epargnes: stripVersements(d.epargnes), achats: deps.docs, versements: vers.docs, transferts: trans.docs, report: d.report, comptes: comptesAll(), taux: d.taux || {} }
+    snapshot: { revenus: d.revenus, lignes: d.lignes, epargnes: stripVersements(d.epargnes), achats: deps.docs, versements: vers.docs, transferts: trans.docs, report: d.report, comptes: comptesAll(), taux: d.taux || {}, chequesReport: d.chequesReport || [] }
   };
   state.db.collection('mois').doc(key).set(archive).then(function(){
     d.report = {}; Object.keys(t.soldes).forEach(function(id){ d.report[id] = r2(t.soldes[id].solde); });
@@ -4500,6 +4558,12 @@ function doCloseMonth(){
         if(estDevise(a)){ c.devise = a.devise; c.montantDevise = +a.montantDevise||0; } return c; }));
     d.revenus = d.revenus.filter(function(r){ return !r.ponctuel; });   /* les revenus ponctuels restent dans l'archive du mois */
     d.revenus.forEach(function(r){ r.reel = 0; r.recu = false; r.recuLe = null; if(estDevise(r)) r.reelDevise = 0; });
+    /* revenus datés du mois suivant : les ponctuels restent dans la liste, les reçus restent cochés */
+    d.revenus = d.revenus.concat(revSuivants);
+    recusApres.forEach(function(x){
+      var r = d.revenus.find(function(y){ return y.id===x.id; }); if(!r) return;
+      r.recu = true; r.reel = x.reel; if(estDevise(r)) r.reelDevise = x.reelDevise; r.recuLe = x.recuLe; r.autoCoche = !!x.autoCoche; r.autoMois = nextKey(key);
+    });
     d.lignes.forEach(function(l){ l.reel = 0; if(l.type==='fixe') l.paye = false; if(estDevise(l)) l.reelDevise = 0; });
     var moisClos = d.moisCle;
     d.epargnes.forEach(function(e){
@@ -4542,6 +4606,7 @@ function doCloseMonth(){
     render();
   }).catch(function(err){
     console.error('cloture', err);
+    d.revenus = revAvant;
     var p = document.querySelector('.close-panel');
     if(p) p.insertAdjacentHTML('beforeend','<p class="hint-line" style="color:var(--critical);">L\'archivage a échoué, rien n\'a été modifié. Réessayez.</p>');
   });
@@ -4567,6 +4632,11 @@ function renderHistoryCard(){
   });
   h += '</tbody></table></div>';
 
+  /* rouvrir le dernier mois clôturé (celui juste avant le mois en cours) */
+  var dernier = H.find(function(m){ return m._id===moisPrec(state.data.moisCle) && m.snapshot && m.snapshot.revenus && m.snapshot.lignes; });
+  if(dernier) h += state.confirmRouvrir===dernier._id ? rouvrirPanel(dernier) :
+    '<div class="rouvrir-row"><button class="btn-mini" data-rouvrir="'+escapeAttr(dernier._id)+'">↩︎ Rouvrir '+escHtml(dernier.label||dernier._id)+'</button><span class="hint-line" style="margin:0;">pour corriger une erreur, puis le clôturer à nouveau</span></div>';
+
   /* les bilans de fin de mois */
   h += '<div class="bilans-head" style="margin-top:14px;"><h3 style="font-size:14px;">Bilans de fin de mois '+aideBtn('bilans')+'</h3>'+
        (state.dl && H.length>1 ? '<button class="btn-mini" id="dlAllBilans">📄 Tout en PDF</button>' : '')+'</div>';
@@ -4582,6 +4652,56 @@ function renderHistoryCard(){
   return h;
 }
 
+function rouvrirPanel(m){
+  var mois = escHtml(m.label||m._id), cur = escHtml(state.data.monthLabel);
+  return '<div class="close-panel rouvrir-panel"><h3>Rouvrir '+mois+' ?</h3><ul>'+
+    '<li>'+mois+' redevient le mois en cours : vous pourrez le corriger, puis le clôturer à nouveau.</li>'+
+    '<li>Rien n\'est effacé. Ce que vous avez déjà noté en '+cur+' (dépenses, virements, épargne) reste enregistré et revient quand vous clôturerez '+mois+'.</li>'+
+    '<li>Les montants prévus de '+cur+' sont gardés : ils seront remis à la prochaine clôture.</li>'+
+    '<li>À la nouvelle clôture, ce qui est daté de '+cur+' passera dans '+cur+'.</li>'+
+    '<li>Les cases cochées à la main en '+cur+' (revenus, prélèvements) seront peut-être à recocher ; celles qui ont un jour se recochent toutes seules.</li>'+
+    '</ul><div class="tf-row"><button class="btn btn-primary" data-rouvrirok="'+escapeAttr(m._id)+'">Rouvrir '+mois+'</button><button class="btn btn-ghost" data-rouvrirno="1">Annuler</button></div></div>';
+}
+function doReopenMonth(m){
+  var d = state.data, S = m.snapshot || {}, key = m._id, cur = d.moisCle;
+  if(!S.revenus || !S.lignes || key!==moisPrec(cur)){ toast('Ce mois ne peut pas être rouvert.', 'bad'); return; }
+  var copie = function(x){ return JSON.parse(JSON.stringify(x)); };
+  var ids = function(L){ return (L||[]).map(function(x){ return x.id; }); };
+  var sR = ids(S.revenus), sL = ids(S.lignes), sE = ids(S.epargnes);
+  /* revenus et postes du mois rouvert ; ceux créés depuis sont gardés, remis à zéro */
+  var revenus = copie(S.revenus);
+  d.revenus.forEach(function(r){
+    var i = sR.indexOf(r.id), recuApres = r.recu && apresLeMois(r.recuLe, key);
+    if(i<0){
+      var n = copie(r);
+      if(!n.ponctuel && !recuApres){ n.recu = false; n.reel = 0; n.recuLe = null; if(estDevise(n)) n.reelDevise = 0; }
+      revenus.push(n);
+    } else if(recuApres && !revenus[i].recu){
+      revenus[i].recu = true; revenus[i].reel = r.reel; if(estDevise(r)) revenus[i].reelDevise = r.reelDevise; revenus[i].recuLe = r.recuLe;
+    }
+  });
+  var lignes = copie(S.lignes);
+  d.lignes.forEach(function(l){ if(sL.indexOf(l.id)<0){ var n = copie(l); n.reel = 0; if(n.type==='fixe') n.paye = false; if(estDevise(n)) n.reelDevise = 0; lignes.push(n); } });
+  var epargnes = copie(S.epargnes || []);
+  stripVersements(d.epargnes).forEach(function(e){ if(sE.indexOf(e.id)<0) epargnes.push(copie(e)); });
+  var report = copie(S.report || {});
+  Object.keys(d.report||{}).forEach(function(k){ if(!(k in report)) report[k] = d.report[k]; });
+  var cheques = S.chequesReport ? copie(S.chequesReport) : (d.chequesReport||[]).filter(function(c){ return c.mois!==key; });
+  state.db.collection('mois').doc(key).update({rouvert: true, rouvertLe: new Date().toISOString()}).then(function(){
+    /* les montants prévus du mois en cours sont gardés pour la prochaine clôture */
+    d.prochain = d.prochain || {};
+    var p = d.prochain[cur] = d.prochain[cur] || {}; p.lignes = p.lignes || {}; p.revenus = p.revenus || {};
+    d.lignes.forEach(function(l){ p.lignes[l.id] = +l.budget||0; });
+    d.revenus.forEach(function(r){ if(!r.ponctuel) p.revenus[r.id] = +r.budget||0; });
+    (d.programmes||[]).forEach(function(pg){ if(pg.dernierMois && pg.dernierMois > key) pg.dernierMois = key; });
+    d.revenus = revenus; d.lignes = lignes; d.epargnes = epargnes; d.report = report; d.chequesReport = cheques;
+    d.moisCle = key; d.monthLabel = m.label || labelFromKey(key);
+    state.confirmRouvrir = null; state.justClosed = null;
+    persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport','prochain','programmes']);
+    ensureMonthSubscriptions(); attachDerived(); render(); window.scrollTo(0,0);
+    toast('↩︎ '+escHtml(d.monthLabel)+' est rouvert. Corrigez ce qu\'il faut, puis clôturez-le à nouveau.', 'good');
+  }).catch(function(err){ console.error('rouvrir', err); toast('Impossible de rouvrir le mois (connexion ?). Rien n\'a été modifié.', 'bad'); });
+}
 /* Cellule « corbeille », ou confirmation si cette ligne est en attente. */
 function delCell(key, quoi){
   if(state.armedDelete===key){
@@ -4944,6 +5064,7 @@ function wireEvents(){
     var src = cptOk(dv.source), dvs = devDe(src), ov = {date: dv.date||todayISO(), epId: ep.id, montant: montant, source: src};
     if(dvs!=='EUR'){ ov.devise = dvs; ov.montantDevise = r2(depuisEur(montant, dvs)); }
     vers.add(ov);
+    avisMoisSuivant(ov.date);
     state.draftVersement = {date: dv.date||todayISO(), montant:'', epId: ep.id, source: dv.source};
     render();
     var el = document.getElementById('vMontant'); if(el) el.focus();
@@ -5018,6 +5139,11 @@ function wireEvents(){
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-coachundo]'), function(b){
     b.onclick = function(){ coachAnnuler(b.getAttribute('data-coachundo')); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rouvrir]'), function(b){ b.onclick = function(){ state.confirmRouvrir = b.getAttribute('data-rouvrir'); render(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rouvrirno]'), function(b){ b.onclick = function(){ state.confirmRouvrir = null; render(); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rouvrirok]'), function(b){
+    b.onclick = function(){ var m = state.history.find(function(x){ return x._id===b.getAttribute('data-rouvrirok'); }); if(m){ b.disabled = true; doReopenMonth(m); } };
   });
   var pbx = document.getElementById('pdfBannerX'); if(pbx) pbx.onclick = function(){ state.justClosed = null; render(); };
   Array.prototype.forEach.call(document.querySelectorAll('[data-dlpdf]'), function(b){
@@ -5099,6 +5225,7 @@ function wireEvents(){
       state.draftRev = {label:'', montant:'', compte:cpt, date:date};
       render();
       toast('Revenu ajouté : '+escHtml(nom)+' '+money(m, dvc)+(r.ponctuel ? '' : ' — revenu récurrent, le '+r.jour+' de chaque mois'), 'good');
+      avisMoisSuivant(date);
     };
   }
   /* ---------- ordre des cartes ---------- */
@@ -5273,6 +5400,7 @@ function wireEvents(){
         persist(true, ['programmes']);
       }
       toast(money(m, da)+' : '+escHtml(virLabel(v.de))+' → '+escHtml(virLabel(v.vers))+(v.repeter?' — virement permanent le '+(+String(date).slice(8,10))+' de chaque mois':''), 'good');
+      avisMoisSuivant(date);
       state.vir = {de: v.de, vers: v.vers, montant:'', recu:'', recuManuel:false, date: date, note:'', repeter:false};
       render();
     };
@@ -5337,7 +5465,8 @@ function wireEvents(){
     montant = Math.abs(o.montant);
     state.draft = {date: dr.date||todayISO(), label:'', montant:'', posteId: dr.posteId, compte: cpt, sens: 'dep', nature: '', posteManuel: false, chqNum: ''};
     render();
-    if(estRemb) toast('↩️ Remboursement de '+eur(montant)+' enregistré', 'good');
+    if(apresLeMois(o.date)) avisMoisSuivant(o.date);
+    else if(estRemb) toast('↩️ Remboursement de '+eur(montant)+' enregistré', 'good');
     else alerteApresAjout(dr.posteId, montant);
     var el = document.getElementById('qaLabel'); if(el) el.focus();
   }
