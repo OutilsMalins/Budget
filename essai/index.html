@@ -237,6 +237,23 @@
   .dep.open{border-color:var(--accent);}
   .dep-line{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; padding:9px 12px; font-family:inherit; text-align:left; cursor:pointer; color:var(--ink);}
   .mois-suiv{color:var(--accent); font-weight:700;}
+  .np-form{display:flex; flex-direction:column; gap:8px; margin-top:10px; padding:12px; border:1.5px dashed var(--accent); border-radius:12px; background:var(--surface);}
+  .np-form .seg{width:100%; display:flex;} .np-form .seg button{flex:1 1 0;}
+  .np-ligne{display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
+  .np-form .num-input, .np-form .text-input{width:100%; max-width:none; text-align:left;}
+  .premier{max-width:560px; margin:24px auto;}
+  .premier h3{font-size:19px; margin:0 0 6px;}
+  .seed-chips{display:flex; flex-wrap:wrap; gap:7px; margin:6px 0 4px;}
+  .seed-chip{border:1.5px solid var(--line); background:var(--surface); color:var(--ink-2); border-radius:100px; padding:7px 12px; font:inherit; font-size:13.5px; cursor:pointer;}
+  .seed-chip.on{border-color:var(--accent); background:var(--accent-bg, var(--fixe-bg)); color:var(--ink); font-weight:650;}
+  .seed-chip.perso{display:inline-flex; align-items:center; gap:6px; cursor:default;}
+  .seed-chip.perso button{border:0; background:transparent; color:var(--ink-muted); cursor:pointer; padding:0 2px; font-size:13px;}
+  .seed-add{display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:6px;}
+  .seed-add .seg{width:100%; display:flex;} .seed-add .seg button{flex:1 1 0;}
+  .seed-add .text-input{width:100%; max-width:none;}
+  .np-apercu{font-size:12.5px; color:var(--ink-muted);}
+  .np-apercu b{color:var(--ink); font-weight:650;}
+  .fixe-plus{display:block; flex:1 0 100%; font-style:normal; font-size:11px; line-height:1.3; color:var(--ink-muted); white-space:normal;}
   /* glisser vers la gauche pour supprimer */
   .swipe{position:relative; overflow:hidden; border-radius:10px;}
   .swipe-del{position:absolute; top:0; right:0; bottom:0; width:72px; border:0; border-radius:0 10px 10px 0; background:var(--critical); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
@@ -1185,7 +1202,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "ec107fa3db", BC_DATE = "01/12/2026";
+var BC_VERSION = "e75f0d4ae6", BC_DATE = "01/12/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -1196,6 +1213,7 @@ var BC_VERSION = "ec107fa3db", BC_DATE = "01/12/2026";
   }
   function montrerBandeau(){
     if(document.getElementById('majBandeau')) return;
+    var f = document.getElementById('majFaite'); if(f) f.remove();
     var b = document.createElement('div');
     b.className = 'maj-bandeau'; b.id = 'majBandeau';
     b.innerHTML = '<span><b>Mise à jour disponible</b><br>Une nouvelle version de l\'appli est prête.</span><button type="button" id="majOk">Mettre à jour</button>';
@@ -1220,8 +1238,24 @@ var BC_VERSION = "ec107fa3db", BC_DATE = "01/12/2026";
   window.addEventListener('focus', function(){ verifier(false); });
   window.addEventListener('pageshow', function(){ verifier(false); });
   setInterval(function(){ verifier(true); }, 10*60*1000);
+  /* Rouverte après une mise à jour sans être passée par le bouton (appli fermée puis rouverte :
+     le téléphone a chargé directement la nouvelle version) : on le dit, avec un bouton OK
+     (01/12/2026, demande de l'utilisateur : chacun doit savoir qu'il y a eu une mise à jour). */
+  var parBouton = /[?&]v=/.test(location.search), vue = null;
+  try{ vue = localStorage.getItem('bc_version_vue'); localStorage.setItem('bc_version_vue', BC_VERSION); }catch(e){}
+  if(vue && vue!==BC_VERSION && !parBouton){
+    var montrerFaite = function(){
+      if(document.getElementById('majBandeau')) return;
+      var b = document.createElement('div');
+      b.className = 'maj-bandeau'; b.id = 'majFaite';
+      b.innerHTML = '<span><b>L\'appli a été mise à jour</b><br>Vous avez la nouvelle version (du '+BC_DATE+').</span><button type="button" id="majVu">OK</button>';
+      document.body.appendChild(b);
+      document.getElementById('majVu').onclick = function(){ b.remove(); };
+    };
+    if(document.body) montrerFaite(); else document.addEventListener('DOMContentLoaded', montrerFaite);
+  }
   /* l'adresse ?v=… a servi : on la remet propre (même page, rien n'est rechargé) */
-  if(/[?&]v=/.test(location.search)) try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  if(parBouton) try{ history.replaceState(null, '', location.pathname); }catch(e){}
 })();
 /* ===== Firebase : comptes + base de données, à la place du stockage de Claude ===== */
 (function(){
@@ -1871,12 +1905,81 @@ function kindOptions(sel, cat){
 function defaultEpargnes(){
   return [ {id:'e1', kind:'livretA', label:'Livret A', plateforme:'', debut:null, versements:[], finOverride:null} ];
 }
-function seedData(){
+/* ---------- premier budget : on choisit ses catégories (01/12/2026, demande de l'utilisateur) ----------
+   [clé, nom, type, envie ?, cochée au départ]. Tout reste modifiable ensuite (Budget, ou ＋ Ajouter → Nouveau poste). */
+var CATEGORIES_PROPOSEES = [
+  ['loyer', '🏠 Loyer ou crédit immobilier', 'fixe', false, true], ['elec', '⚡ Électricité', 'fixe', false, true],
+  ['gaz', '🔥 Gaz', 'fixe', false, false], ['eau', '💧 Eau', 'fixe', false, false],
+  ['internet', '🌐 Internet', 'fixe', false, true], ['tel', '📱 Téléphone', 'fixe', false, true],
+  ['assh', '🛡️ Assurance habitation', 'fixe', false, true], ['assv', '🚗 Assurance voiture', 'fixe', false, false],
+  ['mutuelle', '🩺 Mutuelle', 'fixe', false, false], ['credit', '🏦 Crédit', 'fixe', false, false],
+  ['impots', '🏛️ Impôts', 'fixe', false, false], ['abos', '📺 Abonnements (streaming…)', 'fixe', true, false],
+  ['courses', '🛒 Courses', 'variable', false, true], ['essence', '⛽ Essence', 'variable', false, true],
+  ['transports', '🚆 Transports', 'variable', false, false], ['sante', '💊 Santé', 'variable', false, true],
+  ['maison', '🧴 Maison et hygiène', 'variable', false, false], ['enfants', '🧸 Enfants', 'variable', false, false],
+  ['animaux', '🐾 Animaux', 'variable', false, false], ['restos', '🍽️ Restaurants', 'variable', true, true],
+  ['loisirs', '🎉 Loisirs', 'variable', true, true], ['vetements', '👕 Vêtements', 'variable', true, false],
+  ['cadeaux', '🎁 Cadeaux', 'variable', true, false], ['vacances', '✈️ Vacances', 'variable', true, false],
+  ['autre', '📦 Autre', 'variable', false, true], ['epargne', '💰 Épargne', 'epargne', false, true]
+];
+function choixDepart(){
+  if(!state.seedChoix){
+    var c = {}; CATEGORIES_PROPOSEES.forEach(function(x){ if(x[4]) c[x[0]] = true; });
+    state.seedChoix = {coches: c, perso: [], type: 'variable', nouveau: ''};
+  }
+  return state.seedChoix;
+}
+function lignesChoisies(){
+  var ch = choixDepart(), L = [];
+  CATEGORIES_PROPOSEES.forEach(function(x){ if(ch.coches[x[0]]) L.push({id:newId('l'), label:x[1], type:x[2], paiement:'carte', budget:0, reel:0, dispensable:!!x[3]}); });
+  ch.perso.forEach(function(p){ L.push({id:newId('l'), label:p.label, type:p.type, paiement:'carte', budget:0, reel:0}); });
+  return L;
+}
+function premierBudgetHtml(extra){
+  var ch = choixDepart(), n = lignesChoisies().length;
+  var puces = function(type){ return '<div class="seed-chips">'+CATEGORIES_PROPOSEES.filter(function(x){ return x[2]===type; }).map(function(x){
+    return '<button type="button" class="seed-chip'+(ch.coches[x[0]]?' on':'')+'" data-seedpick="'+x[0]+'" aria-pressed="'+(ch.coches[x[0]]?'true':'false')+'">'+escHtml(x[1])+'</button>';
+  }).join('')+'</div>'; };
+  return '<div class="card premier"><h3>Choisissez vos catégories</h3>'+
+    '<p class="hint-line" style="margin-top:0;">Touchez pour cocher ou décocher. Vous pourrez en ajouter, renommer ou supprimer à tout moment.</p>'+
+    '<div class="sub-t">Prélèvements (chaque mois)</div>'+puces('fixe')+
+    '<div class="sub-t">Dépenses courantes</div>'+puces('variable')+
+    '<div class="sub-t">Épargne</div>'+puces('epargne')+
+    '<div class="sub-t">Les vôtres</div>'+
+    (ch.perso.length ? '<div class="seed-chips">'+ch.perso.map(function(p, i){ return '<span class="seed-chip on perso">'+escHtml(p.label)+'<button type="button" data-seeddel="'+i+'" aria-label="Retirer">✕</button></span>'; }).join('')+'</div>' : '')+
+    '<div class="seed-add"><input class="text-input" id="seedNew" value="'+escapeAttr(ch.nouveau)+'" placeholder="Ex. Canapé, Salle de sport…">'+
+    seg('seedType', [['variable','Courante'],['fixe','Prélèvement']], ch.type)+
+    '<button type="button" class="btn btn-ghost" id="seedAdd">Ajouter</button></div>'+
+    '<div class="tf-row" style="margin-top:16px;"><button class="btn btn-primary" id="seedBtn"'+(n?'':' disabled')+'>Créer mon budget ('+n+' catégorie'+(n>1?'s':'')+')</button></div>'+
+    (extra||'')+'</div>';
+}
+function branchePremierBudget(){
+  var ch = choixDepart();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-seedpick]'), function(b){
+    b.onclick = function(){ var k = b.getAttribute('data-seedpick'); ch.coches[k] = !ch.coches[k]; render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-seeddel]'), function(b){
+    b.onclick = function(){ ch.perso.splice(+b.getAttribute('data-seeddel'), 1); render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-seg^="seedType:"]'), function(b){
+    b.onclick = function(){ ch.type = b.getAttribute('data-seg').split(':')[1]; render(); };
+  });
+  var nv = document.getElementById('seedNew');
+  function ajouter(){
+    var nom = String(ch.nouveau||'').trim(); if(!nom){ if(nv) nv.focus(); return; }
+    ch.perso.push({label: avecLogo(nom, ch.type), type: ch.type}); ch.nouveau = '';
+    render(); var n2 = document.getElementById('seedNew'); if(n2) n2.focus();
+  }
+  if(nv){ nv.oninput = function(){ ch.nouveau = nv.value; }; nv.onkeydown = function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); ajouter(); } }; }
+  var ad = document.getElementById('seedAdd'); if(ad) ad.onclick = ajouter;
+  var sb = document.getElementById('seedBtn'); if(sb) sb.onclick = function(){ sb.disabled = true; seedIfEmpty(); };
+}
+function seedData(lignes){
   return {
     monthLabel: defaultMonthLabel(),
     epargnes: defaultEpargnes(),
     revenus: [ {id:'r1', label:'Salaire', source:'salaire', mode:'compte', budget:0, reel:0} ],
-    lignes: [
+    lignes: lignes || [
       {id:'l1', label:'🏠 Loyer', type:'fixe', paiement:'carte', budget:0, reel:0},
       {id:'l2', label:'⚡ Électricité', type:'fixe', paiement:'carte', budget:0, reel:0},
       {id:'l6', label:'🛒 Courses', type:'variable', paiement:'carte', budget:0, reel:0},
@@ -2135,7 +2238,7 @@ function normalizeData(d){
   return d;
 }
 
-function seedIfEmpty(){ state.db.doc('config/main').set(seedData()); }
+function seedIfEmpty(){ state.db.doc('config/main').set(seedData(lignesChoisies())); }
 
 /* Identifiant unique, jamais réutilisé : avec un simple compteur, supprimer une
    ligne puis en créer une autre redonnait le même identifiant — une dépense
@@ -2421,7 +2524,7 @@ function isAutoEpargne(l){
 /* Réel d'un poste : saisi pour les dépenses fixes, calculé pour les variables. */
 function reelOf(l){
   if(!l) return 0;
-  if(l.type==='fixe') return +l.reel||0;
+  if(l.type==='fixe') return (+l.reel||0) + sumAchats(l.id);   /* prélèvement + dépenses notées sur ce poste */
   if(l.type==='epargne') return isAutoEpargne(l) ? epTotals('epargne').verse : (+l.reel||0);
   if(l.type==='invest') return isAutoEpargne(l) ? epTotals('invest').verse : (+l.reel||0);
   return sumAchats(l.id);
@@ -2437,7 +2540,7 @@ function natureDuPoste(posteId){
   return (l && l.dispensable) ? 'envie' : 'besoin';
 }
 function achatsHorsPoste(){
-  var vars = state.data.lignes.filter(function(l){ return l.type==='variable'; }).map(function(l){ return l.id; });
+  var vars = state.data.lignes.filter(function(l){ return l.type==='variable' || l.type==='fixe'; }).map(function(l){ return l.id; });
   return state.data.achats.filter(function(a){ return !a.posteId || vars.indexOf(a.posteId)<0; });
 }
 function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -2601,13 +2704,10 @@ function render(){
   var app = document.getElementById('app');
   if(!state.ready){ return; }
   if(!state.exists){
-    app.innerHTML =
-      '<div class="card" style="max-width:520px;margin:30px auto;"><h3 style="font-size:19px;margin:0 0 6px;">Votre budget est prêt</h3>'+
-      '<p class="hint-line" style="margin-top:0;">Commencez avec un budget vide (quelques postes à 0 €, à remplir), ou restaurez une copie de secours (.json) exportée depuis l\'appli.</p>'+
-      '<div class="tf-row" style="margin-top:14px;"><button class="btn btn-primary" id="seedBtn">Commencer un budget vide</button></div>'+
+    app.innerHTML = premierBudgetHtml(
       '<p class="hint-line" style="margin-top:16px;">Vous avez une copie de secours ? <label class="link-btn" style="cursor:pointer;">Importer le fichier<input type="file" id="impFile" accept=".json,application/json" hidden></label></p>'+
-      '<p class="hint-line" id="impMsg"></p></div>';
-    document.getElementById('seedBtn').onclick = seedIfEmpty;
+      '<p class="hint-line" id="impMsg"></p>');
+    branchePremierBudget();
     return;
   }
 
@@ -3965,7 +4065,8 @@ function postesCard(){
         html += '<td data-l="Réel" class="num"><span class="reel-auto" title="'+(autoEp?'Total versé ce mois dans vos placements':'Somme des dépenses rattachées à ce poste')+'">'+eur(reel)+'<em>'+(n? n+' '+mot : (autoEp?'aucun versement':'aucune dépense'))+'</em></span></td>';
       } else {
         html += '<td data-l="Réel" class="num"><span class="reel-fixe"><input type="checkbox" class="chk" data-paye="'+l.id+'" '+(l.paye?'checked':'')+' title="Prélevé">'+
-          (l.paye ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" data-reel-for="'+l.id+'" value="'+numStr(valDev(l,'reel'))+'">' : '<span class="muted">à venir</span>')+'</span></td>';
+          (l.paye ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" data-reel-for="'+l.id+'" value="'+numStr(valDev(l,'reel'))+'">' : '<span class="muted">à venir</span>')+'</span>'+
+          (achatsDu(l.id).length ? '<em class="fixe-plus">+ '+eur(sumAchats(l.id))+' ('+achatsDu(l.id).length+' dépense'+(achatsDu(l.id).length>1?'s':'')+')</em>' : '')+'</td>';
       }
       html += '<td data-l="Reste" class="num"><span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></td>';
       html += '<td data-l="Consommé">'+(l.type==='fixe' && comptesActifs().length>1 ? '<select class="chip-select cpt-sel" data-lcompte="'+l.id+'" title="Prélevé sur">'+compteOptions(cptFixe(l))+'</select>' : '')+'<div class="mini-bar" title="'+Math.round(ratio*100)+' % du prévisionnel"><i style="width:'+Math.min(100,Math.round(ratio*100))+'%; background:'+col+';"></i></div></td>';
@@ -3981,18 +4082,82 @@ function postesCard(){
 
 /* Seuls les postes variables sont proposés à la saisie : les dépenses fixes se
    gèrent directement dans le tableau des postes (prévisionnel / réel). */
-function posteOptions(selected, placeholder){
+function posteOptions(selected, placeholder, avecNouveau){
   var vars = state.data.lignes.filter(function(l){ return l.type==='variable'; });
+  var fixes = state.data.lignes.filter(function(l){ return l.type==='fixe'; });
+  var opt = function(l){ return '<option value="'+l.id+'" '+(selected===l.id?'selected':'')+'>'+escHtml(l.label||'(sans nom)')+'</option>'; };
   /* plus d'option « sans poste » : seulement un rappel tant qu'aucun poste n'est choisi */
   var h = selected ? '' : '<option value="" selected disabled>'+(placeholder||'Choisir un poste')+'</option>';
-  h += vars.map(function(l){ return '<option value="'+l.id+'" '+(selected===l.id?'selected':'')+'>'+escHtml(l.label||'(sans nom)')+'</option>'; }).join('');
-  /* un achat déjà rattaché à un poste fixe reste visible, pour ne rien perdre */
-  var fixeSel = selected && state.data.lignes.find(function(l){ return l.id===selected && l.type==='fixe'; });
-  if(fixeSel) h += '<option value="'+fixeSel.id+'" selected>'+escHtml(fixeSel.label||'(sans nom)')+' (poste fixe)</option>';
+  /* prélèvements aussi (01/12/2026, demande de l'utilisateur : ex. 2 prélèvements d'électricité au changement de fournisseur) */
+  if(fixes.length){
+    h += '<optgroup label="Dépenses courantes">'+vars.map(opt).join('')+'</optgroup>';
+    h += '<optgroup label="Prélèvements">'+fixes.map(opt).join('')+'</optgroup>';
+  } else h += vars.map(opt).join('');
+  if(avecNouveau) h += '<option value="__nouveau">＋ Nouveau poste…</option>';
   return h;
 }
 
 /* comptes proposés selon le mode : espèces → porte-monnaie ; carte et chèque → comptes en banque */
+/* ---------- logo automatique d'un nouveau poste, d'après son nom (01/12/2026) ----------
+   Chaque entrée : [logo, mots qui commencent un mot du nom]. Les plus précis d'abord.
+   Sans correspondance : un logo général selon le type. Les postes existants ne sont jamais modifiés. */
+var LOGOS_POSTES = [
+  ['🛋️', ['canape','sofa','fauteuil','meuble','ikea','conforama','but ']], ['🛏️', ['matelas','literie','lit ']],
+  ['🏠', ['loyer','logement','maison','appartement','appart','habitation','syndic','charges locatives']],
+  ['⚡', ['electricite','edf','engie','totalenergies','energie','ekwateur','octopus']], ['🔥', ['gaz','chauffage','fioul','granules','bois de chauffage']],
+  ['💧', ['eau ','veolia','suez']], ['🌐', ['internet','box','fibre','adsl','wifi']],
+  ['📱', ['telephone','portable','mobile','forfait','bouygues','orange','sfr','free','sosh','red by','b and you']],
+  ['🛡️', ['assurance','maif','macif','matmut','axa','allianz','groupama']], ['💊', ['pharmacie','medicament']],
+  ['🩺', ['mutuelle','sante','medecin','docteur','dentiste','psy','kine','osteo','ophtalmo','hopital','opticien','lunettes']],
+  ['🛒', ['courses','supermarche','alimentation','nourriture','leclerc','carrefour','auchan','lidl','aldi','intermarche','super u','casino','monoprix','franprix','picard']],
+  ['⛽', ['essence','carburant','gasoil','gazole','diesel','plein','total ','station']], ['🅿️', ['parking','stationnement','peage','autoroute']],
+  ['🚗', ['voiture','auto ','garage','pneu','vidange','controle technique','credit auto','leasing','loa ','lld ']],
+  ['🚆', ['transport','train','sncf','tgv','bus','metro','navigo','tram']], ['✈️', ['vacances','voyage','avion','hotel','airbnb','location vacances','sejour']],
+  ['☕', ['cafe','starbucks','boulangerie','patisserie']], ['🍔', ['fast food','mcdo','mcdonald','burger','kfc','pizza','uber eats','deliveroo','livraison repas']],
+  ['🍽️', ['restaurant','resto','restau','repas','cantine','dejeuner','diner']], ['🍻', ['bar ','bars','apero','soiree','sortie','boite']],
+  ['🏋️', ['sport','salle de sport','basic fit','fitness','piscine','club','foot','tennis','yoga']], ['🎬', ['cinema','ciné','concert','spectacle','theatre','musee']],
+  ['📺', ['netflix','disney','canal','prime video','amazon prime','streaming','deezer','youtube','tv ','television']], ['🎵', ['spotify','musique','apple music']],
+  ['🎮', ['jeux video','jeu video','playstation','xbox','nintendo','steam','loisirs','loisir','hobby']], ['🎲', ['pmu','loto','paris sportif','casino','fdj','betclic','winamax']],
+  ['👕', ['vetement','habit','shopping','chaussure','zara','h m','kiabi','decathlon','mode ']], ['🎁', ['cadeau','noel','anniversaire','fete']],
+  ['🧸', ['enfant','bebe','creche','nounou','garde','jouet','couche']], ['🎒', ['ecole','scolarite','cantine scolaire','fournitures','etudes','universite']],
+  ['🐾', ['animal','animaux','chien','chat','veterinaire','croquette','toilettage']], ['💇', ['coiffeur','coiffure','beaute','esthetique','barbier','ongles','maquillage']],
+  ['🏛️', ['impot','taxe','tresor public','amende']], ['🏦', ['credit','pret','emprunt','banque','frais bancaire','agios']],
+  ['🔨', ['travaux','bricolage','renovation','castorama','leroy merlin','brico']], ['🌱', ['jardin','plantes','jardinage']],
+  ['🔌', ['electromenager','frigo','lave linge','lave vaisselle','four ','aspirateur']], ['💻', ['informatique','ordinateur','pc ','apple','tablette','logiciel','abonnement cloud']],
+  ['📚', ['livre','librairie','fnac','presse','journal','magazine','formation']], ['🚬', ['tabac','cigarette','vape','cigarette electronique']],
+  ['🧹', ['menage','entretien maison','produits menagers','pressing','laverie']], ['🤝', ['don ','dons','association','charite']],
+  ['🐷', ['epargne','livret']], ['📈', ['investissement','bourse','pea','assurance vie','crypto']],
+  ['📦', ['divers','autre','imprevu','imprevus']]
+];
+function aUnLogo(label){
+  var t = String(label||'').trim(); if(!t) return false;
+  try{ return new RegExp('^\\p{Extended_Pictographic}', 'u').test(t); }catch(e){ return t.charCodeAt(0) > 0x2000 && !/^[A-Za-zÀ-ÿ0-9]/.test(t); }
+}
+function logoPour(label, type){
+  var n = ' '+normLib(label)+' ';
+  for(var i=0; i<LOGOS_POSTES.length; i++){
+    var mots = LOGOS_POSTES[i][1];
+    for(var j=0; j<mots.length; j++){
+      var m = normLib(mots[j]); if(!m) continue;
+      /* le mot doit commencer un mot du nom (« eau » ne trouve pas « cadeau ») */
+      if(n.indexOf(' '+m) > -1) return LOGOS_POSTES[i][0];
+    }
+  }
+  return type==='fixe' ? '🧾' : (type==='epargne' ? '🐷' : (type==='invest' ? '📈' : '🛍️'));
+}
+function avecLogo(label, type){ var t = String(label||'').trim(); return (!t || aUnLogo(t)) ? t : logoPour(t, type)+' '+t; }
+/* créer un poste sans quitter Ajouter (01/12/2026) */
+function nouveauPosteForm(){
+  var np = state.nouveauPoste;
+  return '<div class="np-form"><b>Nouveau poste</b>'+
+    '<input class="text-input" id="npLabel" value="'+escapeAttr(np.label)+'" placeholder="Nom (ex. Électricité nouveau fournisseur)">'+
+    '<span class="np-apercu" id="npApercu">'+(String(np.label||'').trim() ? 'Apparaîtra comme : <b>'+escHtml(avecLogo(np.label, np.type))+'</b>' : 'Le petit logo est ajouté tout seul d\'après le nom.')+'</span>'+
+    seg('npType', [['variable','Dépense courante'],['fixe','Prélèvement']], np.type)+
+    '<div class="np-ligne"><input type="text" inputmode="decimal" autocomplete="off" class="num-input" id="npBudget" value="'+escapeAttr(np.budget)+'" placeholder="Prévu par mois (facultatif)">'+
+    seg('npNat', [['besoin','🏠 Besoin'],['envie','🎉 Envie']], np.dispensable ? 'envie' : 'besoin')+'</div>'+
+    '<div class="tf-row"><button class="btn btn-primary" id="npOk">Créer le poste</button><button class="btn btn-ghost" id="npNon">Annuler</button></div>'+
+    '<p class="hint-line" style="margin:0;">Il apparaît aussi dans Budget → Postes de dépenses'+(np.type==='fixe' ? ' et dans « Revenus et prélèvements »' : '')+'.</p></div>';
+}
 function comptesDuMode(mode){
   var A = comptesActifs().filter(function(c){ return mode==='especes' ? c.kind==='especes' : c.kind!=='especes'; });
   return A.length ? A : comptesActifs();
@@ -4043,13 +4208,14 @@ function renderAchatsCard(partie){
   h += '<input type="date" class="text-input qa-date" id="qaDate" value="'+escapeAttr(dr.date)+'">';
   h += '<input class="text-input qa-label" id="qaLabel" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
   h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
-  h += '<select class="chip-select qa-poste" id="qaPoste">'+posteOptions(dr.posteId)+'</select>';
+  h += '<select class="chip-select qa-poste" id="qaPoste">'+posteOptions(dr.posteId, null, true)+'</select>';
   if(!remb) h += '<button type="button" class="nat-btn '+(natQa==='envie'?'nat-env':'nat-bes')+'" id="qaNature" title="Toucher pour changer">'+(natQa==='envie'?'🎉 Envie':'🏠 Besoin')+'</button>';
   h += '<label class="qa-cpt"><span>'+(remb?'Revient sur':(mode==='especes'?'Porte-monnaie':(mode==='cheque'?'Chèque du compte':'Carte du compte')))+'</span><select class="chip-select" id="qaCompte">'+
        okCpt.map(function(c){ return '<option value="'+escapeAttr(c.id)+'" '+(c.id===dr.compte?'selected':'')+'>'+escHtml(c.label||'(sans nom)')+((c.devise||'EUR')!=='EUR'?' ('+c.devise+')':'')+'</option>'; }).join('')+'</select></label>';
   if(dr.cheque) h += '<label class="qa-chq"><span>'+(remb?'Chèque reçu n°':'Chèque n°')+'</span><input type="text" inputmode="numeric" autocomplete="off" class="text-input" id="qaChqNum" value="'+escapeAttr(dr.chqNum||'')+'" placeholder="facultatif"></label>';
   h += '<div class="qa-actions"><button class="btn btn-primary" id="qaAdd">'+(remb?'Ajouter le remboursement':'Ajouter')+'</button><button class="btn btn-ghost" id="qaFav" title="Enregistrer comme favori">☆ Favori</button></div>';
   h += '</div>';
+  if(state.nouveauPoste) h += nouveauPosteForm();
   if(remb) h += '<p class="hint-line">Choisissez le poste de la dépense remboursée (Santé pour la Sécu ou la mutuelle, Loisirs si un ami vous rembourse un resto…). Le remboursement se déduit de ce poste et l\'argent revient sur le compte choisi'+(rembPar==='cheque' ? ' quand vous marquez le chèque encaissé' : '')+'.</p>';
   if(devQa!=='EUR') h += '<p class="hint-line">Montant en '+devQa+', converti en euros pour le budget'+(tauxManquant(devQa)?' (<b style="color:var(--warning);">taux inconnu</b> : indiquez-le dans Mois → Taux de change)':' (1 '+devQa+' = '+numStr4(tauxDe(devQa))+' €)')+'.</p>';
 
@@ -5653,6 +5819,8 @@ function wireEvents(){
       var kv = b.getAttribute('data-seg').split(':');
       if(kv[0]==='qaSens'){ if(state.draft){ state.draft.sens = kv[1]; } render(); return; }
       if(kv[0]==='rembPar'){ if(state.draft){ state.draft.rembPar = kv[1]; } render(); return; }
+      if(kv[0]==='npType'){ if(state.nouveauPoste) state.nouveauPoste.type = kv[1]; render(); return; }
+      if(kv[0]==='npNat'){ if(state.nouveauPoste) state.nouveauPoste.dispensable = kv[1]==='envie'; render(); return; }
       state[kv[0]] = kv[1];
       try{ localStorage.setItem('bc_'+kv[0], kv[1]); }catch(e){}
       render();
@@ -5759,6 +5927,14 @@ function wireEvents(){
   bindInput('data-rreel','revenus','reel',true,false);
   bindInput('data-type-for','lignes','type',false,true);
   bindInput('data-label-for','lignes','label',false,false);
+  /* nouveau poste : quand le nom est tapé (champ quitté), le petit logo est ajouté tout seul */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-label-for]'), function(el){
+    el.onchange = function(){
+      var it = findItem('lignes', el.getAttribute('data-label-for')); if(!it || !it.logoAuto || !String(it.label||'').trim()) return;
+      it.label = avecLogo(it.label, it.type); it.logoAuto = null;
+      persist(true, ['lignes']); render();
+    };
+  });
   bindInput('data-budget-for','lignes','budget',true,false);
   bindInput('data-reel-for','lignes','reel',true,false);
   /* type d'un placement : « ➕ Nouveau type… » le crée sur place */
@@ -6207,7 +6383,7 @@ function wireEvents(){
     var p = suggestionPoste(dr.label);
     if(p && p!==dr.posteId){
       dr.posteId = p; dr.nature = '';
-      var sel = document.getElementById('qaPoste'); if(sel){ sel.innerHTML = posteOptions(p); sel.value = p; sel.classList.add('sugg'); setTimeout(function(){ sel.classList.remove('sugg'); }, 900); }
+      var sel = document.getElementById('qaPoste'); if(sel){ sel.innerHTML = posteOptions(p, null, true); sel.value = p; sel.classList.add('sugg'); setTimeout(function(){ sel.classList.remove('sugg'); }, 900); }
       var nb = document.getElementById('qaNature'); if(nb){ var nat = natureDuPoste(p); nb.className = 'nat-btn '+(nat==='envie'?'nat-env':'nat-bes'); nb.textContent = nat==='envie'?'🎉 Envie':'🏠 Besoin'; }
     }
   };
@@ -6215,7 +6391,35 @@ function wireEvents(){
   var qaCpt = document.getElementById('qaCompte');
   if(qaCpt) qaCpt.onchange = function(){ dr.compte = qaCpt.value; try{ localStorage.setItem('bc_cpt', dr.compte); }catch(e){} render(); };
   var qaPosteEl = document.getElementById('qaPoste');
-  if(qaPosteEl) qaPosteEl.onchange = function(){ dr.posteId = qaPosteEl.value; dr.nature = ''; dr.posteManuel = true; render(); };
+  if(qaPosteEl) qaPosteEl.onchange = function(){
+    if(qaPosteEl.value==='__nouveau'){ state.nouveauPoste = state.nouveauPoste || {label:'', type:'variable', budget:'', dispensable:false}; render(); var nl = document.getElementById('npLabel'); if(nl) nl.focus(); return; }
+    dr.posteId = qaPosteEl.value; dr.nature = ''; dr.posteManuel = true; render();
+  };
+  var np = state.nouveauPoste;
+  if(np){
+    var npL = document.getElementById('npLabel');
+    if(npL) npL.oninput = function(){
+      np.label = npL.value;
+      var ap = document.getElementById('npApercu');
+      if(ap) ap.innerHTML = String(np.label||'').trim() ? 'Apparaîtra comme : <b>'+escHtml(avecLogo(np.label, np.type))+'</b>' : 'Le petit logo est ajouté tout seul d\'après le nom.';
+    };
+    var npB = document.getElementById('npBudget'); if(npB) npB.oninput = function(){ np.budget = npB.value; };
+    var npNon = document.getElementById('npNon'); if(npNon) npNon.onclick = function(){ state.nouveauPoste = null; render(); };
+    var npOk = document.getElementById('npOk');
+    if(npOk) npOk.onclick = function(){
+      var nom = avecLogo(np.label, np.type);
+      if(!nom){ if(npL){ npL.classList.add('field-error'); npL.focus(); } return; }
+      var id = nextId(state.data.lignes,'l'), b = r2(parseAmount(np.budget)||0);
+      var l = {id:id, label:nom, type:np.type==='fixe' ? 'fixe' : 'variable', paiement:'carte', budget:b, reel:0, dispensable:!!np.dispensable};
+      if(l.type==='fixe') l.paye = false;
+      state.data.lignes.push(l); state.posteOrder = null;
+      persist(true, ['lignes']);
+      dr.posteId = id; dr.nature = ''; dr.posteManuel = true; state.nouveauPoste = null;
+      render();
+      toast('Poste « '+escHtml(nom)+' » créé'+(b ? ' ('+eur(b)+' prévus par mois)' : '')+'. Il est choisi pour cette saisie.', 'good');
+      var m = document.getElementById('qaMontant'); if(m) m.focus();
+    };
+  }
   var qaNat = document.getElementById('qaNature');
   if(qaNat) qaNat.onclick = function(){ var cur = dr.nature || natureDuPoste(dr.posteId); dr.nature = (cur==='envie') ? 'besoin' : 'envie'; render(); };
   var qaAdd = document.getElementById('qaAdd');
@@ -6380,7 +6584,7 @@ function wireEvents(){
   var addBtn = document.getElementById('addRowBtn');
   if(addBtn) addBtn.onclick = function(){
     var id = nextId(state.data.lignes,'l');
-    state.data.lignes.push({id:id, label:'', type:'variable', paiement:'carte', budget:0, reel:0});
+    state.data.lignes.push({id:id, label:'', type:'variable', paiement:'carte', budget:0, reel:0, logoAuto:true});
     state.filter='all'; state.payFilter='all'; state.posteOrder = null;
     persist(true, ['lignes']); render();
     var el = document.querySelector('[data-label-for="'+id+'"]'); if(el) el.focus();

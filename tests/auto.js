@@ -204,6 +204,48 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   await p.click('[data-addmode="carte"]'); await p.waitForTimeout(200);
   await p.fill('#qaLabel', 'Boulangerie test'); await p.fill('#qaMontant', '3'); await p.click('#qaAdd'); await p.waitForTimeout(300);
   verif('après un remboursement, Carte enregistre bien une dépense (+3 €)', (await p.evaluate(() => (deps.docs.find(a => a.label === 'Boulangerie test') || {}).montant)) === 3);
+  /* postes : les prélèvements sont proposés, et on crée un poste depuis Ajouter (01/12/2026) */
+  verif('Ajouter : les prélèvements (Loyer) sont dans la liste des postes', await p.$eval('#qaPoste', s => !!s.querySelector('optgroup[label="Prélèvements"] option[value="l1"]')));
+  verif('Ajouter : option « Nouveau poste… »', await p.$eval('#qaPoste', s => !!s.querySelector('option[value="__nouveau"]')));
+  const avantLoyer = await p.evaluate(() => ({reel: reelOf(state.data.lignes.find(l => l.id === 'l1')), dep: totals().depR, hp: achatsHorsPoste().length}));
+  await p.selectOption('#qaPoste', 'l1'); await p.waitForTimeout(200);
+  await p.fill('#qaLabel', 'Régularisation loyer'); await p.fill('#qaMontant', '20'); await p.click('#qaAdd'); await p.waitForTimeout(300);
+  const apresLoyer = await p.evaluate(() => ({reel: reelOf(state.data.lignes.find(l => l.id === 'l1')), dep: totals().depR, hp: achatsHorsPoste().length}));
+  verif('dépense rangée sur un prélèvement : comptée dans ce prélèvement (+20 €)', Math.abs(apresLoyer.reel - avantLoyer.reel - 20) < 0.005, JSON.stringify([avantLoyer, apresLoyer]));
+  verif('…pas comptée « sans poste », et une seule fois dans les dépenses', apresLoyer.hp === avantLoyer.hp && Math.abs(apresLoyer.dep - avantLoyer.dep - 20) < 0.005);
+  await p.selectOption('#qaPoste', '__nouveau'); await p.waitForTimeout(300);
+  verif('« Nouveau poste… » ouvre le formulaire', !!(await p.$('#npLabel')));
+  await p.fill('#npLabel', 'Électricité Engie'); await p.click('[data-seg="npType:fixe"]'); await p.waitForTimeout(200);
+  await p.fill('#npBudget', '90'); await p.click('#npOk'); await p.waitForTimeout(300);
+  const nouveau = await p.evaluate(() => state.data.lignes.find(l => /Électricité Engie$/.test(l.label)));
+  verif('poste créé : prélèvement de 90 € par mois', nouveau && nouveau.type === 'fixe' && nouveau.budget === 90, JSON.stringify(nouveau));
+  verif('…avec son petit logo ajouté tout seul (⚡)', nouveau && nouveau.label === '⚡ Électricité Engie', nouveau && nouveau.label);
+  verif('…et déjà choisi pour la saisie', await p.evaluate(id => state.draft.posteId === id && document.getElementById('qaPoste').value === id, nouveau && nouveau.id));
+  /* logo automatique : aperçu dans Ajouter, et dans Budget → « + Ajouter un poste » */
+  await p.selectOption('#qaPoste', '__nouveau'); await p.waitForTimeout(300);
+  await p.fill('#npLabel', 'Canapé'); await p.waitForTimeout(100);
+  verif('aperçu : « Apparaîtra comme : 🛋️ Canapé »', (await p.textContent('#npApercu')).includes('🛋️ Canapé'), await p.textContent('#npApercu'));
+  await p.click('#npNon'); await p.waitForTimeout(200);
+  await p.click('[data-tab="budget"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { state.sec = Object.assign(state.sec || {}, {'b-postes': true}); render(); }); await p.waitForTimeout(200);
+  await p.click('#addRowBtn'); await p.waitForTimeout(300);
+  const idNeuf = await p.evaluate(() => state.data.lignes[state.data.lignes.length - 1].id);
+  await p.fill('[data-label-for="' + idNeuf + '"]', 'Coiffeur'); await p.dispatchEvent('[data-label-for="' + idNeuf + '"]', 'change'); await p.waitForTimeout(300);
+  verif('Budget → nouveau poste « Coiffeur » : devient « 💇 Coiffeur »', (await p.evaluate(id => state.data.lignes.find(l => l.id === id).label, idNeuf)) === '💇 Coiffeur');
+  verif('un poste existant renommé ne reçoit pas de logo', await p.evaluate(() => { const l = state.data.lignes.find(x => x.id === 'l2'); return !/^\p{Extended_Pictographic}/u.test(l.label); }));
+  /* nouveau compte : on choisit ses catégories avant de créer le budget (01/12/2026) */
+  const q = await browser.newPage({viewport: {width: 390, height: 844}});
+  q.on('pageerror', e => errors.push(e.message));
+  await q.addInitScript(() => { localStorage.clear(); localStorage.setItem('bc_tuto_vu', '1'); window.__initStore = {}; });
+  await q.goto('file://' + page); await q.waitForTimeout(1200);
+  verif('budget vide : catégories proposées, certaines déjà cochées', (await q.$$('[data-seedpick]')).length > 20 && (await q.$$('.seed-chip.on')).length > 5);
+  await q.click('[data-seedpick="loyer"]'); await q.click('[data-seedpick="animaux"]');
+  await q.fill('#seedNew', 'Canapé'); await q.click('#seedAdd'); await q.waitForTimeout(100);
+  verif('catégorie ajoutée à la main, avec son logo (🛋️ Canapé)', (await q.textContent('.seed-chip.perso')).includes('🛋️ Canapé'));
+  await q.click('#seedBtn'); await q.waitForTimeout(1200);
+  const choisies = await q.evaluate(() => state.data ? state.data.lignes.map(l => l.label) : []);
+  verif('budget créé avec les catégories choisies', choisies.includes('🛋️ Canapé') && choisies.includes('🐾 Animaux') && !choisies.some(l => /Loyer/.test(l)) && choisies.includes('🛒 Courses'), choisies.join(', '));
+  await q.close();
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
   await browser.close();
   process.exit(errors.length || !ok ? 1 : 0);

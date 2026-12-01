@@ -51,14 +51,10 @@ rep('<meta name="apple-mobile-web-app-title" content="Budget Clair">', '<meta na
 if ESSAI: rep('<title>Budget</title>', '<title>Budget (essai)</title>')
 
 # ---------- premier lancement d'un budget vide : importer une sauvegarde, ou partir de zéro
-rep("""      '<div class="empty"><div class="em">💶</div><p><strong>Aucun budget initialisé.</strong></p>'+
-      '<p style="font-size:12.5px;margin-top:4px;">On démarre avec un budget vide (tout à 0 €) : vous le remplirez ensuite.</p>'+
-      '<button class="btn btn-primary" id="seedBtn" style="margin-top:14px;">Initialiser mon budget</button></div>';""",
-"""      '<div class="card" style="max-width:520px;margin:30px auto;"><h3 style="font-size:19px;margin:0 0 6px;">Votre budget est prêt</h3>'+
-      '<p class="hint-line" style="margin-top:0;">Commencez avec un budget vide (quelques postes à 0 €, à remplir), ou restaurez une copie de secours (.json) exportée depuis l\\'appli.</p>'+
-      '<div class="tf-row" style="margin-top:14px;"><button class="btn btn-primary" id="seedBtn">Commencer un budget vide</button></div>'+
+rep("""    app.innerHTML = premierBudgetHtml('');""",
+"""    app.innerHTML = premierBudgetHtml(
       '<p class="hint-line" style="margin-top:16px;">Vous avez une copie de secours ? <label class="link-btn" style="cursor:pointer;">Importer le fichier<input type="file" id="impFile" accept=".json,application/json" hidden></label></p>'+
-      '<p class="hint-line" id="impMsg"></p></div>';""")
+      '<p class="hint-line" id="impMsg"></p>');""")
 rep("""Le stockage n\\'est pas disponible dans cette vue.<br>Rouvrez la page depuis Claude.""",
     """Impossible de joindre la base de données.<br>Vérifiez votre connexion internet, puis rouvrez l\\'appli.""")
 
@@ -135,6 +131,7 @@ var BC_VERSION = "%(version)s", BC_DATE = "%(date)s";
   }
   function montrerBandeau(){
     if(document.getElementById('majBandeau')) return;
+    var f = document.getElementById('majFaite'); if(f) f.remove();
     var b = document.createElement('div');
     b.className = 'maj-bandeau'; b.id = 'majBandeau';
     b.innerHTML = '<span><b>Mise à jour disponible</b><br>Une nouvelle version de l\'appli est prête.</span><button type="button" id="majOk">Mettre à jour</button>';
@@ -159,8 +156,24 @@ var BC_VERSION = "%(version)s", BC_DATE = "%(date)s";
   window.addEventListener('focus', function(){ verifier(false); });
   window.addEventListener('pageshow', function(){ verifier(false); });
   setInterval(function(){ verifier(true); }, 10*60*1000);
+  /* Rouverte après une mise à jour sans être passée par le bouton (appli fermée puis rouverte :
+     le téléphone a chargé directement la nouvelle version) : on le dit, avec un bouton OK
+     (01/12/2026, demande de l'utilisateur : chacun doit savoir qu'il y a eu une mise à jour). */
+  var parBouton = /[?&]v=/.test(location.search), vue = null;
+  try{ vue = localStorage.getItem('bc_version_vue'); localStorage.setItem('bc_version_vue', BC_VERSION); }catch(e){}
+  if(vue && vue!==BC_VERSION && !parBouton){
+    var montrerFaite = function(){
+      if(document.getElementById('majBandeau')) return;
+      var b = document.createElement('div');
+      b.className = 'maj-bandeau'; b.id = 'majFaite';
+      b.innerHTML = '<span><b>L\'appli a été mise à jour</b><br>Vous avez la nouvelle version (du '+BC_DATE+').</span><button type="button" id="majVu">OK</button>';
+      document.body.appendChild(b);
+      document.getElementById('majVu').onclick = function(){ b.remove(); };
+    };
+    if(document.body) montrerFaite(); else document.addEventListener('DOMContentLoaded', montrerFaite);
+  }
   /* l'adresse ?v=… a servi : on la remet propre (même page, rien n'est rechargé) */
-  if(/[?&]v=/.test(location.search)) try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  if(parBouton) try{ history.replaceState(null, '', location.pathname); }catch(e){}
 })();
 /* ===== Firebase : comptes + base de données, à la place du stockage de Claude ===== */
 (function(){

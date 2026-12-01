@@ -118,6 +118,7 @@ Il prend la source et remplace des morceaux de texte précis. Chaque `rep(a, b)`
 - **Page Réglages** (`BC_HOOKS` : bouton rond en haut à droite) : compte, vérification d'adresse, foyer (nom, membres, invitations avec message à transmettre, quitter), copie de secours, suppression du compte (mot de passe redemandé ; seul membre → tout le budget est effacé).
 - `window.__BC_EMU = true` (tests seulement) branche l'émulateur Firebase.
 - **Mise à jour** (28/11/2026 : l'utilisateur veut **toujours un bandeau**, jamais de rechargement sans son accord) : l'appli posée sur l'écran d'accueil de l'iPhone garde l'ancienne page. `BC_VERSION` = empreinte de la source + du script, `BC_DATE` = date de fabrication. À l'ouverture, au retour (visibilitychange, focus, pageshow) et toutes les 10 min, la page en ligne est relue sans cache (`?verif=`). Version différente → bandeau « Mise à jour disponible / Mettre à jour » ; le bouton attend `waitForPendingWrites()` puis `location.replace('?v=<version>')`. Réglages → « Version de l'appli » : version installée, « Rechercher une mise à jour », « Recharger l'appli » (`bcVerifierMaj`, `bcRecharger`). Le 28/11, l'utilisateur a dit que la mise à jour automatique ne s'était pas faite : cause non trouvée (pas d'accès au téléphone).
+  - 01/12/2026, l'utilisateur : le bandeau doit apparaître chez **toutes** les personnes qui utilisent l'appli, jamais de mise à jour automatique, c'est elles qui appuient. C'est le cas : chaque appli ouverte vérifie (ouverture, retour, toutes les 10 min) et ne recharge que sur « Mettre à jour ». Seule limite (dite à l'utilisateur) : une appli **fermée puis rouverte** charge directement la nouvelle version (le site n'a plus l'ancienne). Dans ce cas, un bandeau « L'appli a été mise à jour » + OK (`#majFaite`) le signale : `localStorage bc_version_vue` = dernière version vue ; pas de bandeau à la toute première ouverture ni après le bouton (`?v=`).
 
 ## Architecture de `src/budget-clair.html`
 
@@ -236,6 +237,19 @@ Problème signalé : une dépense datée du 1er décembre, saisie en novembre, e
 
 - 7ᵉ carré `['remb', '↩️', 'Remboursement']` dans `MODES_AJOUT` (entre Revenu et Épargne ; le 7ᵉ carré, seul sur sa ligne, prend toute la largeur). Demande de l'utilisateur : un remboursement n'est ni une dépense ni un revenu → carré à part, et **plus de choix « Dépense / Remboursement » dans Carte, Espèces, Chèque** (le `seg('qaSens')` a été retiré de la saisie ; le gestionnaire reste, inutilisé).
 - Même formulaire que les dépenses (`renderAchatsCard` avec `mode==='remb'` → `dr.sens='remb'`), plus « Sur un compte / En espèces / Par chèque » (`seg('rembPar')`, `dr.rembPar`) qui choisit les comptes proposés et `dr.cheque`. Enregistré comme avant : dépense en **négatif** sur le poste remboursé ; par chèque, le solde ne monte qu'à l'encaissement.
+
+### Prélèvements dans la liste des postes, et « Nouveau poste » dans Ajouter (01/12/2026)
+
+- Exemple de l'utilisateur : électricité prévue 180 €, mais deux prélèvements le mois du changement de fournisseur.
+- `posteOptions(sel, placeholder, avecNouveau)` : « Dépenses courantes » (variables) puis « Prélèvements » (fixes) en `<optgroup>`, et dans Ajouter (`avecNouveau`) une option `__nouveau` « ＋ Nouveau poste… ».
+- **Une dépense rangée sur un prélèvement compte dans ce prélèvement** : `reelOf(fixe)` = `l.reel` (le prélèvement coché) + `sumAchats(l.id)` ; `achatsHorsPoste()` exclut les postes fixes (avant, ces dépenses étaient comptées « sans poste »). Les soldes ne comptent rien en double (prélèvement via `l.reel`, dépense via `achats`). Budget → Postes affiche « + 62,00 € (1 dépense) » sous le réel d'un prélèvement (`.fixe-plus`, en dehors de `.reel-fixe`).
+- `nouveauPosteForm()` (`state.nouveauPoste`) : nom, « Dépense courante / Prélèvement » (`seg('npType')`), prévu par mois (facultatif), Besoin/Envie (`seg('npNat')`) ; « Créer le poste » l'ajoute à `lignes` et le choisit pour la saisie en cours.
+- **Logo automatique d'un nouveau poste** (demande de l'utilisateur, ex. « Canapé » → 🛋️) : `LOGOS_POSTES` = [logo, mots-clés] (le mot-clé doit commencer un mot du nom, sans accents, via `normLib` : « eau » ne trouve pas « cadeau »), `logoPour(nom, type)` (sinon logo général : 🛍️ courante, 🧾 prélèvement), `avecLogo()` (rien si le nom commence déjà par un émoji, `aUnLogo`). Appliqué : Ajouter → Nouveau poste (aperçu « Apparaîtra comme : … », `#npApercu`) ; Budget → « + Ajouter un poste » (drapeau `logoAuto`, logo ajouté quand on quitte le champ du nom, une seule fois). **Les postes existants ne sont jamais modifiés.**
+
+### Premier budget : choisir ses catégories (01/12/2026)
+
+- Demande de l'utilisateur : une nouvelle personne choisit ses catégories (on en propose, elle ajoute les siennes). L'écran « budget vide » (`render()` si `!state.exists`) affiche `premierBudgetHtml(extra)` + `branchePremierBudget()` : puces à cocher de `CATEGORIES_PROPOSEES` ([clé, nom avec logo, type, envie, cochée au départ] ; 26 catégories : prélèvements, dépenses courantes, épargne ; 12 cochées au départ), « Les vôtres » (nom + Courante/Prélèvement, logo automatique `avecLogo`, ✕ pour retirer), bouton « Créer mon budget (N catégories) » (`#seedBtn`, `seedIfEmpty()` → `seedData(lignesChoisies())`). Choix en mémoire dans `state.seedChoix`.
+- Version page web : `build_firebase.py` passe à `premierBudgetHtml()` le lien « Importer le fichier » (copie de secours, `#impFile`, `#impMsg`).
 
 ### Supprimer un revenu en le faisant glisser (01/12/2026)
 
