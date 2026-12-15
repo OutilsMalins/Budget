@@ -41,6 +41,7 @@ tests/stub-claude.js      fausse base de données pour tester la source dans un 
 tests/smoke.js            test Playwright : 5 onglets + Réglages, erreurs JS, boucle de rendu, captures
 tests/auto.js             automatismes, virements programmés, suggestions, chèques
 tests/comptes.js          comptes multiples : anciennes données = mêmes soldes, CHF, virements, clôture
+tests/finmois.js          les deux fins de mois de l'onglet Mois sur un exemple calculé à la main (15 vérifications)
 tests/cloture.js          clôture + réouverture : opérations datées du mois suivant, cas réel du 01/12/2026 (25 vérifications)
 tests/rules.test.js       règles Firestore dans l'émulateur (40 cas)
 tests/web.test.js         page web + émulateur : inscription, foyer, invitation, import, données d'origine, version d'essai (27 vérifications)
@@ -56,6 +57,7 @@ node tests/smoke.js                      # Playwright (déjà installé dans l'e
 node tests/comptes.js
 node tests/auto.js
 node tests/cloture.js
+node tests/finmois.js
 node tests/smoke.js sauvegarde.json      # avec une « copie de secours » exportée par l'appli
 cd tests && npm install                  # une fois : émulateur Firebase (Java requis) + SDK
 npm run test:rules                       # règles Firestore
@@ -222,6 +224,14 @@ Demande de l'utilisateur : l'onglet Budget « ne sert plus à rien », Mois doit
 - Anciens onglets mémorisés (`bc_tab`) : `budget` et `comptes` → `details`. `pageBudget` retirée.
 - **Clôture** : `closePanel` contient « Préparez <mois suivant> » = `prochainCard()` (montant prévu modifiable pour chaque revenu et catégorie, avec « prévu, réel » du mois clos ; écrit dans `prochain[mois suivant]`, appliqué à la clôture ; « ↺ Reprendre les montants » s'il a été modifié).
 - Tutoriel mis à jour (étapes vers Détails, Épargne, ⚙).
+
+### Fins de mois de l'onglet Mois (15/12/2026, l'utilisateur : « j'ai l'impression que c'est faux »)
+
+- Un seul calcul, `finsDeMois(t)`, utilisé par `compteCard`, `anaPoint` et la suggestion « surplus ». Lien « Voir le calcul » sous les deux lignes (`data-aide="fin"`, `finDetailHtml`) : chaque ligne du calcul.
+- **Sans autre dépense** = sur les comptes − prélèvements pas encore cochés (prévu) − chèques pas encore encaissés − **virements permanents pas encore faits qui quittent les comptes** (vers un placement ou un autre portefeuille ; compte → compte ne change rien) + revenus pas encore reçus (prévu).
+- **Avec tout le prévu** = la première − reste **catégorie par catégorie** (`max(0, prévu − réel)` pour chaque poste variable) − épargne/investissement prévus pas encore versés (versements positifs seulement + virements permanents vers un placement déjà comptés).
+- Trois erreurs corrigées : (1) les virements permanents vers l'épargne n'étaient pas retirés de la 1ʳᵉ ; (2) le reste des dépenses variables était calculé en global : une catégorie dépassée « mangeait » le reste des autres, et les dépenses sans poste aussi ; (3) un retrait d'épargne (« puiser ») du mois augmentait l'épargne « encore à verser ». Exemple de `tests/finmois.js` : ancien calcul 1 925,24 / 1 625,24, nouveau 1 825,24 / 1 717,24.
+- Choix gardés (dits à l'utilisateur) : un prélèvement pas encore coché compte pour son prévu, même s'il y a déjà des dépenses sur ce poste ; les opérations datées du mois suivant comptent déjà (argent parti). Les chiffres réels de l'utilisateur n'ont pas été vus.
 
 ### Sons et animations (15/12/2026, demande de l'utilisateur : « un petit son Ding », de l'animation au lancement)
 
