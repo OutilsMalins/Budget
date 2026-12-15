@@ -1,4 +1,6 @@
-# Budget Clair — récap pour Claude Code
+# Budget (anciennement « Budget Clair ») — récap pour Claude Code
+
+> **Nom de l'appli : « Budget »** depuis le 15/12/2026 (demande de l'utilisateur). Affiché : écran de lancement, tutoriel, `apple-mobile-web-app-title`, `manifest.json` (« Budget », « Budget (essai) »). **Inchangés exprès** : l'adresse `…/Budget/`, le fichier `src/budget-clair.html`, le format de copie de secours `app:'budget-clair'` (compatibilité). Sur iPhone, le nom sous l'icône ne change qu'en retirant puis rajoutant l'icône.
 
 Appli de budget d'un couple (Tani et Lauryne), utilisée sur iPhone. Elle remplace leur ancien fichier Excel.
 Depuis le 19/11/2026, la version page web est **ouverte à tous** : chacun crée son compte et a son propre budget (« foyer »), partageable par invitation.
