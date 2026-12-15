@@ -25,6 +25,19 @@ src = open(src_path, encoding='utf-8').read()
 s = src
 # numéro de version = empreinte de la source et de ce script (change à chaque modification)
 VERSION = hashlib.sha1((src + open(os.path.abspath(__file__), encoding='utf-8').read()).encode('utf-8')).hexdigest()[:10]
+# numéro d'ordre (15/12/2026) : une version n'est proposée que si elle est PLUS RÉCENTE (pendant une publication,
+# GitHub peut encore servir l'ancienne page quelques minutes). Même version qu'avant → même numéro et même date
+# (reconstruire sans rien changer ne modifie pas le fichier) ; sinon → numéro plus grand.
+import re as _re, time as _time, datetime as _dt
+BUILD, DATE = None, None
+try:
+    _ancien = open(out_path, encoding='utf-8').read()
+    _m = _re.search(r'var BC_VERSION = "([0-9a-f]+)", BC_DATE = "([^"]*)", BC_BUILD = (\d+);', _ancien)
+    if _m and _m.group(1) == VERSION: BUILD, DATE = int(_m.group(3)), _m.group(2)
+    elif _m: BUILD = max(int(_m.group(3)) + 1, int(_time.time()))
+except (OSError, ValueError): pass
+if BUILD is None: BUILD = int(_time.time())
+if DATE is None: DATE = _dt.date.today().strftime('%d/%m/%Y')
 
 FIREBASE_CONFIG = """{
   apiKey: "AIzaSyDWRNKF0VKo6qzWlkVVtrXzHvEcJmQb218",
@@ -120,12 +133,16 @@ SHIM = r"""
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "%(version)s", BC_DATE = "%(date)s";
+var BC_VERSION = "%(version)s", BC_DATE = "%(date)s", BC_BUILD = %(build)s;
 (function(){
   var nouvelle = null, dernier = 0;
+  /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
+     (sinon l'appli rouverte repartait sur l'ancienne et reproposait la mise à jour) */
+  function rafraichirCopie(){ try{ return fetch(location.pathname, {cache:'reload'}).catch(function(){}); }catch(e){ return Promise.resolve(); } }
   function recharger(){
     var b = document.getElementById('majOk'); if(b){ b.disabled = true; b.textContent = 'Mise à jour…'; }
-    var go = function(){ location.replace(location.pathname + '?v=' + (nouvelle || Date.now())); };
+    var go0 = function(){ location.replace(location.pathname + '?v=' + (nouvelle || Date.now())); }, fait = false;
+    var go = function(){ if(fait) return; fait = true; var t2 = setTimeout(go0, 2500); rafraichirCopie().then(function(){ clearTimeout(t2); go0(); }, function(){ clearTimeout(t2); go0(); }); };
     try{ if(window.firebase && firebase.apps.length){ var p = firebase.firestore().waitForPendingWrites(); var t = setTimeout(go, 4000); p.then(function(){ clearTimeout(t); go(); }, go); return; } }catch(e){}
     go();
   }
@@ -144,8 +161,11 @@ var BC_VERSION = "%(version)s", BC_DATE = "%(date)s";
     if(!window.fetch || (!force && Date.now() - dernier < 30000)){ if(cb) cb('a-jour'); return; }
     dernier = Date.now();
     fetch(location.pathname + '?verif=' + Date.now(), {cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('http'); return r.text(); }).then(function(t){
-      var m = String(t).match(/var BC_VERSION = "([0-9a-f]+)"/);
-      if(m && m[1]!==BC_VERSION){ nouvelle = m[1]; montrerBandeau(); if(cb) cb('nouvelle'); }
+      var m = String(t).match(/var BC_VERSION = "([0-9a-f]+)"/), mb = String(t).match(/BC_BUILD = (\d+);/);
+      /* seulement si la version en ligne est PLUS RÉCENTE (pas une copie plus ancienne encore servie par GitHub) */
+      if(m && m[1]!==BC_VERSION && mb && +mb[1] > BC_BUILD){
+        nouvelle = m[1]; montrerBandeau(); rafraichirCopie(); if(cb) cb('nouvelle');
+      }
       else if(cb) cb(m ? 'a-jour' : 'erreur');
     }).catch(function(){ if(cb) cb('erreur'); });
   }
@@ -159,9 +179,14 @@ var BC_VERSION = "%(version)s", BC_DATE = "%(date)s";
   /* Rouverte après une mise à jour sans être passée par le bouton (appli fermée puis rouverte :
      le téléphone a chargé directement la nouvelle version) : on le dit, avec un bouton OK
      (01/12/2026, demande de l'utilisateur : chacun doit savoir qu'il y a eu une mise à jour). */
-  var parBouton = /[?&]v=/.test(location.search), vue = null;
-  try{ vue = localStorage.getItem('bc_version_vue'); localStorage.setItem('bc_version_vue', BC_VERSION); }catch(e){}
-  if(vue && vue!==BC_VERSION && !parBouton){
+  var parBouton = /[?&]v=/.test(location.search), vue = null, vueBuild = 0, plusRecente = false;
+  try{
+    vue = localStorage.getItem('bc_version_vue'); vueBuild = +localStorage.getItem('bc_build_vue') || 0;
+    /* une copie plus ancienne (GitHub en cours de publication) ne compte pas comme « vue » */
+    plusRecente = vueBuild ? BC_BUILD > vueBuild : (!!vue && vue!==BC_VERSION);
+    if(BC_BUILD >= vueBuild){ localStorage.setItem('bc_build_vue', String(BC_BUILD)); localStorage.setItem('bc_version_vue', BC_VERSION); }
+  }catch(e){}
+  if(plusRecente && !parBouton){
     var montrerFaite = function(){
       if(document.getElementById('majBandeau')) return;
       var b = document.createElement('div');
@@ -769,7 +794,7 @@ function supprimerPortefeuille(){
 }
 })();
 </script>
-""" % {'v': FB_VERSION, 'cfg': FIREBASE_CONFIG, 'essai': 'true' if ESSAI else 'false', 'version': VERSION, 'date': __import__('datetime').date.today().strftime('%d/%m/%Y')}
+""" % {'v': FB_VERSION, 'cfg': FIREBASE_CONFIG, 'essai': 'true' if ESSAI else 'false', 'version': VERSION, 'date': DATE, 'build': BUILD}
 
 head_end = s.index('</style>') + len('</style>')
 body_start = s.index('<script>')
