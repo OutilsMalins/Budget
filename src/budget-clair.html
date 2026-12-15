@@ -230,6 +230,23 @@
   .dep.open{border-color:var(--accent);}
   .dep-line{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; padding:9px 12px; font-family:inherit; text-align:left; cursor:pointer; color:var(--ink);}
   .mois-suiv{color:var(--accent); font-weight:700;}
+  /* écran de lancement */
+  #lancement{position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:var(--page, #eef0fb); transition:opacity .45s ease;}
+  #lancement.fin{opacity:0; pointer-events:none;}
+  #lancement .lc-logo{width:84px; height:84px; border-radius:24px; display:flex; align-items:center; justify-content:center; font:800 48px -apple-system, system-ui, sans-serif; color:#fff; background:var(--hero, linear-gradient(135deg,#2563eb,#4f46e5 55%,#7c3aed)); box-shadow:0 18px 40px rgba(79,70,229,.35); animation:lcPop .75s cubic-bezier(.2,1.4,.4,1) both;}
+  #lancement .lc-nom{font:700 21px -apple-system, system-ui, sans-serif; color:var(--ink); letter-spacing:-.01em; animation:lcNom .6s .25s ease-out both;}
+  @keyframes lcPop{0%{transform:scale(.4) rotate(-12deg); opacity:0;} 100%{transform:none; opacity:1;}}
+  @keyframes lcNom{0%{transform:translateY(10px); opacity:0;} 100%{transform:none; opacity:1;}}
+  /* cartes qui arrivent */
+  .entree .cw, .entree .card.add-modes{animation:cwIn .42s ease-out backwards;}
+  .entree .cw:nth-child(2){animation-delay:.05s;} .entree .cw:nth-child(3){animation-delay:.1s;} .entree .cw:nth-child(4){animation-delay:.15s;}
+  .entree .cw:nth-child(5){animation-delay:.2s;} .entree .cw:nth-child(n+6){animation-delay:.24s;}
+  @keyframes cwIn{0%{opacity:0; transform:translateY(14px);} 100%{opacity:1; transform:none;}}
+  /* montant qui s'envole */
+  .envol{position:fixed; left:50%; top:42%; z-index:70; transform:translateX(-50%); padding:10px 18px; border-radius:100px; font:800 20px -apple-system, system-ui, sans-serif; color:#fff; background:var(--good, #0d7f57); box-shadow:0 10px 30px rgba(0,0,0,.25); white-space:nowrap; pointer-events:none; animation:envol 1.4s cubic-bezier(.2,.9,.3,1) forwards;}
+  .envol.epargne{background:#d6457f;} .envol.remb{background:var(--accent, #4f46e5);}
+  @keyframes envol{0%{opacity:0; transform:translate(-50%, 20px) scale(.7);} 18%{opacity:1; transform:translate(-50%, 0) scale(1.08);} 30%{transform:translate(-50%, -6px) scale(1);} 100%{opacity:0; transform:translate(-50%, -110px) scale(.95);}}
+  @media (prefers-reduced-motion: reduce){ .entree .cw, .entree .card.add-modes{animation:none;} }
   .hero{position:relative;}
   .hero-droite{display:flex; align-items:center; gap:8px; flex:0 0 auto; align-self:flex-start; margin-left:auto; max-width:60%;}
   .hero-gear{flex:0 0 auto; width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--ink-2); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; box-shadow:var(--shadow);}
@@ -1153,6 +1170,60 @@
 <script>
 /* ============ Budget Clair ============ */
 
+/* ---------- sons et animations (15/12/2026, demande de l'utilisateur : « un petit son Ding », de l'animation au lancement) ----------
+   Sons fabriqués par le navigateur (Web Audio), aucun fichier. Réglables dans Réglages → Affichage et aide (par appareil).
+   Sur iPhone en mode silencieux, le son peut ne pas sortir : c'est le réglage du téléphone. */
+function sonsOn(){ try{ return localStorage.getItem('bc_sons')!=='0'; }catch(e){ return true; } }
+function animOn(){
+  var v = null; try{ v = localStorage.getItem('bc_anim'); }catch(e){}
+  if(v==='0') return false; if(v==='1') return true;
+  try{ return !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){ return true; }
+}
+var SONS = {ctx:null};
+function jouer(type){
+  if(!sonsOn()) return;
+  try{
+    var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    var c = SONS.ctx || (SONS.ctx = new AC());
+    if(c.state==='suspended' && c.resume) c.resume();
+    var t0 = c.currentTime + 0.02;
+    var note = function(f, debut, duree, vol, forme){
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = forme || 'sine'; o.frequency.setValueAtTime(f, t0+debut);
+      g.gain.setValueAtTime(0.0001, t0+debut);
+      g.gain.exponentialRampToValueAtTime(vol, t0+debut+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0+debut+duree);
+      o.connect(g); g.connect(c.destination); o.start(t0+debut); o.stop(t0+debut+duree+0.05);
+    };
+    if(type==='revenu'){ note(1318.5, 0, 0.9, 0.22); note(2637, 0, 0.35, 0.05); note(1760, 0.13, 1.0, 0.2); note(3520, 0.13, 0.3, 0.04); }   /* ding-ding */
+    else if(type==='epargne'){ [1046.5, 1318.5, 1568, 2093].forEach(function(f, i){ note(f, i*0.07, 0.4, 0.16, 'triangle'); }); }        /* pièces */
+    else if(type==='remb'){ note(987.8, 0, 0.45, 0.17); note(1318.5, 0.1, 0.6, 0.17); }
+    else if(type==='depense'){ note(620, 0, 0.09, 0.1, 'triangle'); note(440, 0.05, 0.12, 0.07, 'triangle'); }                         /* petit « pop » discret */
+    else if(type==='cloture'){ [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){ note(f, i*0.12, 0.7, 0.13, 'triangle'); }); }
+  }catch(e){}
+}
+/* le montant qui s'envole au-dessus de la barre d'onglets */
+function envol(txt, ton){
+  if(!animOn() || !document.body) return;
+  var el = document.createElement('div');
+  el.className = 'envol ' + (ton||''); el.textContent = txt;
+  document.body.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 1500);
+}
+function feter(type, montantTxt){
+  jouer(type);
+  if(montantTxt) envol(({revenu:'💶 +', epargne:'🐷 +', remb:'↩️ +'}[type]||'')+montantTxt, type);
+}
+/* écran de lancement : le logo apparaît, puis l'appli */
+(function(){
+  if(!animOn() || !document.body) return;
+  var sp = document.createElement('div');
+  sp.id = 'lancement';
+  sp.innerHTML = '<div class="lc-logo">€</div><div class="lc-nom">Budget Clair</div>';
+  document.body.appendChild(sp);
+  setTimeout(function(){ sp.className = 'fin'; setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); }, 450); }, 1100);
+})();
+
 var MOIS_FR = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 function defaultMonthLabel(){
   var d = new Date();
@@ -1283,6 +1354,7 @@ function seedData(lignes){
 }
 
 var state = {
+  entree: true,        /* animation d'arrivée des cartes au premier affichage */
   db: null,
   ready: false,
   exists: false,
@@ -2030,6 +2102,7 @@ function render(){
     '</nav>';
 
   app.innerHTML = html;
+  if(state.entree && animOn()){ state.entree = false; app.classList.remove('entree'); void app.offsetWidth; app.classList.add('entree'); clearTimeout(state.entreeT); state.entreeT = setTimeout(function(){ app.classList.remove('entree'); }, 900); }
   if(state.tuto!=null) tutoCibles(false);
   wireEvents();
   if(window.BC_HOOKS && BC_HOOKS.wire) BC_HOOKS.wire();
@@ -2041,6 +2114,8 @@ function avance(){ try{ return localStorage.getItem('bc_avance')==='1'; }catch(e
 function affichageCard(){
   return '<div class="card"><h3>Affichage et aide '+aideBtn('avance')+'</h3>'+
     aideTxt('avance', 'Sans cette option, l\'appli montre l\'essentiel. Avec, elle ajoute : le Pareto (Bilan), le prévisionnel du mois prochain et le taux de change (Détails). Rien n\'est effacé : c\'est seulement caché. Le choix est gardé sur ce téléphone.')+
+    '<label class="sw-row"><span><b>Sons</b><em>Un « ding » pour un revenu, des pièces pour l\'épargne… (iPhone en silencieux : pas de son)</em></span><input type="checkbox" class="sw" id="sonsSw"'+(sonsOn()?' checked':'')+'></label>'+
+    '<label class="sw-row"><span><b>Animations</b><em>Au lancement, en changeant d\'onglet, montant qui s\'envole</em></span><input type="checkbox" class="sw" id="animSw"'+(animOn()?' checked':'')+'></label>'+
     '<label class="sw-row"><span><b>Fonctions avancées</b><em>Pareto, prévisionnel, taux de change</em></span><input type="checkbox" class="sw" id="avanceSw"'+(avance()?' checked':'')+'></label>'+
     '<button type="button" class="btn btn-ghost" id="tutoRevoir" style="margin-top:10px;width:100%;">Revoir le tutoriel</button></div>';
 }
@@ -4858,6 +4933,7 @@ function cloturerMois(key, H){
     state.confirmClose = false;
     persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport']);
     state.justClosed = key;
+    jouer('cloture');
     toast('📦 '+escHtml(archive.label)+' clôturé'+(pdfAuto() ? (estIOS() ? ' — touchez « Enregistrer le PDF » pour garder son bilan.' : ' — son bilan en PDF se télécharge.') : '.'), 'good');
     if(pdfAuto() && state.dl){
       /* PDF prêt tout de suite : sur ordinateur il se télécharge seul ; sur iPhone, il faut toucher le bouton (Safari l'exige) */
@@ -5043,6 +5119,7 @@ function wireEvents(){
       r.recu = el.checked;
       cocherMontant(r, el.checked);
       r.autoCoche = false;
+      if(el.checked) feter('revenu', money(valDev(r,'reel'), estDevise(r)?r.devise:'EUR'));
       if(isSet(r.jour)) r.autoMois = state.data.moisCle;   /* choix manuel : l'appli ne recoche plus ce mois-ci */
       persist(true, ['revenus']);
       render();
@@ -5202,7 +5279,7 @@ function wireEvents(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(b){
     b.onclick = function(){
       state.tab = b.getAttribute('data-tab');
-      state.confirmClose = false; state.ordreEdit = null;
+      state.confirmClose = false; state.ordreEdit = null; state.entree = true;
       var tEl = document.getElementById('toast'); if(tEl) tEl.className = 'toast';
       try{ localStorage.setItem('bc_tab', state.tab); }catch(e){}
       render();
@@ -5345,6 +5422,7 @@ function wireEvents(){
     var src = cptOk(dv.source), dvs = devDe(src), ov = {date: dv.date||todayISO(), epId: ep.id, montant: montant, source: src};
     if(dvs!=='EUR'){ ov.devise = dvs; ov.montantDevise = r2(depuisEur(montant, dvs)); }
     vers.add(ov);
+    feter('epargne', eur(montant));
     avisMoisSuivant(ov.date);
     state.draftVersement = {date: dv.date||todayISO(), montant:'', epId: ep.id, source: dv.source};
     render();
@@ -5454,6 +5532,10 @@ function wireEvents(){
   var pas = document.getElementById('pdfAutoSw');
   if(pas) pas.onchange = function(){ try{ localStorage.setItem('bc_pdfauto', pas.checked ? '1' : '0'); }catch(e){} render(); toast(pas.checked ? 'Bilan en PDF proposé à chaque clôture' : 'Plus de PDF à la clôture (toujours possible dans l\'Historique)', 'good'); };
   var tuR = document.getElementById('tutoRevoir'); if(tuR) tuR.onclick = function(){ tutoAller(0); };
+  var snSw = document.getElementById('sonsSw');
+  if(snSw) snSw.onchange = function(){ try{ localStorage.setItem('bc_sons', snSw.checked ? '1' : '0'); }catch(e){} if(snSw.checked) jouer('revenu'); };
+  var anSw = document.getElementById('animSw');
+  if(anSw) anSw.onchange = function(){ try{ localStorage.setItem('bc_anim', anSw.checked ? '1' : '0'); }catch(e){} if(anSw.checked) envol('✨ Animations activées', 'revenu'); };
   var avSw = document.getElementById('avanceSw');
   if(avSw) avSw.onchange = function(){ try{ localStorage.setItem('bc_avance', avSw.checked ? '1' : '0'); }catch(e){} render(); toast(avSw.checked ? 'Fonctions avancées affichées' : 'Fonctions avancées cachées (rien n\'est effacé)', 'good'); };
   Array.prototype.forEach.call(document.querySelectorAll('[data-themepick]'), function(b){
@@ -5472,6 +5554,7 @@ function wireEvents(){
     b.onclick = function(){
       var r = findItem('revenus', b.getAttribute('data-revrecu')); if(!r) return;
       r.recu = true; cocherMontant(r, true); r.autoCoche = false; r.recuLe = todayISO();
+      feter('revenu', money(valDev(r,'reel'), estDevise(r)?r.devise:'EUR'));
       if(isSet(r.jour)) r.autoMois = state.data.moisCle;
       persist(true, ['revenus']); render();
       toast(escHtml(r.label||'Revenu')+' reçu : '+money(valDev(r,'reel'), estDevise(r)?r.devise:'EUR')+'. Montant modifiable dans « À cocher ».', 'good');
@@ -5520,6 +5603,7 @@ function wireEvents(){
       state.draftRev = {label:'', montant:'', compte:cpt, date:date};
       render();
       toast('Revenu ajouté : '+escHtml(nom)+' '+money(m, dvc)+(r.ponctuel ? '' : ' — revenu récurrent, le '+r.jour+' de chaque mois'), 'good');
+      feter('revenu', money(m, dvc));
       avisMoisSuivant(date);
     };
   }
@@ -5695,6 +5779,7 @@ function wireEvents(){
       if(!(recu>0)){ if(vR){ vR.focus(); vR.classList.add('field-error'); } return; }
       var date = v.date || todayISO(), note = String(v.note||'').trim();
       enregistrerMouvement({de:v.de, vers:v.vers, montant:m, recu:recu, date:date, note:note});
+      if(String(v.vers).indexOf('ep:')===0) feter('epargne', money(m, da)); else jouer('depense');
       if(v.repeter){
         var jr = +String(date).slice(8,10) || 1;
         state.data.programmes = (state.data.programmes||[]).concat([{id:newId('p'), de:v.de, vers:v.vers, montant:m, jour:jr, note:note, actif:true, dernierMois:state.data.moisCle}]);
@@ -5794,6 +5879,7 @@ function wireEvents(){
     montant = Math.abs(o.montant);
     state.draft = {date: dr.date||todayISO(), label:'', montant:'', posteId: dr.posteId, compte: cpt, sens: 'dep', nature: '', posteManuel: false, chqNum: '', rembPar: dr.rembPar};
     render();
+    if(estRemb) feter('remb', eur(montant)); else jouer('depense');
     if(apresLeMois(o.date)) avisMoisSuivant(o.date);
     else if(estRemb) toast('↩️ Remboursement de '+eur(montant)+' enregistré', 'good');
     else alerteApresAjout(dr.posteId, montant);

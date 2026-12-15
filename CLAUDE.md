@@ -220,6 +220,12 @@ Demande de l'utilisateur : l'onglet Budget « ne sert plus à rien », Mois doit
 - **Clôture** : `closePanel` contient « Préparez <mois suivant> » = `prochainCard()` (montant prévu modifiable pour chaque revenu et catégorie, avec « prévu, réel » du mois clos ; écrit dans `prochain[mois suivant]`, appliqué à la clôture ; « ↺ Reprendre les montants » s'il a été modifié).
 - Tutoriel mis à jour (étapes vers Détails, Épargne, ⚙).
 
+### Sons et animations (15/12/2026, demande de l'utilisateur : « un petit son Ding », de l'animation au lancement)
+
+- **Sons** fabriqués par le navigateur (Web Audio, aucun fichier) : `jouer(type)` — `revenu` (ding-ding : revenu ajouté, « Reçu », case reçu cochée), `epargne` (pièces : versement, virement vers un placement), `remb`, `depense` (petit « pop » discret : dépense, virement), `cloture` (accord). Sur iPhone en mode silencieux, pas de son (réglage du téléphone, dit à l'utilisateur).
+- **Animations** : écran de lancement (`#lancement`, logo € + « Budget Clair », ~1,1 s puis fondu ; posé au tout début du script) ; cartes qui arrivent l'une après l'autre au lancement et à chaque changement d'onglet (`state.entree` → classe `.entree` sur `#app` pendant 0,9 s, `animation … backwards` pour ne pas gêner le déplacement des cartes) ; montant qui s'envole au milieu de l'écran (`envol()`, `feter(type, montant)`).
+- Réglages → « Affichage et aide » : interrupteurs **Sons** (`bc_sons`) et **Animations** (`bc_anim` ; par défaut suit « Réduire les animations » du téléphone), par appareil.
+
 ### 5 onglets et « Fonctions avancées » (28/11/2026, demande de l'utilisateur : « l'appli est trop grosse ») — en partie remplacé le 15/12/2026, voir ci-dessus
 
 - Barre : **Mois · Budget · ＋ Ajouter · Bilan · Réglages**. Les anciens onglets `comptes` et `epargne` n'existent plus : `render()` et la lecture de `bc_tab` les redirigent (comptes → `saisie`, epargne → `budget`). `pageComptes` et `pageEpargne` ont été retirées (leurs cartes sont gardées).
