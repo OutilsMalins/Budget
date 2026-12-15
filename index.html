@@ -237,6 +237,7 @@
   .dep.open{border-color:var(--accent);}
   .dep-line{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; padding:9px 12px; font-family:inherit; text-align:left; cursor:pointer; color:var(--ink);}
   .mois-suiv{color:var(--accent); font-weight:700;}
+  .cm-bars .cm-detail{grid-column:1 / -1; display:block; margin:-3px 0 0; font-style:normal; font-size:11.5px; color:var(--ink-muted); font-weight:400;}
   .np-form{display:flex; flex-direction:column; gap:8px; margin-top:10px; padding:12px; border:1.5px dashed var(--accent); border-radius:12px; background:var(--surface);}
   .np-form .seg{width:100%; display:flex;} .np-form .seg button{flex:1 1 0;}
   .np-ligne{display:grid; grid-template-columns:minmax(0,1fr); gap:8px;}
@@ -1202,7 +1203,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "e75f0d4ae6", BC_DATE = "01/12/2026";
+var BC_VERSION = "098183cbef", BC_DATE = "15/12/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -3438,10 +3439,17 @@ function chiffresCard(){
   }).join('')+'</div>';
   /* par poste (barres) */
   var pp = {}; A.forEach(function(a){ var k = a.posteId||''; pp[k] = (pp[k]||0) + (+a.montant||0); });
-  var P = Object.keys(pp).map(function(k){ var l = d.lignes.find(function(x){ return x.id===k; }); return {lbl: l ? l.label : 'Sans poste', v: pp[k], b: l ? +l.budget||0 : 0}; }).sort(function(a,b){ return b.v-a.v; }).slice(0,6);
+  /* un prélèvement (poste fixe) avec des dépenses en plus : on compte aussi le prélèvement coché,
+     sinon la barre ne montrait qu'une partie (15/12/2026, signalé par l'utilisateur sur Électricité) */
+  var P = Object.keys(pp).map(function(k){
+    var l = d.lignes.find(function(x){ return x.id===k; }), v = pp[k], pr = 0;
+    if(l && l.type==='fixe' && l.paye){ pr = +l.reel||0; v += pr; }
+    return {lbl: l ? l.label : 'Sans poste', v: v, b: l ? +l.budget||0 : 0, pr: pr, dep: pp[k]};
+  }).sort(function(a,b){ return b.v-a.v; }).slice(0,6);
   var max = P.length ? P[0].v : 1;
   h += '<div class="sub-t">Où partent les achats</div><div class="cm-bars">'+P.map(function(x){
-    return '<div><span>'+escHtml(x.lbl)+'</span><i><u style="width:'+Math.max(3, Math.round(x.v/max*100))+'%;"></u></i><b>'+eur0(x.v)+(x.b?'<em>/ '+eur0(x.b)+'</em>':'')+'</b></div>';
+    return '<div><span>'+escHtml(x.lbl)+'</span><i><u style="width:'+Math.max(3, Math.round(x.v/max*100))+'%;"></u></i><b>'+eur0(x.v)+(x.b?'<em>/ '+eur0(x.b)+'</em>':'')+'</b>'+
+      (x.pr ? '<em class="cm-detail">prélevé '+eur(x.pr)+' + dépenses '+eur(x.dep)+' = '+eur(x.v)+'</em>' : '')+'</div>';
   }).join('')+'</div>';
   /* par compte */
   var pc = {}; A.forEach(function(a){ var c = cptDep(a); pc[c] = (pc[c]||0) + (+a.montant||0); });

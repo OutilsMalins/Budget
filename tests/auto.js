@@ -213,6 +213,17 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   const apresLoyer = await p.evaluate(() => ({reel: reelOf(state.data.lignes.find(l => l.id === 'l1')), dep: totals().depR, hp: achatsHorsPoste().length}));
   verif('dépense rangée sur un prélèvement : comptée dans ce prélèvement (+20 €)', Math.abs(apresLoyer.reel - avantLoyer.reel - 20) < 0.005, JSON.stringify([avantLoyer, apresLoyer]));
   verif('…pas comptée « sans poste », et une seule fois dans les dépenses', apresLoyer.hp === avantLoyer.hp && Math.abs(apresLoyer.dep - avantLoyer.dep - 20) < 0.005);
+  /* Bilan → Chiffres du mois → « Où partent les achats » : prélèvement coché + dépenses (15/12/2026) */
+  await p.click('[data-tab="bilan"]'); await p.waitForTimeout(300);
+  const barreLoyer = await p.$$eval('[data-cw="chiffres"] .cm-bars > div', (l) => ((l.find(x => x.textContent.includes('Loyer')) || {}).textContent || '').replace(/\s/g, ' '));
+  const attenduLoyer = await p.evaluate(() => { const l = state.data.lignes.find(x => x.id === 'l1'); return {total: reelOf(l), preleve: l.paye ? (+l.reel || 0) : 0}; });
+  verif('Bilan : la barre d\'un prélèvement = prélèvement coché + dépenses (total du poste)', barreLoyer.includes(Math.round(attenduLoyer.total) + ' €') && (!attenduLoyer.preleve || barreLoyer.includes('+ dépenses 20,00 €')), barreLoyer + ' / attendu ' + JSON.stringify(attenduLoyer));
+  /* même chose avec un vrai montant prélevé : 82 € + 72,76 € (cas signalé le 15/12/2026) */
+  await p.evaluate(() => { const l = state.data.lignes.find(x => x.id === 'l1'); l.paye = true; l.reel = 82; deps.add({date: state.data.moisCle + '-03', label: 'Ancien fournisseur', posteId: 'l1', montant: 72.76, paiement: 'carte', compte: 'compte'}); render(); });
+  await p.waitForTimeout(300);
+  const barre2 = await p.$$eval('[data-cw="chiffres"] .cm-bars > div', (l) => ((l.find(x => x.textContent.includes('Loyer')) || {}).textContent || '').replace(/\s/g, ' '));
+  verif('Bilan : prélevé 82 € + dépenses (20 € + 72,76 €) = 174,76 €', barre2.includes('prélevé 82,00 € + dépenses 92,76 € = 174,76 €'), barre2);
+  await p.click('[data-tab="ajout"]'); await p.waitForTimeout(300);
   await p.selectOption('#qaPoste', '__nouveau'); await p.waitForTimeout(300);
   verif('« Nouveau poste… » ouvre le formulaire', !!(await p.$('#npLabel')));
   await p.fill('#npLabel', 'Électricité Engie'); await p.click('[data-seg="npType:fixe"]'); await p.waitForTimeout(200);
