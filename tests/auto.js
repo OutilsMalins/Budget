@@ -104,15 +104,15 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   await p.click('[data-tab="saisie"]'); await p.waitForTimeout(400);
   const ordreAffiche = () => p.$$eval('.cw-list > .cw', l => l.filter(x => x.offsetHeight > 0).map(x => x.getAttribute('data-cw')));
   verif('ordre d\'origine : la carte des comptes en premier', (await ordreAffiche())[0] === 'solde');
-  const der = await p.$('.cw[data-cw="cocher"]'); await der.scrollIntoViewIfNeeded();
+  const der = await p.$('.cw[data-cw="postes"]'); await der.scrollIntoViewIfNeeded();
   const bd = await der.boundingBox(), bs = await (await p.$('.cw[data-cw="solde"]')).boundingBox();
   await p.mouse.move(bd.x + 40, bd.y + 20); await p.mouse.down();
   await p.waitForTimeout(700);                                   /* appui long */
   verif('appui long : mode « réorganiser » (bandeau OK)', !!(await p.$('.cw-bar #ordreFini')));
   for (let k = 1; k <= 12; k++) { await p.mouse.move(bd.x + 40, bd.y + 20 - (bd.y + 20 - (bs.y + 5)) * k / 12); await p.waitForTimeout(30); }
   await p.mouse.up(); await p.waitForTimeout(400);
-  verif('après glisser-déposer : « Revenus et prélèvements » en premier', (await ordreAffiche())[0] === 'cocher', (await ordreAffiche()).join(','));
-  verif('ordre gardé sur le téléphone', (await p.evaluate(() => JSON.parse(localStorage.getItem('bc_ordre_saisie'))[0])) === 'cocher');
+  verif('après glisser-déposer : « Mes postes ce mois » en premier', (await ordreAffiche())[0] === 'postes', (await ordreAffiche()).join(','));
+  verif('ordre gardé sur le téléphone', (await p.evaluate(() => JSON.parse(localStorage.getItem('bc_ordre_saisie'))[0])) === 'postes');
   await p.click('#ordreDefaut'); await p.waitForTimeout(300); await p.click('#ordreFini'); await p.waitForTimeout(300);
   verif('« Ordre d\'origine » puis OK : la carte des comptes revient en premier', (await ordreAffiche())[0] === 'solde' && !(await p.$('.cw-bar')));
   verif('plus de bouton en bas pour réorganiser', !(await p.$('[data-ordreedit]')));
@@ -167,10 +167,10 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   verif('Réglages : « Bilan en PDF à chaque clôture » désactivable', (await p.evaluate(() => localStorage.getItem('bc_pdfauto'))) === '0' && !(await p.evaluate(() => pdfAuto())));
   await p.evaluate(() => { state.justClosed = state.history[0] && state.history[0]._id; state.tab = 'bilan'; render(); }); await p.waitForTimeout(200);
   verif('PDF désactivé : pas de bandeau après la clôture', !(await p.$('.pdf-banner')));
-  await p.click('[data-tab="budget"]'); await p.waitForTimeout(300);
+  await p.click('[data-tab="epargne"]'); await p.waitForTimeout(300);
   verif('aides épargne et investissement visibles sans fonctions avancées', !!(await p.$('[data-cw="guide-ep"] .card')) && !!(await p.$('[data-cw="guide-inv"] .card')));
-  /* revenus de l'onglet Mois : glisser vers la gauche → poubelle → confirmation */
-  await p.click('[data-tab="saisie"]'); await p.waitForTimeout(300);
+  /* revenus (onglet Détails) : glisser vers la gauche → poubelle → confirmation */
+  await p.click('[data-tab="details"]'); await p.waitForTimeout(300);
   await p.evaluate(() => { state.sec = Object.assign(state.sec || {}, {cocherRev: true}); render(); }); await p.waitForTimeout(200);
   const ligneR = await p.$('[data-swipe="r:r2"] .swipe-row'); await ligneR.evaluate(e => e.scrollIntoView({block: 'center'})); await p.waitForTimeout(200); const bR = await ligneR.boundingBox();
   const recuAvant = await p.evaluate(() => state.data.revenus.find(r => r.id === 'r2').recu);
@@ -251,7 +251,7 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   await p.fill('#npLabel', 'Canapé'); await p.waitForTimeout(100);
   verif('aperçu : « Apparaîtra comme : 🛋️ Canapé »', (await p.textContent('#npApercu')).includes('🛋️ Canapé'), await p.textContent('#npApercu'));
   await p.click('#npNon'); await p.waitForTimeout(200);
-  await p.click('[data-tab="budget"]'); await p.waitForTimeout(300);
+  await p.click('[data-tab="details"]'); await p.waitForTimeout(300);
   await p.evaluate(() => { state.sec = Object.assign(state.sec || {}, {'b-postes': true}); render(); }); await p.waitForTimeout(200);
   await p.click('#addRowBtn'); await p.waitForTimeout(300);
   const idNeuf = await p.evaluate(() => state.data.lignes[state.data.lignes.length - 1].id);

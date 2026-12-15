@@ -36,7 +36,7 @@ icon-192.png, icon-512.png, icon-maskable-512.png   icônes pour l'installation 
 manifest.json             manifeste d'appli web, ÉCRIT PAR LE SCRIPT (racine et essai/) : ne pas modifier à la main
 firestore.rules           COPIE DE RÉFÉRENCE des règles Firestore (adresses factices : voir Déploiement)
 tests/stub-claude.js      fausse base de données pour tester la source dans un navigateur
-tests/smoke.js            test Playwright : 5 onglets, erreurs JS, boucle de rendu, captures
+tests/smoke.js            test Playwright : 5 onglets + Réglages, erreurs JS, boucle de rendu, captures
 tests/auto.js             automatismes, virements programmés, suggestions, chèques
 tests/comptes.js          comptes multiples : anciennes données = mêmes soldes, CHF, virements, clôture
 tests/cloture.js          clôture + réouverture : opérations datées du mois suivant, cas réel du 01/12/2026 (25 vérifications)
@@ -209,7 +209,18 @@ Chaque onglet est construit par `pageCartes(onglet, [[id, nom, fonction], …])`
 - **Noms de revenus déjà reçus** (15/12/2026, demande de l'utilisateur) : `revenusConnus()` = revenus reçus ce mois (ponctuels) et dans les mois archivés (`snapshot.revenus`), du plus récent au plus ancien, sans doublon (`normLib`), **sans les revenus récurrents de la liste actuelle** (ils ont leur bouton « Reçu »). Affichés en puces « Déjà reçus » (8 au plus, `data-ranom`, remplissent nom + dernier montant + compte) et en `<datalist id="raNomsListe">` sur le champ Nom ; taper un nom connu remplit le montant s'il est vide.
 - Onglet **Mois** = pour voir : carte des comptes, suggestions, « Mes postes ce mois » (barres), « Dernières dépenses ». Onglet **Comptes** = liste, virements du mois, taux (le formulaire de virement est dans Ajouter). « Virement », « Puiser », les suggestions « Renflouer / Verser / Voir / Noter » mènent à Ajouter.
 
-### 5 onglets et « Fonctions avancées » (28/11/2026, demande de l'utilisateur : « l'appli est trop grosse »)
+### Organisation actuelle (15/12/2026) : Mois (résumé) · Détails · ＋ Ajouter · Épargne · Bilan
+
+Demande de l'utilisateur : l'onglet Budget « ne sert plus à rien », Mois doit être « un résumé rapide et efficace, rien de plus », le reste dans un 2ᵉ onglet, un onglet Épargne et investissement, et le prévu se fait au changement de mois.
+- **Mois** (`pageSaisie`) : seulement `compteCard` (disponible, fins de mois, reste à dépenser par jour), suggestions, « Mes postes ce mois ».
+- **Détails** (`pageDetails`, onglet `details`) : Revenus et prélèvements (`aCocherCard`), Dépenses du mois, **Catégories** (`postesCard`, titre renommé ; tri et filtres conservés), **Revenus prévus** (`revenusCard`), virements et épargne du mois, Mes comptes, taux de change (avancé ou taux manquant), prévisionnel (avancé ou déjà rempli).
+- **Épargne** (`pageEpargne`, de nouveau un onglet) : résumé (toujours visible maintenant), Épargne, Investissements, Épargne du mois, les deux aides.
+- **Réglages** : plus dans la barre ; bouton ⚙ rond en haut à droite (`.hero-gear`, `data-tab="reglages"`, dans `.hero-droite` avec le bouton du portefeuille de la version web ; `.pf-wrap` n'est plus en position absolue).
+- Anciens onglets mémorisés (`bc_tab`) : `budget` et `comptes` → `details`. `pageBudget` retirée.
+- **Clôture** : `closePanel` contient « Préparez <mois suivant> » = `prochainCard()` (montant prévu modifiable pour chaque revenu et catégorie, avec « prévu, réel » du mois clos ; écrit dans `prochain[mois suivant]`, appliqué à la clôture ; « ↺ Reprendre les montants » s'il a été modifié).
+- Tutoriel mis à jour (étapes vers Détails, Épargne, ⚙).
+
+### 5 onglets et « Fonctions avancées » (28/11/2026, demande de l'utilisateur : « l'appli est trop grosse ») — en partie remplacé le 15/12/2026, voir ci-dessus
 
 - Barre : **Mois · Budget · ＋ Ajouter · Bilan · Réglages**. Les anciens onglets `comptes` et `epargne` n'existent plus : `render()` et la lecture de `bc_tab` les redirigent (comptes → `saisie`, epargne → `budget`). `pageComptes` et `pageEpargne` ont été retirées (leurs cartes sont gardées).
 - **Ajouter** = seulement les 6 carrés et le formulaire (l'utilisateur ne veut plus y voir les dépenses saisies ni les revenus).
