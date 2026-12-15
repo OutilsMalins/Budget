@@ -112,7 +112,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   verif('Carole : refus tant que l\'adresse n\'est pas confirmée', await jusqua(async () => (await C.textContent('#bvInvMsg')).includes('Confirmez')));
   verif('Carole : e-mail de vérification envoyé', await verifierEmail('carole@test.fr'));
   await C.click('#bvInvOk');
-  verif('Carole : rejoint et voit la dépense d\'Alice', await jusqua(async () => { const b = await C.$('[data-tab="saisie"]'); if(!b) return false; await C.evaluate(() => { state.tab = 'saisie'; state.sec = Object.assign(state.sec||{}, {deplist: true}); render(); }); return (await C.textContent('body')).includes('Boulangerie'); }, 15000));
+  verif('Carole : rejoint et voit la dépense d\'Alice', await jusqua(async () => { const b = await C.$('[data-tab="saisie"]'); if(!b) return false; await C.evaluate(() => { state.tab = 'details'; state.sec = Object.assign(state.sec||{}, {deplist: true}); render(); }); return (await C.textContent('body')).includes('Boulangerie'); }, 15000));
   await C.click('[data-tab="reglages"]');
   verif('Carole : 2 membres affichés', await jusqua(async () => { const t = await C.textContent('body'); return t.includes('alice@test.fr') && t.includes('carole@test.fr'); }));
 

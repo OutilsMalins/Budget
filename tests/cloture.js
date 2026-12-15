@@ -65,7 +65,7 @@ const seed = {
   verif('salaire de novembre de nouveau reçu', await p.evaluate(() => state.data.revenus.find(r => r.id === 'r1').recu === true));
   verif('poste créé en décembre gardé', await p.evaluate(() => state.data.lignes.some(l => l.id === 'l3')));
   verif('montants prévus de décembre gardés pour la prochaine clôture', await p.evaluate(() => state.data.prochain['2026-12'].lignes.l1 === 450 && state.data.prochain['2026-12'].revenus.r1 === 2100));
-  await p.click('[data-tab="saisie"]'); await p.waitForTimeout(300);
+  await p.click('[data-tab="details"]'); await p.waitForTimeout(300);
   verif('liste : la dépense du 1er décembre est repérée « → décembre »', (await p.textContent('[data-cw="depenses"]')).includes('→ décembre'));
 
   /* 2. clôturer novembre à nouveau */

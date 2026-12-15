@@ -86,7 +86,7 @@ EXTRA_CSS = r"""
   .invit-box{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.5; white-space:pre-line; margin-top:8px;}
   .danger-zone{border-color:#f1c9c4;}
   .btn-danger{background:var(--critical); color:#fff;}
-  .pf-wrap{position:absolute; top:4px; right:0; z-index:25; max-width:52%;}
+  .pf-wrap{position:relative; z-index:25; min-width:0; max-width:100%;}
   .pf-sel{display:inline-flex; align-items:center; gap:6px; max-width:100%; padding:7px 12px 7px 10px; border-radius:100px; background:var(--card); border:1px solid var(--line); color:var(--accent); box-shadow:var(--shadow); font:600 15px -apple-system, system-ui, sans-serif; cursor:pointer;}
   .pf-sel span{color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .pf-sel .i{width:18px; height:18px; flex:0 0 auto;}
