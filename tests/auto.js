@@ -271,6 +271,20 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   const choisies = await q.evaluate(() => state.data ? state.data.lignes.map(l => l.label) : []);
   verif('budget créé avec les catégories choisies', choisies.includes('🛋️ Canapé') && choisies.includes('🐾 Animaux') && !choisies.some(l => /Loyer/.test(l)) && choisies.includes('🛒 Courses'), choisies.join(', '));
   await q.close();
+  /* sons et animations (15/12/2026) : le bon son à chaque action, réglables dans Réglages */
+  await p.evaluate(() => { window.__sons = []; const j = jouer; jouer = function(t){ __sons.push(t); j(t); }; });
+  await p.click('[data-tab="ajout"]'); await p.waitForTimeout(300);
+  await p.click('[data-addmode="epargne"]'); await p.waitForTimeout(300); await p.fill('#vMontant', '10'); await p.click('#vAdd'); await p.waitForTimeout(300);
+  verif('épargne : son « pièces » et montant qui s\'envole', (await p.evaluate(() => __sons.includes('epargne'))) && !!(await p.$('.envol.epargne')));
+  await p.click('[data-addmode="remb"]'); await p.waitForTimeout(300); await p.fill('#qaLabel', 'Remb test'); await p.fill('#qaMontant', '5'); await p.click('#qaAdd'); await p.waitForTimeout(300);
+  await p.click('[data-addmode="carte"]'); await p.waitForTimeout(300); await p.fill('#qaLabel', 'Dépense test'); await p.fill('#qaMontant', '4'); await p.click('#qaAdd'); await p.waitForTimeout(300);
+  verif('remboursement et dépense : leur son', await p.evaluate(() => __sons.includes('remb') && __sons.includes('depense')), await p.evaluate(() => __sons.join(',')));
+  await p.click('[data-tab="reglages"]'); await p.waitForTimeout(300);
+  verif('Réglages : interrupteurs « Sons » et « Animations »', !!(await p.$('#sonsSw')) && !!(await p.$('#animSw')));
+  await p.click('#sonsSw'); await p.waitForTimeout(200);
+  const nb = await p.evaluate(() => __sons.length);
+  await p.evaluate(() => { feter('revenu', '1 €'); });
+  verif('sons coupés : plus aucun son', (await p.evaluate(() => localStorage.getItem('bc_sons'))) === '0' && (await p.evaluate(() => !sonsOn())));
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
   await browser.close();
   process.exit(errors.length || !ok ? 1 : 0);
