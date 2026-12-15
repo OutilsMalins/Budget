@@ -47,7 +47,7 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
     if(req.url.startsWith('/vieux/')){
       const vieux = !/[?&](verif|v)=/.test(req.url);
       res.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
-      return res.end(vieux ? html.replace(/var BC_VERSION = "[0-9a-f]+"/, 'var BC_VERSION = "0000000000"') : html);
+      return res.end(vieux ? html.replace(/var BC_VERSION = "[0-9a-f]+"/, 'var BC_VERSION = "0000000000"').replace(/BC_BUILD = \d+;/, 'BC_BUILD = 1;') : html);
     }
     if(req.url.startsWith('/essai/')){ res.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); return res.end(htmlEssai); }
     if(req.url === '/' || req.url.startsWith('/?') || req.url.startsWith('/index.html')){ res.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); return res.end(html); }
