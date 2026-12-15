@@ -237,6 +237,10 @@
   .dep.open{border-color:var(--accent);}
   .dep-line{display:flex; align-items:center; gap:10px; width:100%; border:0; background:transparent; padding:9px 12px; font-family:inherit; text-align:left; cursor:pointer; color:var(--ink);}
   .mois-suiv{color:var(--accent); font-weight:700;}
+  .ra-noms > span{display:block; font-size:12px; font-weight:600; color:var(--ink-muted); margin-bottom:4px;}
+  .ra-chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .ra-chip{border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:100px; padding:6px 11px; font:inherit; font-size:13.5px; cursor:pointer;}
+  .ra-chip em{font-style:normal; color:var(--ink-muted); font-size:12px;}
   .cm-bars .cm-detail{grid-column:1 / -1; display:block; margin:-3px 0 0; font-style:normal; font-size:11.5px; color:var(--ink-muted); font-weight:400;}
   .np-form{display:flex; flex-direction:column; gap:8px; margin-top:10px; padding:12px; border:1.5px dashed var(--accent); border-radius:12px; background:var(--surface);}
   .np-form .seg{width:100%; display:flex;} .np-form .seg button{flex:1 1 0;}
@@ -1203,7 +1207,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "1f1c68cc75", BC_DATE = "15/12/2026";
+var BC_VERSION = "ec890f1c3d", BC_DATE = "15/12/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -3585,6 +3589,23 @@ function pageAjout(){
   /* ce qui est déjà noté se voit dans l'onglet Mois */
   return h;
 }
+/* ---------- noms de revenus déjà reçus (ce mois et mois archivés), du plus récent au plus ancien (15/12/2026) ----------
+   Les revenus récurrents déjà dans la liste sont exclus : ils ont leur bouton « Reçu ». */
+function revenusConnus(){
+  var d = state.data, vus = {}, exclus = {}, L = [];
+  d.revenus.forEach(function(r){ if(!r.ponctuel) exclus[normLib(r.label)] = true; });
+  function ajoute(r, quand){
+    var k = normLib(r.label); if(!k || vus[k] || exclus[k]) return;
+    if(!(r.recu || (+r.reel||0) > 0)) return;
+    vus[k] = true;
+    L.push({label: String(r.label||'').trim(), montant: +(estDevise(r) ? r.reelDevise : r.reel) || 0, compte: cptOk(cptRev(r)), quand: quand});
+  }
+  d.revenus.slice().reverse().forEach(function(r){ if(r.ponctuel) ajoute(r, 'ce mois-ci'); });
+  (state.history||[]).slice().sort(function(a,b){ return String(b.id||b._id).localeCompare(String(a.id||a._id)); }).forEach(function(m){
+    ((m.snapshot||{}).revenus||[]).forEach(function(r){ ajoute(r, String(m.label||m._id).toLowerCase()); });
+  });
+  return L;
+}
 /* ---------- revenu : un revenu prévu qui arrive, ou un nouveau revenu ponctuel ---------- */
 function revenuAjoutCard(){
   var d = state.data, rv = state.draftRev || (state.draftRev = {label:'', montant:'', compte:'compte', date:todayISO()});
@@ -3600,7 +3621,14 @@ function revenuAjoutCard(){
     h += '<div class="sub-t">Ou un nouveau revenu</div>';
   }
   h += '<div class="vir-grid">';
-  h += '<label class="f f-full"><span>Nom</span><input class="text-input" id="raLabel" value="'+escapeAttr(rv.label)+'" placeholder="ex. Vente Vinted, prime, cadeau"></label>';
+  var connus = revenusConnus();
+  h += '<label class="f f-full"><span>Nom</span><input class="text-input" id="raLabel" list="raNomsListe" autocomplete="off" value="'+escapeAttr(rv.label)+'" placeholder="ex. Vente Vinted, prime, cadeau"></label>';
+  if(connus.length){
+    h += '<datalist id="raNomsListe">'+connus.map(function(c){ return '<option value="'+escapeAttr(c.label)+'">'; }).join('')+'</datalist>';
+    h += '<div class="f f-full ra-noms"><span>Déjà reçus</span><div class="ra-chips">'+connus.slice(0,8).map(function(c, i){
+      return '<button type="button" class="ra-chip" data-ranom="'+i+'" title="Reçu '+escapeAttr(c.quand)+'">'+escHtml(c.label)+(c.montant ? ' <em>'+money(c.montant, devDe(c.compte))+'</em>' : '')+'</button>';
+    }).join('')+'</div></div>';
+  }
   h += '<label class="f"><span>Montant'+(dv!=='EUR'?' ('+dv+')':'')+'</span><input type="text" inputmode="decimal" autocomplete="off" class="num-input" id="raMontant" value="'+escapeAttr(rv.montant)+'" placeholder="0,00"></label>';
   h += '<label class="f"><span>Date</span><input type="date" class="text-input" id="raDate" value="'+escapeAttr(rv.date||todayISO())+'"></label>';
   h += '<label class="f f-full"><span>Arrive sur</span><select class="chip-select" id="raCompte">'+compteOptions(rv.compte)+'</select></label>';
@@ -6163,7 +6191,21 @@ function wireEvents(){
   var rv = state.draftRev;
   if(rv){
     var raL = document.getElementById('raLabel'), raM = document.getElementById('raMontant'), raD = document.getElementById('raDate'), raC = document.getElementById('raCompte');
-    if(raL) raL.oninput = function(){ rv.label = raL.value; };
+    var connusR = revenusConnus();
+    if(raL) raL.oninput = function(){
+      rv.label = raL.value;
+      /* nom déjà connu tapé ou choisi dans la liste : on reprend le dernier montant et le compte, si rien n'est encore saisi */
+      var c = connusR.find(function(x){ return normLib(x.label)===normLib(raL.value); });
+      if(c && !String(rv.montant||'').trim() && c.montant){ rv.montant = numStr(c.montant); if(raM) raM.value = rv.montant; }
+      if(c && c.compte !== rv.compte){ rv.compte = c.compte; var sel = document.getElementById('raCompte'); if(sel) sel.value = c.compte; }
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ranom]'), function(b){
+      b.onclick = function(){
+        var c = connusR[+b.getAttribute('data-ranom')]; if(!c) return;
+        rv.label = c.label; rv.compte = c.compte; if(c.montant) rv.montant = numStr(c.montant);
+        render(); var m = document.getElementById('raMontant'); if(m){ m.focus(); try{ m.select(); }catch(e){} }
+      };
+    });
     if(raM){ raM.oninput = function(){ rv.montant = raM.value; }; raM.onkeydown = function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); var ok = document.getElementById('raOk'); if(ok) ok.click(); } }; }
     if(raD) raD.onchange = function(){ rv.date = raD.value; render(); };
     var raR = document.getElementById('raRecurrent'); if(raR) raR.onchange = function(){ rv.recurrent = raR.checked; render(); };
