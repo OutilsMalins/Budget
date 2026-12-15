@@ -47,7 +47,7 @@ def rep(a, b, n=1):
 a = s.index('<link rel="apple-touch-icon"')
 b = s.index('>', a) + 1
 s = s[:a] + '<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<link rel="manifest" href="manifest.json">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">' + s[b:]
-rep('<meta name="apple-mobile-web-app-title" content="Budget Clair">', '<meta name="apple-mobile-web-app-title" content="'+('Budget essai' if ESSAI else 'Budget')+'">')
+rep('<meta name="apple-mobile-web-app-title" content="Budget">', '<meta name="apple-mobile-web-app-title" content="'+('Budget essai' if ESSAI else 'Budget')+'">')
 if ESSAI: rep('<title>Budget</title>', '<title>Budget (essai)</title>')
 
 # ---------- premier lancement d'un budget vide : importer une sauvegarde, ou partir de zéro
@@ -783,7 +783,7 @@ open(out_path, 'w', encoding='utf-8').write(doc)
 # ---------- installation comme une appli (Chrome, Edge, Android) : manifeste + icônes à côté de la page
 ICONES = ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
 MANIFESTE = {
-    'name': 'Budget Clair (essai)' if ESSAI else 'Budget Clair',
+    'name': 'Budget (essai)' if ESSAI else 'Budget',
     'short_name': 'Budget essai' if ESSAI else 'Budget',
     'lang': 'fr', 'start_url': './', 'scope': './', 'id': './',
     'display': 'standalone', 'background_color': '#e7eafc', 'theme_color': '#2a78d6',

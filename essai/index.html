@@ -1232,7 +1232,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "b96fae455f", BC_DATE = "15/12/2026";
+var BC_VERSION = "df32a35eda", BC_DATE = "15/12/2026";
 (function(){
   var nouvelle = null, dernier = 0;
   function recharger(){
@@ -1889,7 +1889,7 @@ function supprimerPortefeuille(){
 })();
 </script>
 <script>
-/* ============ Budget Clair ============ */
+/* ============ Budget (s'appelait « Budget Clair » jusqu'au 15/12/2026) ============ */
 
 /* ---------- sons et animations (15/12/2026, demande de l'utilisateur : « un petit son Ding », de l'animation au lancement) ----------
    Sons fabriqués par le navigateur (Web Audio), aucun fichier. Réglables dans Réglages → Affichage et aide (par appareil).
@@ -1940,7 +1940,7 @@ function feter(type, montantTxt){
   if(!animOn() || !document.body) return;
   var sp = document.createElement('div');
   sp.id = 'lancement';
-  sp.innerHTML = '<div class="lc-logo">€</div><div class="lc-nom">Budget Clair</div>';
+  sp.innerHTML = '<div class="lc-logo">€</div><div class="lc-nom">Budget</div>';
   document.body.appendChild(sp);
   setTimeout(function(){ sp.className = 'fin'; setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); }, 450); }, 1100);
 })();
@@ -2846,7 +2846,7 @@ function affichageCard(){
 function tutoEtapes(){
   var pf = window.BC_HOOKS && BC_HOOKS.pageHaut, ios = estIOS();
   return [
-    {tab:'saisie', t:'Bienvenue dans Budget Clair', p:'L\'appli vous aide à suivre votre argent mois par mois. Elle n\'est reliée à aucune banque : vous notez vous-même vos dépenses et vos revenus, elle fait les calculs. Ce petit tour montre où se trouve chaque chose.'},
+    {tab:'saisie', t:'Bienvenue dans votre appli Budget', p:'L\'appli vous aide à suivre votre argent mois par mois. Elle n\'est reliée à aucune banque : vous notez vous-même vos dépenses et vos revenus, elle fait les calculs. Ce petit tour montre où se trouve chaque chose.'},
     {tab:'details', c:['[data-cw="postes"]','[data-cw="rev"]'], t:'1. Votre prévu', p:'Dans <b>Détails</b> : « Catégories » et « Revenus prévus », avec le montant prévu de chacun. Modifiable à tout moment ; à chaque clôture de mois, l\'appli vous propose de préparer le mois suivant.'},
     {tab:'epargne', c:['[data-cw="ep"]','[data-cw="inv"]'], t:'2. Vos livrets et placements', p:'Dans <b>Épargne</b> : « Épargne » (Livret A, LDDS…) et « Investissements » (PEA, assurance vie…). Indiquez ce que vous avez déjà.'},
     {tab:'epargne', c:['[data-cw="guide-ep"]','[data-cw="guide-inv"]'], t:'3. Épargner sans savoir où ?', p:'Ces deux aides posent 3 questions et donnent des pistes à étudier, avec une fiche pour chacune. Ce sont des informations générales, pas un conseil personnalisé.'},
