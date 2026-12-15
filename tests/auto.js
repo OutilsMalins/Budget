@@ -223,6 +223,20 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
   await p.waitForTimeout(300);
   const barre2 = await p.$$eval('[data-cw="chiffres"] .cm-bars > div', (l) => ((l.find(x => x.textContent.includes('Loyer')) || {}).textContent || '').replace(/\s/g, ' '));
   verif('Bilan : prélevé 82 € + dépenses (20 € + 72,76 €) = 174,76 €', barre2.includes('prélevé 82,00 € + dépenses 92,76 € = 174,76 €'), barre2);
+  /* remboursements déduits (15/12/2026) : un « remboursement » noté comme dépense est repéré et corrigé */
+  await p.evaluate(() => { deps.add({date: state.data.moisCle + '-05', label: 'Remboursement EDF', posteId: 'l1', montant: 18, paiement: 'carte', compte: 'compte'}); render(); });
+  await p.waitForTimeout(300);
+  const barre3 = await p.$$eval('[data-cw="chiffres"] .cm-bars > div', (l) => ((l.find(x => x.textContent.includes('Loyer')) || {}).textContent || '').replace(/\s/g, ' '));
+  verif('cas signalé : remboursement noté comme dépense → 192,76 € (comme dans l\'appli de l\'utilisateur)', barre3.includes('= 192,76 €'), barre3);
+  await p.click('[data-tab="saisie"]'); await p.waitForTimeout(300);
+  const idRemb = await p.evaluate(() => deps.docs.find(a => a.label === 'Remboursement EDF').id);
+  verif('suggestion : « Remboursement EDF » est notée comme une dépense', !!(await p.$('[data-sug="rembsens:' + idRemb + '"]')));
+  await p.click('[data-sug="rembsens:' + idRemb + '"]'); await p.waitForTimeout(300);
+  verif('« Corriger » : devient un remboursement (−18 €)', (await p.evaluate(id => deps.find(id).montant, idRemb)) === -18);
+  await p.click('[data-tab="bilan"]'); await p.waitForTimeout(300);
+  const barre4 = await p.$$eval('[data-cw="chiffres"] .cm-bars > div', (l) => ((l.find(x => x.textContent.includes('Loyer')) || {}).textContent || '').replace(/\s/g, ' '));
+  verif('Bilan : prélevé 82 € + dépenses 92,76 € − remboursements 18 € = 156,76 €', barre4.includes('prélevé 82,00 € + dépenses 92,76 € − remboursements 18,00 € = 156,76 €'), barre4);
+  verif('…et le poste dans Budget dit pareil (reelOf = 156,76 €)', Math.abs((await p.evaluate(() => reelOf(state.data.lignes.find(l => l.id === 'l1')))) - 156.76) < 0.005);
   await p.click('[data-tab="ajout"]'); await p.waitForTimeout(300);
   await p.selectOption('#qaPoste', '__nouveau'); await p.waitForTimeout(300);
   verif('« Nouveau poste… » ouvre le formulaire', !!(await p.$('#npLabel')));

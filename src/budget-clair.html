@@ -2657,6 +2657,10 @@ function suggestions(t){
     if(jj>=15) out.push({k:'chq-'+x.id, ton:'warn', txt:chequeTxt(x)+' : <b>'+eur(Math.abs(x.montant))+'</b>, pas encore encaissé depuis '+jj+' jours.', btn:'Encaissé', act:'chq:'+(x.report?'r':'a')+':'+x.id});
   });
   var hp = achatsHorsPoste().filter(function(a){ return !a.posteId; });
+  /* une dépense dont le nom parle de remboursement : sans doute notée dans le mauvais sens (15/12/2026) */
+  (d.achats||[]).filter(function(a){ return (+a.montant||0) > 0 && /\brembours/.test(normLib(a.label)); }).forEach(function(a){
+    out.push({k:'rembsens-'+a.id, ton:'warn', txt:'« '+escHtml(a.label)+' » ('+eur(+a.montant)+') est notée comme une <b>dépense</b>, pas comme un remboursement.', btn:'Corriger', act:'rembsens:'+a.id});
+  });
   if(hp.length) out.push({k:'sansposte', ton:'warn', txt:hp.length+' dépense'+(hp.length>1?'s':'')+' sans poste ('+eur(hp.reduce(function(s2,a){ return s2+(+a.montant||0); },0))+').', btn:'Ranger', act:'deplist'});
   /* épargne prévue, pas encore versée : à partir du milieu du mois, ou une fois les revenus arrivés */
   var resteEp = r2(t.epB - t.epR), revenusLa = d.revenus.length && d.revenus.every(function(r){ return r.recu; });
@@ -2702,10 +2706,11 @@ function chiffresCard(){
   h += '<div class="kpi-row"><div><span>Dépenses courantes</span><b>'+eur(depVar)+'</b></div><div><span>Par jour en moyenne</span><b>'+eur(depVar/jours)+'</b></div><div><span>Nombre d\'achats</span><b>'+A.length+'</b></div></div>';
   var prev = moisPrecedentArchive();
   if(prev && prev.snapshot){
-    var Ap = (prev.snapshot.achats||[]).filter(function(a){ return (+a.montant||0)>0 && String(a.date||'').slice(8,10) <= String(new Date().getDate()).padStart(2,'0'); });
+    /* remboursements déduits des deux côtés (15/12/2026) */
+    var Ap = (prev.snapshot.achats||[]).filter(function(a){ return String(a.date||'').slice(8,10) <= String(new Date().getDate()).padStart(2,'0'); });
     if(j.etat==='courant' && Ap.length){
-      var tp = Ap.reduce(function(s2,a){ return s2+(+a.montant||0); },0), tc = A.reduce(function(s2,a){ return s2+(+a.montant||0); },0), df = tc - tp;
-      h += '<p class="cm-line">À la même date en '+escHtml(String(prev.label||prev.id).split(' ')[0].toLowerCase())+' : '+eur(tp)+' d\'achats, soit <b style="color:'+(df<=0?'var(--good)':'var(--critical)')+';">'+(df<=0?'':'+')+eur(df)+'</b> cette fois.</p>';
+      var tp = Ap.reduce(function(s2,a){ return s2+(+a.montant||0); },0), tc = (d.achats||[]).reduce(function(s2,a){ return s2+(+a.montant||0); },0), df = tc - tp;
+      h += '<p class="cm-line">À la même date en '+escHtml(String(prev.label||prev.id).split(' ')[0].toLowerCase())+' : '+eur(tp)+' de dépenses (remboursements déduits), soit <b style="color:'+(df<=0?'var(--good)':'var(--critical)')+';">'+(df<=0?'':'+')+eur(df)+'</b> cette fois.</p>';
     }
   }
   /* plus grosses dépenses */
@@ -2715,21 +2720,23 @@ function chiffresCard(){
     return '<div><span>'+escHtml(a.label||'(sans libellé)')+'<em>'+frDate(a.date)+(l?' · '+escHtml(l.label):'')+'</em></span><b>'+eur(+a.montant)+'</b></div>';
   }).join('')+'</div>';
   /* par poste (barres) */
-  var pp = {}; A.forEach(function(a){ var k = a.posteId||''; pp[k] = (pp[k]||0) + (+a.montant||0); });
+  /* tous les montants du poste : dépenses (+) et remboursements (−) (15/12/2026 : les remboursements étaient oubliés) */
+  var pp = {}, pdep = {}, premb = {};
+  (d.achats||[]).forEach(function(a){ var k = a.posteId||'', m = +a.montant||0; pp[k] = (pp[k]||0) + m; if(m>=0) pdep[k] = (pdep[k]||0) + m; else premb[k] = (premb[k]||0) - m; });
   /* un prélèvement (poste fixe) avec des dépenses en plus : on compte aussi le prélèvement coché,
      sinon la barre ne montrait qu'une partie (15/12/2026, signalé par l'utilisateur sur Électricité) */
   var P = Object.keys(pp).map(function(k){
     var l = d.lignes.find(function(x){ return x.id===k; }), v = pp[k], pr = 0;
     if(l && l.type==='fixe' && l.paye){ pr = +l.reel||0; v += pr; }
-    return {lbl: l ? l.label : 'Sans poste', v: v, b: l ? +l.budget||0 : 0, pr: pr, dep: pp[k]};
-  }).sort(function(a,b){ return b.v-a.v; }).slice(0,6);
+    return {lbl: l ? l.label : 'Sans poste', v: v, b: l ? +l.budget||0 : 0, pr: pr, dep: pdep[k]||0, remb: premb[k]||0};
+  }).filter(function(x){ return x.v > 0.004; }).sort(function(a,b){ return b.v-a.v; }).slice(0,6);
   var max = P.length ? P[0].v : 1;
   h += '<div class="sub-t">Où partent les achats</div><div class="cm-bars">'+P.map(function(x){
     return '<div><span>'+escHtml(x.lbl)+'</span><i><u style="width:'+Math.max(3, Math.round(x.v/max*100))+'%;"></u></i><b>'+eur0(x.v)+(x.b?'<em>/ '+eur0(x.b)+'</em>':'')+'</b>'+
-      (x.pr ? '<em class="cm-detail">prélevé '+eur(x.pr)+' + dépenses '+eur(x.dep)+' = '+eur(x.v)+'</em>' : '')+'</div>';
+      ((x.pr || x.remb) ? '<em class="cm-detail">'+[x.pr ? 'prélevé '+eur(x.pr) : '', x.dep ? (x.pr ? '+ ' : '')+'dépenses '+eur(x.dep) : '', x.remb ? '− remboursements '+eur(x.remb) : ''].filter(Boolean).join(' ')+' = '+eur(x.v)+'</em>' : '')+'</div>';
   }).join('')+'</div>';
   /* par compte */
-  var pc = {}; A.forEach(function(a){ var c = cptDep(a); pc[c] = (pc[c]||0) + (+a.montant||0); });
+  var pc = {}; (d.achats||[]).forEach(function(a){ var c = cptDep(a); pc[c] = (pc[c]||0) + (+a.montant||0); });
   var C = Object.keys(pc);
   if(C.length>1){
     h += '<div class="sub-t">Payé avec</div><div class="cm-list">'+C.sort(function(a,b){ return pc[b]-pc[a]; }).map(function(c){ return '<div><span>'+cptPastille(c)+escHtml(cptLabel(c))+'</span><b>'+eur(pc[c])+'</b></div>'; }).join('')+'</div>';
@@ -5508,6 +5515,12 @@ function wireEvents(){
       state.sec = state.sec || {};
       if(k==='clore'){ allerA('bilan'); state.confirmClose = true; render(); window.scrollTo(0,0); return; }
       if(k==='comptes'){ allerA('saisie'); render(); var tx = document.querySelector('[data-cw="taux"]'); if(tx) tx.scrollIntoView({block:'start', behavior:'smooth'}); return; }
+      if(k==='rembsens'){
+        var ar = deps.find(arg); if(!ar) return;
+        if(estDevise(ar)) deps.edit(arg, 'montantDevise', -Math.abs(+ar.montantDevise||0), false);
+        deps.edit(arg, 'nature', '', false); deps.edit(arg, 'montant', -Math.abs(+ar.montant||0), true);
+        render(); toast('« '+escHtml(ar.label||'')+' » est maintenant un remboursement : il diminue son poste.', 'good'); return;
+      }
       if(k==='chq'){ var v2 = arg.split(':'); encaisserCheque(v2[1], v2[0]==='r'); render(); toast('Chèque encaissé : le solde du compte est à jour', 'good'); return; }
       if(k==='renflouer'){
         var S = soldesComptes(), src = comptesActifs().filter(function(c){ return c.id!==arg && c.kind!=='especes' && (c.devise||'EUR')===devDe(arg); }).sort(function(x,y){ return S[y.id].solde - S[x.id].solde; })[0];
