@@ -95,6 +95,13 @@ const seed = {
   await p.evaluate(() => { state.draft.date = '2027-01-02'; }); await p.click('#qaAdd'); await p.waitForTimeout(500);
   verif('saisie datée de janvier : message « passera dans janvier »', (await p.textContent('#toast')).includes('janvier 2027'), await p.textContent('#toast'));
 
+  /* 4. Ajouter → Revenu : les noms déjà reçus sont proposés (15/12/2026) */
+  await p.click('[data-addmode="revenu"]'); await p.waitForTimeout(300);
+  const noms = await p.$$eval('.ra-chip', l => l.map(x => x.textContent));
+  verif('Revenu : « Prime » proposée (déjà reçue), pas « Salaire » (revenu prévu, bouton « Reçu »)', noms.some(n => n.includes('Prime')) && !noms.some(n => n.includes('Salaire')), noms.join(' | '));
+  await p.click('.ra-chip'); await p.waitForTimeout(200);
+  verif('toucher un nom déjà reçu remplit le nom et le dernier montant', (await p.inputValue('#raLabel')) === 'Prime' && (await p.inputValue('#raMontant')) === '300');
+
   console.log('erreurs JS :', errors.length ? errors : 'aucune');
   await browser.close();
   process.exit(errors.length || !ok ? 1 : 0);
