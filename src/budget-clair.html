@@ -320,6 +320,13 @@
   .proj2{margin-top:8px; display:grid; gap:4px;}
   .proj2 > div{display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:12.5px; color:var(--ink-2);}
   .proj2 b{font-size:15px; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .fin-voir{justify-self:start; background:none; border:0; padding:2px 0; font:inherit; font-size:12.5px; color:var(--accent); text-decoration:underline; cursor:pointer;}
+  .fin-detail{margin-top:8px; padding:10px 12px; border-radius:12px; background:var(--surface); color:var(--ink); font-size:13px; display:grid; gap:4px;}
+  .fin-detail .fin-l{display:flex; justify-content:space-between; gap:10px;}
+  .fin-detail .fin-l b{font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:600;}
+  .fin-detail .fin-l.fort{font-weight:650;}
+  .fin-detail .fin-l.fort b{font-weight:700;}
+  .fin-detail p{margin:4px 0 0; font-size:12px; color:var(--ink-muted); line-height:1.4;}
   .semaine{margin-top:8px; font-size:12.5px; background:var(--fixe-bg); border-radius:10px; padding:7px 10px; line-height:1.45;} .semaine i{font-style:normal; color:var(--ink-muted);}
   .semaine.retard{background:var(--warning-bg);}
   .auto-tag{font-size:10px; font-weight:700; color:var(--accent); background:var(--fixe-bg); border-radius:6px; padding:1px 5px; vertical-align:1px;}
@@ -1007,6 +1014,7 @@
   [data-theme] .solde-card .cpt-dot{box-shadow:0 0 0 2px rgba(255,255,255,.35);}
   [data-theme] .solde-card .proj2 > div{color:rgba(255,255,255,.85);}
   [data-theme] .solde-card .proj2 b{color:#fff !important;}
+  [data-theme] .solde-card .fin-voir{color:#fff;}
   [data-theme] .solde-card .proj-line, [data-theme] .solde-card .proj-line span, [data-theme] .solde-card .chq-line{color:rgba(255,255,255,.75);}
   [data-theme] .solde-card .semaine{background:rgba(255,255,255,.14); border:0; color:#fff;}
   [data-theme] .solde-card .semaine i{color:rgba(255,255,255,.75);}
@@ -2583,7 +2591,7 @@ function seg(key, opts, cur){
 function compteCard(t){
   var av = aVenir(), j = joursRestants(), S = t.soldes;
   var total = t.totalComptes;
-  var finMois = total - av.prelev + av.revenus;
+  var F = finsDeMois(t), finMois = F.finMois;
   var col = total>=0 ? 'var(--ink)' : 'var(--critical)';
   var hp = t.horsPoste||0, reste = t.varB - t.varR - hp;
   var parJour = j.restants>0 ? reste/j.restants : null;
@@ -2601,14 +2609,14 @@ function compteCard(t){
   if(av.cheques) h += '<div class="hint-line chq-line">Chèques pas encore encaissés : '+(av.cheques>0?'−':'+')+eur(Math.abs(av.cheques))+' (déjà retirés des fins de mois)</div>';
   if(devisesUtilisees().some(tauxManquant)) h += '<div class="hint-line warn-line">Taux de change inconnu : le total compte 1 pour 1. Indiquez-le plus bas, carte « Taux de change ».</div>';
   /* deux fins de mois : sans nouvelle dépense, et en dépensant tout le budget prévu */
-  var resteAPrevoir = Math.max(0, t.varB - t.varR - hp) + Math.max(0, t.epB - t.epR) + Math.max(0, t.invB - t.invR);
-  var finTout = finMois - resteAPrevoir;
+  var finTout = F.finTout;
   h += '<div class="proj2">'+
        '<div><span>Fin de mois sans autre dépense</span><b style="color:'+(finMois>=0?'var(--good)':'var(--critical)')+';">'+eur(finMois)+'</b></div>'+
        '<div><span>Fin de mois avec tout le prévu</span><b style="color:'+(finTout>=0?'var(--good)':'var(--critical)')+';">'+eur(finTout)+'</b></div>'+
+       '<button type="button" class="fin-voir" data-aide="fin">'+(state.aide==='fin' ? 'Masquer le calcul' : 'Voir le calcul')+'</button>'+
        '</div>';
-  if(state.aide==='solde') h += '<div class="proj-line"><span>Total de tous vos comptes (les devises sont converties en euros). Les fins de mois comptent déjà '+(av.prelev?'−'+eur0(av.prelev)+' de prélèvements à venir':'')+(av.prelev&&av.revenus?' et ':'')+(av.revenus?'+'+eur0(av.revenus)+' de revenus attendus':'')+(!av.prelev&&!av.revenus?'les prélèvements et revenus attendus':'')+
-       (resteAPrevoir?' ; la 2ᵉ retire aussi '+eur0(resteAPrevoir)+' encore prévus (variables, épargne)':'')+'.</span></div>';
+  if(state.aide==='fin') h += finDetailHtml(F);
+  if(state.aide==='solde') h += '<div class="proj-line"><span>Total de tous vos comptes (les devises sont converties en euros). Touchez « Voir le calcul » pour le détail des fins de mois.</span></div>';
   /* prélèvements de la semaine (jour noté dans « À cocher ») */
   if(j.etat==='courant'){
     var today = new Date().getDate();
@@ -2748,7 +2756,7 @@ function suggestions(t){
     out.push({k:'epargne', ton:'info', txt:'Épargne prévue ce mois : '+eur(t.epB)+', versé '+eur(t.epR)+'. Il reste <b>'+eur(resteEp)+'</b> à mettre de côté.', btn:'Verser', act:'verser:'+resteEp});
   /* fin de mois : ce qui devrait rester, d'après le budget (dernière semaine seulement) */
   if(j.etat==='courant' && j.restants<=8 && livret){
-    var av = aVenir(), fin = t.totalComptes - av.prelev + av.revenus - Math.max(0, t.varB - t.varR - (t.horsPoste||0)) - Math.max(0, resteEp);
+    var fin = finsDeMois(t).finTout;
     var prop = Math.floor(Math.max(0, fin - Math.max(0, t.totalDebut))/10)*10;
     if(prop >= 50) out.push({k:'surplus', ton:'good', txt:'D\'après votre budget, vous finiriez le mois avec <b>'+eur0(prop)+'</b> de plus qu\'au début.', btn:'Mettre de côté', act:'verser:'+prop});
   }
@@ -3248,6 +3256,59 @@ function aVenir(){
     .reduce(function(s,r){ return s+(+r.budget||0); },0);
   var cheques = chequesEnAttente().reduce(function(s,c){ return s + c.montant; }, 0);   /* en euros */
   return {prelev:prelev + cheques, revenus:revenus, revCompte:revenus, cheques:cheques};
+}
+/* Les deux fins de mois, avec le détail de chaque ligne (affiché sous ⓘ).
+   1) « sans autre dépense » = sur les comptes aujourd'hui − prélèvements pas encore cochés (prévu)
+      − chèques pas encore encaissés − virements permanents pas encore faits qui quittent les comptes
+      (vers un placement ou un autre portefeuille) + revenus pas encore reçus (prévu).
+   2) « avec tout le prévu » = la 1re − ce qui reste à dépenser dans CHAQUE catégorie (prévu − réel,
+      catégorie par catégorie : un dépassement ailleurs ne le réduit pas) − épargne et investissements
+      prévus pas encore versés (les retraits du mois ne s'y ajoutent pas). */
+function finsDeMois(t){
+  t = t || totals();
+  var d = state.data, av = aVenir();
+  var o = {total: t.totalComptes, prelev: av.prelev - av.cheques, cheques: av.cheques, revenus: av.revenus, prog: 0, progEp: {epargne:0, invest:0}};
+  (d.programmes||[]).forEach(function(p){
+    if(p.actif===false || p.dernierMois===d.moisCle || !(+p.montant>0) || p.de===p.vers) return;
+    if(!mouvementValide(p.de) || !mouvementValide(p.vers)) return;
+    var deC = !!compteById(p.de), versC = !!compteById(p.vers);
+    if(deC===versC) return;   /* d'un compte à un autre : le total ne change pas */
+    var m = versEur(+p.montant, virDev(p.de));
+    o.prog += deC ? m : -m;
+    if(deC && String(p.vers).indexOf('ep:')===0){
+      var e = d.epargnes.find(function(x){ return 'ep:'+x.id===p.vers; });
+      if(e) o.progEp[catOf(e)] += m;
+    }
+  });
+  o.finMois = o.total - o.prelev - o.cheques - o.prog + o.revenus;
+  o.variables = d.lignes.filter(function(l){ return l.type==='variable'; })
+    .reduce(function(s,l){ return s + Math.max(0, (+l.budget||0) - reelOf(l)); }, 0);
+  function verse(type){
+    var tot = epTotals(type);
+    return d.lignes.filter(function(l){ return l.type===type; })
+      .reduce(function(s,l){ return s + (isAutoEpargne(l) ? tot.versePlus : (+l.reel||0)); }, 0);
+  }
+  var B = {epargne: t.epB, invest: t.invB};
+  o.epargne = Math.max(0, B.epargne - verse('epargne') - o.progEp.epargne);
+  o.invest = Math.max(0, B.invest - verse('invest') - o.progEp.invest);
+  o.finTout = o.finMois - o.variables - o.epargne - o.invest;
+  return o;
+}
+function finDetailHtml(f){
+  function li(txt, v, fort){ return '<div class="fin-l'+(fort?' fort':'')+'"><span>'+txt+'</span><b>'+(v<0?'−':(fort?'':'+'))+eur(Math.abs(v))+'</b></div>'; }
+  var h = '<div class="fin-detail">';
+  h += li('Sur vos comptes aujourd\'hui', f.total, true).replace('<b>+', '<b>');
+  if(f.prelev) h += li('Prélèvements pas encore cochés (prévu)', -f.prelev);
+  if(f.cheques) h += li(f.cheques>0 ? 'Chèques pas encore encaissés' : 'Chèques reçus pas encore encaissés', -f.cheques);
+  if(f.prog) h += li('Virements permanents pas encore faits', -f.prog);
+  if(f.revenus) h += li('Revenus pas encore reçus (prévu)', f.revenus);
+  h += li('= Fin de mois sans autre dépense', f.finMois, true);
+  if(f.variables) h += li('Reste à dépenser dans les catégories', -f.variables);
+  if(f.epargne) h += li('Épargne prévue pas encore versée', -f.epargne);
+  if(f.invest) h += li('Investissement prévu pas encore versé', -f.invest);
+  h += li('= Fin de mois avec tout le prévu', f.finTout, true);
+  h += '<p>Les dépenses déjà faites sont déjà retirées des comptes. « Reste à dépenser » = prévu − dépensé, catégorie par catégorie (une catégorie dépassée compte 0).</p>';
+  return h + '</div>';
 }
 /* ---------- dépenses fixes : on coche quand c'est prélevé ---------- */
 function prelevementsCard(){
@@ -4614,13 +4675,11 @@ function anaPoint(){
     h += '</div>';
   }
   /* fin de mois */
-  var finMois = t.totalComptes - av.prelev + av.revenus;
-  var resteAPrevoir = Math.max(0, reste) + Math.max(0, t.epB - t.epR) + Math.max(0, t.invB - t.invR);
-  var finTout = finMois - resteAPrevoir;
+  var F = finsDeMois(t), finMois = F.finMois, finTout = F.finTout;
   h += '<div class="coach-tit">Fin du mois estimée</div>';
   h += '<div class="pt-fin"><div><span>Si plus aucune dépense</span><b style="color:'+(finMois>=0?'var(--good)':'var(--critical)')+';">'+eur0(finMois)+'</b></div>'+
     '<div><span>En dépensant tout le prévu</span><b style="color:'+(finTout>=0?'var(--good)':'var(--critical)')+';">'+eur0(finTout)+'</b></div></div>';
-  h += '<p class="coach-foot">Sur vos comptes aujourd\'hui : '+eur(t.totalComptes)+'. On retire les prélèvements pas encore passés ('+eur0(av.prelev)+') et on ajoute les revenus attendus ('+eur0(av.revenus)+').</p>';
+  h += '<p class="coach-foot">Sur vos comptes aujourd\'hui : '+eur(t.totalComptes)+'. On retire les prélèvements pas encore passés ('+eur0(F.prelev+F.cheques)+')'+(F.prog?', les virements permanents à venir ('+eur0(F.prog)+')':'')+' et on ajoute les revenus attendus ('+eur0(F.revenus)+'). Détail : onglet Mois, « Voir le calcul ».</p>';
   var att = d.revenus.filter(function(r){ return !r.recu && (+r.budget||0)>0; });
   var prl = d.lignes.filter(function(l){ return l.type==='fixe' && !l.paye && (+l.budget||0)>0; }).sort(function(a,b){ return (+a.jour||99)-(+b.jour||99); });
   var lignes = [];
