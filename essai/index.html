@@ -1240,7 +1240,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "20bf5011b9", BC_DATE = "15/12/2026", BC_BUILD = 1797342583;
+var BC_VERSION = "796315baac", BC_DATE = "21/12/2026", BC_BUILD = 1797877683;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -3373,14 +3373,20 @@ function compteCard(t){
          '<div class="rythme-txt">'+Math.round(pB*100)+' % dépensé · '+Math.round(pM*100)+' % du mois'+
          (pB > pM+0.1 ? ' — <b style="color:var(--warning);">plus vite que prévu</b>' : (pB < pM-0.1 ? ' — <b style="color:var(--good);">en avance</b>' : ' — dans le rythme'))+'</div></div>';
   }
-  var alertes = etatPostesVariables().filter(function(x){ return x.ratio>=0.8; }).sort(function(a,b){ return b.ratio-a.ratio; });
+  /* catégories à surveiller : dépassées (la plus grosse somme en premier), sans montant prévu, puis à 80 % */
+  var CV = state.data.lignes.filter(function(l){ return l.type==='variable'; }).map(function(l){ var r = reelOf(l), bu = +l.budget||0; return {l:l, reel:r, budget:bu, ecart:r-bu}; });
+  var alertes = CV.filter(function(x){ return x.budget>0 ? x.reel >= x.budget*0.8 : x.reel>0.004; })
+    .sort(function(a,b){ return (b.ecart>0.004?1:0)-(a.ecart>0.004?1:0) || b.ecart-a.ecart; });
   if(alertes.length){
     h += '<div class="alertes">'+alertes.map(function(x){
-      var over = x.ratio>1;
-      return '<div class="alerte '+(over?'over':'')+'"><b>'+escHtml(x.l.label)+'</b> : '+eur(x.reel)+' / '+eur0(x.budget)+(over?' — dépassé':'')+'</div>';
+      var over = x.ecart>0.004;
+      return '<div class="alerte '+(over?'over':'')+'"><b>'+escHtml(x.l.label)+'</b> : '+eur(x.reel)+' / '+eur0(x.budget)+
+        (x.budget>0 ? (over?' — dépassé de '+eur(x.ecart):'') : ' — rien de prévu')+'</div>';
     }).join('')+'</div>';
   }
-  if(hp) h += '<div class="hint-line" style="margin-top:6px;">Dont '+eur(hp)+' de dépenses sans poste.</div>';
+  if(hp) h += '<div class="alerte over" style="margin-top:6px;"><b>Dépenses sans catégorie</b> : '+eur(hp)+' (déduites du reste)</div>';
+  h += '<button type="button" class="fin-voir" data-aide="reste">'+(state.aide==='reste' ? 'Masquer le détail' : 'Voir le détail')+'</button>';
+  if(state.aide==='reste') h += resteDetailHtml(t, CV, hp, reste, F);
   h += '</div>';
 
   var besoin = -finMois;
@@ -3762,6 +3768,8 @@ function epargneAjoutCard(){
 /* ---------- onglet Mois : pour voir où on en est ---------- */
 function postesMoisCard(){
   var P = etatPostesVariables();
+  /* une catégorie sans montant prévu mais avec des dépenses est montrée aussi (sinon on ne voit pas où part l'argent) */
+  state.data.lignes.forEach(function(l){ if(l.type==='variable' && !((+l.budget||0)>0)){ var r = reelOf(l); if(r>0.004) P.push({l:l, reel:r, budget:0, ratio:9, reste:-r}); } });
   if(!P.length) return '';
   var h = '<div class="card"><h3>Mes postes ce mois</h3><div class="cm-bars pm-bars">'+P.sort(function(a,b){ return b.ratio-a.ratio; }).map(function(x){
     var col = x.ratio>1 ? 'var(--critical)' : (x.ratio>=0.8 ? 'var(--warning)' : 'var(--accent)');
@@ -4028,6 +4036,21 @@ function finsDeMois(t){
   o.invest = Math.max(0, B.invest - verse('invest') - o.progEp.invest);
   o.finTout = o.finMois - o.variables - o.epargne - o.invest;
   return o;
+}
+/* détail de « Reste pour les dépenses variables » : chaque catégorie, puis le total */
+function resteDetailHtml(t, CV, hp, reste, F){
+  function li(txt, v, fort){ return '<div class="fin-l'+(fort?' fort':'')+'"><span>'+txt+'</span><b>'+v+'</b></div>'; }
+  var h = '<div class="fin-detail">';
+  CV.filter(function(x){ return x.budget>0 || Math.abs(x.reel)>0.004; }).sort(function(a,b){ return b.ecart-a.ecart; }).forEach(function(x){
+    h += li(escHtml(x.l.label)+'<br><small>'+eur(x.reel)+' dépensé / '+eur(x.budget)+' prévu</small>', (x.ecart>0.004?'−':(x.ecart<-0.004?'+':''))+eur(Math.abs(x.ecart)));
+  });
+  h += li('Prévu dans les catégories', eur(t.varB), true);
+  h += li('Dépensé dans les catégories', '−'+eur(t.varR));
+  if(hp) h += li('Dépenses sans catégorie', '−'+eur(hp));
+  h += li('= Reste pour les dépenses variables', (reste<0?'−':'')+eur(Math.abs(reste)), true);
+  h += '<p>Ce reste fait le total de toutes les catégories : ce qui dépasse dans l\'une est retiré de ce qui reste dans les autres. '+
+       'La fin de mois « avec tout le prévu », elle, compte seulement ce qui reste dans les catégories pas encore dépassées ('+eur(F.variables)+').</p>';
+  return h + '</div>';
 }
 function finDetailHtml(f){
   function li(txt, v, fort){ return '<div class="fin-l'+(fort?' fort':'')+'"><span>'+txt+'</span><b>'+(v<0?'−':(fort?'':'+'))+eur(Math.abs(v))+'</b></div>'; }
