@@ -89,6 +89,24 @@ const seed = {
   verif('après le virement et le prélèvement : même fin de mois sans autre dépense', pres(F2.finMois, 1825.24), F2.finMois);
   verif('après le virement et le prélèvement : même fin de mois avec tout le prévu', pres(F2.finTout, 1717.24), F2.finTout);
 
+  /* « Reste pour les dépenses variables » (21/12/2026) : chaque catégorie qui le fait baisser doit être visible,
+     y compris une catégorie sans montant prévu (avant, elle n'apparaissait nulle part). */
+  await p.evaluate(() => {
+    state.data.lignes.push({id: 'l7', label: 'Canapé', type: 'variable', budget: 0, reel: 0});
+    deps.add({date: state.data.moisCle + '-10', label: 'Canapé', posteId: 'l7', montant: 300, paiement: 'carte', compte: 'compte'});
+    state.aide = null; render();
+  });
+  await p.waitForTimeout(400);
+  const bloc = (await p.textContent('.reste-bloc')).replace(/\s/g, ' ');
+  verif('reste : −342,00 € (prévu 500 − dépensé 842)', bloc.includes('−342,00') || bloc.includes('-342,00'), bloc.slice(0, 200));
+  verif('liste : Canapé « rien de prévu » visible', bloc.includes('Canapé') && bloc.includes('rien de prévu'), bloc);
+  verif('liste : Courses « dépassé de 100,00 € »', bloc.includes('dépassé de 100,00'), bloc);
+  await p.click('[data-aide="reste"]'); await p.waitForTimeout(300);
+  const det2 = (await p.textContent('.reste-bloc .fin-detail')).replace(/\s/g, ' ');
+  verif('« Voir le détail » : prévu 500, dépensé 842, reste 342', det2.includes('500,00') && det2.includes('842,00') && det2.includes('342,00'), det2);
+  await p.screenshot({path: path.join(out, 'reste.png'), fullPage: true});
+  verif('« Mes postes ce mois » : Canapé (sans montant prévu) visible', (await p.textContent('[data-cw="postes"]')).includes('Canapé'));
+
   verif('aucune erreur JavaScript', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(ok ? '\nTOUT EST BON' : '\nDES VÉRIFICATIONS ONT ÉCHOUÉ');
