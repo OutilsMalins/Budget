@@ -42,6 +42,7 @@ tests/smoke.js            test Playwright : 5 onglets + Réglages, erreurs JS, b
 tests/auto.js             automatismes, virements programmés, suggestions, chèques
 tests/comptes.js          comptes multiples : anciennes données = mêmes soldes, CHF, virements, clôture
 tests/finmois.js          fins de mois, « Reste pour les dépenses variables » (exemple calculé à la main), préparer le mois suivant (25 vérifications)
+tests/phase3.js           style Cahier par défaut, passage unique, police, écran Mois (reste en tête, jauges, cercle rouge), 1440 px, clavier (14 vérifications)
 tests/phase2.js           corrections de la phase 2 du 28/12/2026 : double clôture, deux téléphones, montants, suppression de catégorie, « Pour bien démarrer »… (36 vérifications)
 tests/cloture.js          clôture + réouverture : opérations datées du mois suivant, cas réel du 01/12/2026 (25 vérifications)
 tests/rules.test.js       règles Firestore dans l'émulateur (40 cas)
@@ -60,6 +61,7 @@ node tests/auto.js
 node tests/cloture.js
 node tests/finmois.js
 node tests/phase2.js
+node tests/phase3.js
 node tests/smoke.js sauvegarde.json      # avec une « copie de secours » exportée par l'appli
 cd tests && npm install                  # une fois : émulateur Firebase (Java requis) + SDK
 npm run test:rules                       # règles Firestore
@@ -369,7 +371,14 @@ Plan : 1) analyse sans rien modifier, 2) corrections (sans changer le design ni 
   9. Dépense plus grande que les revenus prévus du mois (ou ≥ 10 000 € sans revenu prévu) : 2ᵉ appui sur « Ajouter » demandé (`dr.grosOk`).
   10-11. Mots : « Prévisionnel » → « Prévu » (aussi `data-l="Prévu"`, CSS `[data-l^="Prévu"]`), Fixe/Variable → **Prélèvement/Courante** (filtres « Prélèvements », « Courantes »), « dépenses variables » → « dépenses courantes », carte « Préparer <mois> », jour des prélèvements « le [jour] ». Les valeurs enregistrées (`fixe`, `variable`) ne changent pas.
   12. Catégories sur téléphone : colonnes `minmax(0,1.3fr) minmax(0,1fr) auto` (le réel n'est plus coupé). 13. ⚙ à côté du titre dans Bilan (`.hero-actions{order:3}`). 14. Onglets groupés sur 760 px au-delà de 900 px de large. 15. Historique : 240 mois (au lieu de 60).
-- **Phase 3** : pas commencée.
+- **Phase 3** (28/12/2026, en cours) : l'utilisateur a choisi « B avec les jauges de A » parmi 3 maquettes (A comme sur iPhone, B cahier d'écolier, C enveloppes). Branche `claude/phase3-cahier`, **pas publiée sur `main` sans son accord**.
+  - **Style « Cahier »** = `data-theme="k"`, 1er de `THEMES_UI`, **par défaut** : papier blanc à grands carreaux (fond de `body` : lignes 8/32 px + marge rouge à `--mx`), encre bleue `#1f3c88`, marge `#e2464d`, cartes sans boîte (`.card` transparente), titres soulignés d'un trait rouge (fond dégradé sous `h3` et `.fold-t`, pas `text-decoration` : il passait sous le ⓘ), pas de majuscules, onglet ouvert souligné en rouge, ＋ dessiné à l'encre. Bloc CSS en fin de `<style>` (« Phase 3 »).
+  - **Police** Atkinson Hyperlegible (Braille Institute, licence SIL OFL 1.1), 400 et 700, **intégrée en base64** (`@font-face` en tête de `<style>`, ~45 Ko) : hors connexion, rien chez un tiers. Seulement dans le style Cahier.
+  - **Passage unique au Cahier** : `themeActuel()` pose `bc_cahier` et `bc_theme='k'` la 1ʳᵉ fois ; ensuite le choix fait dans Réglages → Apparence est gardé. Les 10 autres styles restent (couleurs et cartes d'avant, nouvelle disposition de Mois).
+  - **Écran Mois** : dans `compteCard`, le bloc `.reste-bloc` (reste pour les dépenses courantes, `.reste-val` en très grand, phrase « soit X € par jour pendant N jours ») passe **en tête** ; les comptes et fins de mois sont dans `.solde-comptes`. `postesMoisCard` : liste `.pm-liste` / `.pm` (nom, « dépensé / prévu », jauge `.pm-jauge`, note « reste … » ou « dépassé de … » ou « rien de prévu ») ; en Cahier, montant dépassé **entouré au stylo rouge** (`.pm.over .pm-mt::after`).
+  - **Grand écran** (≥ 1100 px, Cahier) : `body[data-onglet="saisie"]` (posé par `render()`) → Mois sur 1040 px, reste à gauche / comptes à droite, catégories sur deux colonnes. Les autres onglets restent à 760 px (lignes lisibles).
+  - **Accessibilité** : `:focus-visible` (contour 3 px) pour tous les styles ; noms (`aria-label`) ajoutés aux champs sans étiquette (prévu, réel, type, date, catégorie, placement, compte, versements). Contraste vérifié avec axe-core (aucun défaut sur les 6 écrans à 375 et 1440 px). Restent signalés par axe (inchangés) : ⓘ placé dans le titre d'une section repliable (`summary`). Le déplacement des cartes (appui long) ne se fait pas au clavier.
+  - `tests/finmois.js` clique désormais `[data-aide="fin"]` (le 1ᵉʳ « Voir… » de la carte est maintenant celui du reste). Nouveau `tests/phase3.js` (14 vérifications).
 
 ## Décisions et demandes en attente
 

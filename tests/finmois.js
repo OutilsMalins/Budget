@@ -72,7 +72,7 @@ const seed = {
   const txt = (await p.textContent('.solde-card')).replace(/\s/g, ' ');
   verif('onglet Mois : 1 825,24 € affiché', txt.includes('1 825,24'), txt.slice(0, 400));
   verif('onglet Mois : 1 717,24 € affiché', txt.includes('1 717,24'));
-  await p.click('.fin-voir'); await p.waitForTimeout(300);
+  await p.click('[data-aide="fin"]'); await p.waitForTimeout(300);
   const det = (await p.textContent('.fin-detail')).replace(/\s/g, ' ');
   verif('« Voir le calcul » : chaque ligne du calcul', ['1 875,24', '210,00', '40,00', '100,00', '300,00', '1 825,24', '58,00', '50,00', '1 717,24'].every(x => det.includes(x)), det);
   await p.screenshot({path: path.join(out, 'finmois.png'), fullPage: false});
