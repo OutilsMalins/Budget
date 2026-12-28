@@ -42,6 +42,7 @@ tests/smoke.js            test Playwright : 5 onglets + Réglages, erreurs JS, b
 tests/auto.js             automatismes, virements programmés, suggestions, chèques
 tests/comptes.js          comptes multiples : anciennes données = mêmes soldes, CHF, virements, clôture
 tests/finmois.js          fins de mois, « Reste pour les dépenses variables » (exemple calculé à la main), préparer le mois suivant (25 vérifications)
+tests/phase2.js           corrections de la phase 2 du 28/12/2026 : double clôture, deux téléphones, montants, suppression de catégorie, « Pour bien démarrer »… (36 vérifications)
 tests/cloture.js          clôture + réouverture : opérations datées du mois suivant, cas réel du 01/12/2026 (25 vérifications)
 tests/rules.test.js       règles Firestore dans l'émulateur (40 cas)
 tests/web.test.js         page web + émulateur : inscription, foyer, invitation, import, données d'origine, version d'essai (27 vérifications)
@@ -58,6 +59,7 @@ node tests/comptes.js
 node tests/auto.js
 node tests/cloture.js
 node tests/finmois.js
+node tests/phase2.js
 node tests/smoke.js sauvegarde.json      # avec une « copie de secours » exportée par l'appli
 cd tests && npm install                  # une fois : émulateur Firebase (Java requis) + SDK
 npm run test:rules                       # règles Firestore
@@ -349,6 +351,25 @@ Quatre boutons. Chacun affiche un petit chargement mis en scène (environ 2,5 s,
 - **Styles au choix (20/11/2026)** : 10 styles (`THEMES_UI` : a Bleu-violet par défaut, b Nuit, c Corail, d Émeraude, e Graphite et or, f Océan, g Rose poudré, h Terracotta, i Aubergine, j Minimal ; sombres : b, e, i), choisis dans Réglages → Apparence (version Claude : en bas du Bilan), gardés par téléphone (`localStorage bc_theme`), appliqués par `<html data-theme>`. Chaque style redéfinit **toutes** les couleurs (variables `--page`, `--page-grad`, `--card`, `--surface`, `--ink…`, `--accent…`, `--hero…`) : fond coloré, cartes, textes, champs, barre d'onglets ; Nuit et Graphite et or sont entièrement sombres. Les règles `[data-theme] …` remplacent les couleurs écrites en dur. La carte principale y devient une « carte bancaire » colorée. L'utilisateur veut une appli **simple et qui donne envie** : peu de texte visible, les explications derrière ⓘ.
 - **Style de base (19/11/2026)** : thème sobre (tokens `:root`, bloc « Style pro » en fin de `<style>`, qui prime sur les règles plus haut). Icônes SVG (`ICON`, `svgI`) dans la barre d'onglets et les boutons ; plus d'émojis décoratifs dans les titres (ceux des noms de postes et des bilans restent : ce sont des données).
 - **Ordre `membres` / `emails` d'un foyer** : même ordre (création, `arrayUnion`, `arrayRemove`) ; « Retirer un membre » s'en sert pour retrouver l'uid.
+
+## Amélioration en 3 phases (28/12/2026, demande de l'utilisateur)
+
+Plan : 1) analyse sans rien modifier, 2) corrections (sans changer le design ni la structure des données Firebase sans demander), 3) nouvelle interface avec le skill `frontend-design` (proposer 2-3 directions, attendre son choix, ne rien publier sur l'appli sans son accord). **S'arrêter après chaque phase.**
+
+- **Phase 1 faite** : rapport de 15 points (navigateur à 375 et 1440 px, fausses données).
+- **Phase 2 faite, publiée SEULEMENT sur la version d'essai** (« fais déjà sur la version d'essai et si je suis ok, on ira pour l'appli ») : `src/` est en avance sur `index.html` (racine) — **ne pas reconstruire `index.html` tant que l'utilisateur n'a pas dit OK** ; ensuite `python3 build/build_firebase.py`.
+  1. **Double clôture** : `state.closing`, bouton bloqué (« Clôture en cours… »), refus sans réseau (`navigator.onLine===false`), message après 6 s, `finClotureEchec`. Avant : deux appuis = deux clôtures, un mois sauté.
+  2. **Deux téléphones** : `flushConfig` relit `config/main` (au plus 2,5 s, `Promise.race`) et, si une liste (`LISTES_ID`) a changé ailleurs depuis `state.base[f]` (gardé par `memoriserBase` à chaque réception), fusionne ligne par ligne et champ par champ (`fusionnerListe`, `appliquerListe` garde les mêmes objets). Clôture et réouverture écrivent sans fusion (`state.ecraser`). Structure des données inchangée. Limite : un téléphone **hors ligne** qui écrit garde l'ancien comportement (la base envoie la liste entière au retour du réseau).
+  3. `parseAmount` comprend « 1.234,56 », « 1,234.56 », « 1 234,56 » (avant : 1,23 €).
+  4. Supprimer une catégorie qui a des dépenses ce mois-ci (`delPosteCell`) : nombre et total, « Les déplacer vers » (`#delPosteVers`, « Autre » par défaut s'il existe).
+  5. Écriture refusée (droits, quota, déconnexion) → `erreurEnregistrement` (message, au plus 1 toutes les 15 s). Hors ligne n'est pas une erreur.
+  6. **« Pour bien démarrer »** (`demarrageCard`, en haut de Mois, hors `pageCartes`) : solde du compte aujourd'hui (comme « Solde aujourd'hui »), revenu par mois (1er revenu non ponctuel), bouton vers Détails → Catégories (`data-gocarte="details:postes"`). Disparaît quand les 3 sont faits, après la 1ʳᵉ clôture ou avec ✕ (`bc_demarrage_ferme`, `bc_dem_solde`).
+  7. Suggestion « surplus » reformulée (« Même en dépensant tout ce qui reste de prévu… ») + catégories déjà dépassées signalées. Bilan vide : « Pas encore de dépense ni de montant prévu ».
+  8. Archive d'un mois : deux confirmations (`delArchiveCell`, `data-delarm2`).
+  9. Dépense plus grande que les revenus prévus du mois (ou ≥ 10 000 € sans revenu prévu) : 2ᵉ appui sur « Ajouter » demandé (`dr.grosOk`).
+  10-11. Mots : « Prévisionnel » → « Prévu » (aussi `data-l="Prévu"`, CSS `[data-l^="Prévu"]`), Fixe/Variable → **Prélèvement/Courante** (filtres « Prélèvements », « Courantes »), « dépenses variables » → « dépenses courantes », carte « Préparer <mois> », jour des prélèvements « le [jour] ». Les valeurs enregistrées (`fixe`, `variable`) ne changent pas.
+  12. Catégories sur téléphone : colonnes `minmax(0,1.3fr) minmax(0,1fr) auto` (le réel n'est plus coupé). 13. ⚙ à côté du titre dans Bilan (`.hero-actions{order:3}`). 14. Onglets groupés sur 760 px au-delà de 900 px de large. 15. Historique : 240 mois (au lieu de 60).
+- **Phase 3** : pas commencée.
 
 ## Décisions et demandes en attente
 
