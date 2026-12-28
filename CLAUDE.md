@@ -41,7 +41,7 @@ tests/stub-claude.js      fausse base de données pour tester la source dans un 
 tests/smoke.js            test Playwright : 5 onglets + Réglages, erreurs JS, boucle de rendu, captures
 tests/auto.js             automatismes, virements programmés, suggestions, chèques
 tests/comptes.js          comptes multiples : anciennes données = mêmes soldes, CHF, virements, clôture
-tests/finmois.js          fins de mois et « Reste pour les dépenses variables » sur un exemple calculé à la main (20 vérifications)
+tests/finmois.js          fins de mois, « Reste pour les dépenses variables » (exemple calculé à la main), préparer le mois suivant (25 vérifications)
 tests/cloture.js          clôture + réouverture : opérations datées du mois suivant, cas réel du 01/12/2026 (25 vérifications)
 tests/rules.test.js       règles Firestore dans l'émulateur (40 cas)
 tests/web.test.js         page web + émulateur : inscription, foyer, invitation, import, données d'origine, version d'essai (27 vérifications)
@@ -224,6 +224,7 @@ Demande de l'utilisateur : l'onglet Budget « ne sert plus à rien », Mois doit
 - Anciens onglets mémorisés (`bc_tab`) : `budget` et `comptes` → `details`. `pageBudget` retirée.
 - **Clôture** : `closePanel` contient « Préparez <mois suivant> » = `prochainCard()` (montant prévu modifiable pour chaque revenu et catégorie, avec « prévu, réel » du mois clos ; écrit dans `prochain[mois suivant]`, appliqué à la clôture ; « ↺ Reprendre les montants » s'il a été modifié).
 - Tutoriel mis à jour (étapes vers Détails, Épargne, ⚙).
+- **Préparer le mois suivant à tout moment** (28/12/2026, l'utilisateur : « je ne peux plus préparer le mois prochain maintenant », il veut pouvoir commencer quand il veut **et** garder la proposition à la clôture) : carte `prochain` « Préparer le mois prochain » **toujours** dans Détails (repliée, « commencé » à droite s'il y a déjà des montants ; avant : seulement en mode avancé ou si déjà remplie) + bouton « Préparer <mois suivant> » (`data-goprochain`) à côté de « Clôturer » dans Bilan, qui ouvre la carte. Mêmes données `prochain[mois suivant]` : la clôture les propose déjà remplis.
 
 ### Fins de mois de l'onglet Mois (15/12/2026, l'utilisateur : « j'ai l'impression que c'est faux »)
 

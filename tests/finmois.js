@@ -107,6 +107,20 @@ const seed = {
   await p.screenshot({path: path.join(out, 'reste.png'), fullPage: true});
   verif('« Mes postes ce mois » : Canapé (sans montant prévu) visible', (await p.textContent('[data-cw="postes"]')).includes('Canapé'));
 
+  /* Préparer le mois suivant à tout moment (28/12/2026), et toujours proposé à la clôture */
+  await p.click('[data-tab="details"]'); await p.waitForTimeout(300);
+  verif('Détails : carte « Préparer le mois prochain » toujours là', !!(await p.$('[data-cw="prochain"]')));
+  await p.click('[data-tab="bilan"]'); await p.waitForTimeout(300);
+  verif('Bilan : bouton « Préparer Février 2030 »', ((await p.textContent('[data-goprochain]')) || '').includes('Février 2030'));
+  await p.click('[data-goprochain]'); await p.waitForTimeout(400);
+  verif('le bouton ouvre Détails avec la carte dépliée', await p.evaluate(() => state.tab === 'details' && !!document.querySelector('[data-cw="prochain"] [data-pn="lignes:l4"]')));
+  await p.fill('[data-cw="prochain"] [data-pn="lignes:l4"]', '450'); await p.waitForTimeout(200);
+  await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.waitForTimeout(500);
+  verif('montant prévu enregistré pour février', await p.evaluate(() => state.data.prochain['2030-02'].lignes.l4 === 450), await p.evaluate(() => JSON.stringify(state.data.prochain)));
+  await p.click('[data-tab="bilan"]'); await p.waitForTimeout(300);
+  await p.click('#closeMonthBtn'); await p.waitForTimeout(300);
+  verif('à la clôture : « Préparez » propose le montant déjà saisi', await p.evaluate(() => { var i = document.querySelector('.close-panel [data-pn="lignes:l4"]'); return !!i && i.value.replace(',', '.').indexOf('450') === 0; }));
+
   verif('aucune erreur JavaScript', errors.length === 0, errors.join(' | '));
   await browser.close();
   console.log(ok ? '\nTOUT EST BON' : '\nDES VÉRIFICATIONS ONT ÉCHOUÉ');
