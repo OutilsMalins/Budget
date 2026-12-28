@@ -43,6 +43,7 @@ tests/auto.js             automatismes, virements programmés, suggestions, chè
 tests/comptes.js          comptes multiples : anciennes données = mêmes soldes, CHF, virements, clôture
 tests/finmois.js          fins de mois, « Reste pour les dépenses variables » (exemple calculé à la main), préparer le mois suivant (25 vérifications)
 tests/phase3.js           style Cahier par défaut, passage unique, police, écran Mois (reste en tête, jauges, cercle rouge), 1440 px, clavier (14 vérifications)
+tests/phase2b.js          tutoriel court, « Mes montants prévus », déjà reçu / déjà prélevé, montants (30 vérifications)
 tests/phase2.js           corrections de la phase 2 du 28/12/2026 : double clôture, deux téléphones, montants, suppression de catégorie, « Pour bien démarrer »… (36 vérifications)
 tests/cloture.js          clôture + réouverture : opérations datées du mois suivant, cas réel du 01/12/2026 (25 vérifications)
 tests/rules.test.js       règles Firestore dans l'émulateur (40 cas)
@@ -62,6 +63,7 @@ node tests/cloture.js
 node tests/finmois.js
 node tests/phase2.js
 node tests/phase3.js
+node tests/phase2b.js
 node tests/smoke.js sauvegarde.json      # avec une « copie de secours » exportée par l'appli
 cd tests && npm install                  # une fois : émulateur Firebase (Java requis) + SDK
 npm run test:rules                       # règles Firestore
@@ -380,6 +382,16 @@ Plan : 1) analyse sans rien modifier, 2) corrections (sans changer le design ni 
   - **Grand écran** (≥ 1100 px, Cahier) : `body[data-onglet="saisie"]` (posé par `render()`) → Mois sur 1040 px, reste à gauche / comptes à droite, catégories sur deux colonnes. Les autres onglets restent à 760 px (lignes lisibles).
   - **Accessibilité** : `:focus-visible` (contour 3 px) pour tous les styles ; noms (`aria-label`) ajoutés aux champs sans étiquette (prévu, réel, type, date, catégorie, placement, compte, versements). Contraste vérifié avec axe-core (aucun défaut sur les 6 écrans à 375 et 1440 px). Restent signalés par axe (inchangés) : ⓘ placé dans le titre d'une section repliable (`summary`). Le déplacement des cartes (appui long) ne se fait pas au clavier.
   - `tests/finmois.js` clique désormais `[data-aide="fin"]` (le 1ᵉʳ « Voir… » de la carte est maintenant celui du reste). Nouveau `tests/phase3.js` (14 vérifications).
+
+## Deuxième amélioration en 3 phases (28/12/2026, même plan que la première)
+
+- **Phase 1 faite** : rapport de 11 points (navigateur à 320, 375 et 1440 px, fausses données, budget vide et rempli).
+- **Phase 2 (« phase 2b ») faite**, demande de l'utilisateur : régler le tutoriel « pour que la personne n'ait pas envie de passer », rendre « Remplir mes catégories » engageant (c'est là qu'une nouvelle personne abandonnait), et corriger les points 1 à 11. Branche `claude/phase2b-simplifier`, publiée **sur la version d'essai seulement** (`index.html` inchangé, en attente de son accord). Aucune donnée nouvelle dans Firebase.
+  - **Tutoriel** (`tutoEtapes`) : 6 étapes au lieu de 12 (« Votre budget est prêt 🎉 » ; le reste à dépenser ; ＋ ; salaire et prélèvements dans Détails ; Clôturer + question PDF ; Épargne et ⚙). Ne démarre plus dès la création du budget : il attend que « Pour bien démarrer » soit fini ou fermé (`demarrageEnCours()`). 1er écran : « Faire le tour » / « Pas maintenant » (message : à revoir dans Réglages).
+  - **« Mes montants prévus »** (`remplirCard`, `state.remplir`, bouton `data-remplir`) : page à part sur Mois (rien d'autre affiché), un champ par catégorie groupé Prélèvements / Dépenses courantes / Épargne, bilan collant en haut mis à jour à chaque chiffre (`remplirBilanHtml` : « N sur M remplies », revenus − prévu = il reste / il manque), Entrée passe au champ suivant, « C'est fait ». Remplace le passage par Détails → 12 fiches.
+  - **Point 1 (double compte)** : « Combien gagnez-vous ? » a deux boutons « Déjà reçu ce mois-ci » / « Pas encore reçu » ; chaque prélèvement de « Mes montants prévus » a « déjà prélevé ce mois-ci ». `demGarderSolde(fn)` : pendant le 1er mois (`bc_dem_solde` posé et aucun mois archivé), le solde donné reste le même (on corrige `report`), car il contient déjà ces sommes.
+  - 2 : « Puiser » seulement si le livret le mieux garni a de l'argent, jamais plus que son solde ; « Il manquera… » s'affiche même sans livret. 3 : sans aucun prévu de dépenses courantes, plus de « 0,00 € — plus rien à dépenser » mais une invitation (`.reste-vide`). 4 : `.reste-val` a `--n` (nombre de caractères) et une taille `min(…, calc(largeur / n))`. 5 : `parseAmount` comprend « 1.234 » (= 1 234) et « −50 » ; un montant avec des lettres (`montantInvalide`) n'est jamais enregistré (écouteurs `input`/`change` en capture sur `inputmode="decimal"`, message). 6-7 : Ajouter dit « Indiquez le montant » ; « -20 » n'est plus changé en dépense de 20 € (renvoi vers « Remboursement »). 9 : Catégories en fiche réduite (nom, prévu, réel, reste) ; type, besoin/envie, compte et corbeille derrière « ⋯ » (`state.posteOuvert`, `data-posteouvrir`, `tr.compact`/`tr.ouvert`) ; tri et filtres gardés. 10 : `eur`, `eur0`, `money` n'affichent jamais « −0,00 € ». 11 : « 🛒 Variables » → « 🛒 Dépenses courantes ».
+  - Tests : nouveau `tests/phase2b.js` (30 vérifications) ; `auto.js` (tutoriel 6 étapes) et `phase2.js` (« ⋯ » avant la corbeille, page des montants) mis à jour. `web.test.js` : 42/42 sur 3 passages sur 4 (même étape intermittente qu'avant).
 
 ## Décisions et demandes en attente
 

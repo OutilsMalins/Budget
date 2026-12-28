@@ -109,6 +109,7 @@ function seed(){
   /* 4. supprimer une catégorie qui a des dépenses */
   p = await ouvrir(seed());
   await p.evaluate(() => { state.tab = 'details'; state.sec = Object.assign(state.sec || {}, {'b-postes': true}); render(); });
+  await p.click('[data-posteouvrir="l5"]'); await p.waitForTimeout(200);   /* fiche réduite (phase 2b) : la corbeille est derrière « ⋯ » */
   await p.click('[data-del="l:l5"]'); await p.waitForTimeout(200);
   const q = await p.evaluate(() => { var e = document.querySelector('.del-poste'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
   verif('4. la confirmation dit combien de dépenses sont dans le poste', /2 dépenses de ce mois \(45,00\s€\)/.test(q), q);
@@ -151,13 +152,13 @@ function seed(){
   verif('6. carte « Pour bien démarrer » (0/3) sur Mois', await p.evaluate(() => /Pour bien démarrer\s*\(0\/3\)/.test(document.body.innerText)), await p.evaluate(() => (document.querySelector('.demarrage h3')||{}).innerText));
   await p.fill('#demSolde', '1 250,00'); await p.click('#demSoldeOk'); await p.waitForTimeout(400);
   verif('6. solde du compte : 1 250 €', await p.evaluate(() => Math.abs(totals().totalComptes - 1250) < 0.01), await p.evaluate(() => totals().totalComptes));
-  await p.fill('#demRevenu', '1900'); await p.press('#demRevenu', 'Enter'); await p.waitForTimeout(400);
+  await p.fill('#demRevenu', '1900'); await p.click('#demRevenuPas'); await p.waitForTimeout(400);
   verif('6. revenu prévu : 1 900 €', (await store(p, 'config/main')).revenus[0].budget === 1900);
   verif('6. 2/3', await p.evaluate(() => /Pour bien démarrer\s*\(2\/3\)/.test(document.body.innerText)));
-  await p.click('[data-gocarte="details:postes"]'); await p.waitForTimeout(400);
-  verif('6. « Remplir mes catégories » ouvre Détails → Catégories', await p.evaluate(() => state.tab === 'details' && !!document.querySelector('#postesTable')));
-  await p.fill('[data-budget-for="l4"]', '300'); await p.press('[data-budget-for="l4"]', 'Tab'); await p.waitForTimeout(600);
-  await p.evaluate(() => { state.tab = 'saisie'; render(); }); await p.waitForTimeout(300);
+  await p.click('[data-remplir]'); await p.waitForTimeout(400);
+  verif('6. « Remplir mes catégories » ouvre la page « Mes montants prévus » sur Mois', await p.evaluate(() => state.tab === 'saisie' && !!document.querySelector('#remplirCard')));
+  await p.fill('[data-rp="l4"]', '300'); await p.waitForTimeout(600);
+  await p.click('#remplirOk'); await p.waitForTimeout(300);
   verif('6. la carte disparaît une fois les 3 étapes faites', await p.evaluate(() => !document.querySelector('.demarrage')));
   await p.close();
 

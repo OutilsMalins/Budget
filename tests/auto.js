@@ -150,10 +150,10 @@ await p.click('[data-tab="ajout"]'); await p.waitForTimeout(200); await p.click(
     else break;
     await p.waitForTimeout(200); etapes++;
   }
-  verif('tutoriel : 12 étapes', etapes === 12, etapes);
+  verif('tutoriel : 6 étapes (raccourci, phase 2b)', etapes === 6, etapes);
   verif('tutoriel : chaque étape entoure l\'endroit dont elle parle', !sansCible.length, 'sans cible : ' + sansCible.join(','));
   verif('tutoriel : question PDF → réponse gardée', (await p.evaluate(() => localStorage.getItem('bc_pdfauto'))) === '1');
-  verif('tutoriel : dernière étape sur Réglages', await p.evaluate(() => state.tab === 'reglages'));
+  verif('tutoriel : dernière étape montre ⚙ et Épargne', await p.evaluate(() => !!document.querySelector('.hero-gear.tuto-cible')));
   await p.click('#tutoSuiv'); await p.waitForTimeout(300);
   verif('tutoriel : fermé et mémorisé', !(await p.$('.tuto-carte')) && (await p.evaluate(() => localStorage.getItem('bc_tuto_vu'))) === '1');
   await p.evaluate(() => { render(); }); await p.waitForTimeout(200);
