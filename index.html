@@ -1240,7 +1240,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "796315baac", BC_DATE = "21/12/2026", BC_BUILD = 1797877683;
+var BC_VERSION = "f29ae3c915", BC_DATE = "28/12/2026", BC_BUILD = 1798464462;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -2826,7 +2826,7 @@ function render(){
 
   /* en-tête commun aux deux pages */
   html += '<div class="hero"><div>'+(state.editMois ? '<input class="month-edit" id="monthInput" value="'+escapeAttr(d.monthLabel)+'">' : '<h1 class="month-title" id="monthTitle">'+escHtml(d.monthLabel)+'</h1><button type="button" class="month-pen" id="monthPen" aria-label="Renommer le mois" title="Renommer le mois">✎</button>')+'<div class="sub">'+({saisie:'Le résumé de votre mois.', details:'Tout le détail du mois : revenus, prélèvements, dépenses, catégories, comptes.', comptes:'Vos comptes, vos virements.', reglages:'Automatismes, apparence et compte.', ajout:'Notez ici tout ce qui se passe sur vos comptes.', epargne:'Vos livrets, vos placements, et de l\'aide pour choisir.', budget:'Votre budget prévu : revenus, postes, épargne et placements.', bilan:'Le point sur le mois et l\'historique.'}[state.tab]||'')+'</div></div>'+
-    (state.tab==='bilan' ? '<div class="hero-actions"><button class="btn btn-ghost" id="closeMonthBtn">Clôturer '+escapeAttr(d.monthLabel)+'</button></div>' : '')+
+    (state.tab==='bilan' ? '<div class="hero-actions"><button class="btn btn-ghost" id="closeMonthBtn">Clôturer '+escapeAttr(d.monthLabel)+'</button><button class="btn btn-ghost" data-goprochain="1">Préparer '+escHtml(labelFromKey(nextKey(d.moisCle)))+'</button></div>' : '')+
     '<div class="hero-droite">'+(window.BC_HOOKS && BC_HOOKS.heroBtn ? BC_HOOKS.heroBtn() : '')+
     '<button type="button" class="hero-gear'+(state.tab==='reglages'?' on':'')+(state.tuto!=null && state.tab==='reglages'?' tuto-hl':'')+'" data-tab="reglages" aria-label="Réglages" title="Réglages">'+ICON.gear+'</button></div></div>';
   if(state.confirmClose && state.tab==='bilan') html += closePanel();
@@ -3216,8 +3216,9 @@ function pageDetails(){
   ];
   /* taux de change : avec les fonctions avancées, ou dès qu'un taux manque */
   if(avance() || devisesUtilisees().some(tauxManquant)) L.push(['taux', 'Taux de change', tauxCard]);
-  /* prévisionnel du mois prochain : se prépare à la clôture ; ici avec les fonctions avancées ou s'il contient déjà des montants */
-  if(avance() || aPlan) L.push(['prochain', 'Prévisionnel du mois prochain', function(){ return plier('prochain', prochainCard()); }]);
+  /* prévisionnel du mois prochain : toujours disponible ici (21/12/2026 : « commencer dès que j'en ai envie »),
+     et toujours proposé au moment de clôturer */
+  L.push(['prochain', 'Préparer le mois prochain', function(){ return plier('prochain', prochainCard(), aPlan ? 'commencé' : ''); }]);
   return pageCartes('details', L);
 }
 /* Transforme une carte « <div class="card"><h3>titre</h3>contenu</div> » en carte repliable :
@@ -6511,6 +6512,11 @@ function wireEvents(){
   function allerComptes(){ state.tab = 'details'; state.sec = state.sec || {}; state.sec['b-cpts'] = true; try{ localStorage.setItem('bc_tab', 'details'); }catch(e){} }
   Array.prototype.forEach.call(document.querySelectorAll('[data-cptgo]'), function(b){
     b.onclick = function(){ allerComptes(); state.cptOpen = b.getAttribute('data-cptgo'); render(); var el = document.querySelector('[data-cptopen="'+state.cptOpen+'"]'); if(el) el.scrollIntoView({block:'center'}); };
+  });
+  /* « Préparer <mois suivant> » : ouvre la carte dans Détails */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-goprochain]'), function(b){
+    b.onclick = function(){ allerA('details'); state.sec = state.sec || {}; state.sec['b-prochain'] = true; try{ localStorage.setItem('bc_sec', JSON.stringify(state.sec)); }catch(e){} render();
+      var el = document.querySelector('[data-cw="prochain"]'); if(el) el.scrollIntoView({block:'start'}); };
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-govir]'), function(b){
     b.onclick = function(){ state.tab = 'ajout'; state.addMode = 'virement'; try{ localStorage.setItem('bc_tab', 'ajout'); localStorage.setItem('bc_addmode', 'virement'); }catch(e){} render(); window.scrollTo(0,0); var el = document.getElementById('virMontant'); if(el) el.focus(); };
