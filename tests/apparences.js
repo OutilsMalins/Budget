@@ -61,6 +61,28 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   verif('Cahier : reste 200,00 €', resteK === '200,00 €', resteK);
   await p.close();
 
+  /* style de départ : Réservoir pour un nouveau téléphone ; Cahier (une fois) pour un téléphone déjà utilisé ; un choix fait est gardé */
+  async function ouvrirBrut(cles){
+    const q = await browser.newPage({viewport: {width: 375, height: 900}});
+    q.on('pageerror', e => errors.push('départ : ' + e.message));
+    await q.addInitScript(([s, c]) => { window.__initStore = s; if(!sessionStorage.getItem('fait')){ localStorage.clear(); for(const k in c) localStorage.setItem(k, c[k]); sessionStorage.setItem('fait', '1'); } }, [seed, cles]);
+    await q.clock.setFixedTime(new Date(AUJ));
+    await q.goto('file://' + page); await q.waitForTimeout(1200);
+    return q;
+  }
+  const th = q => q.evaluate(() => document.documentElement.getAttribute('data-theme'));
+  p = await ouvrirBrut({});
+  verif('nouveau téléphone : style de départ « Réservoir »', (await th(p)) === 'm', await th(p));
+  await p.reload(); await p.waitForTimeout(1000);
+  verif('nouveau téléphone, 2e ouverture : toujours Réservoir', (await th(p)) === 'm');
+  await p.close();
+  p = await ouvrirBrut({bc_tuto_vu: '1'});
+  verif('téléphone déjà utilisé (tutoriel vu, sans style) : Cahier', (await th(p)) === 'k', await th(p));
+  await p.close();
+  p = await ouvrirBrut({bc_cahier: '1', bc_theme: 'c'});
+  verif('style déjà choisi (Corail) : gardé', (await th(p)) === 'c', await th(p));
+  await p.close();
+
   /* A. Calendrier */
   p = await ouvrir(375, 'l');
   const cal = await p.evaluate(() => {
