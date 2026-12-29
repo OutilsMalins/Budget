@@ -14,7 +14,7 @@
   - `essai/index.html` = la version d'essai (`python3 build/build_firebase.py --essai`), qui n'ouvre jamais les données d'origine.
   Le script remplace des morceaux de texte précis ; s'il s'arrête, mettre à jour la chaîne dans le script. Il écrit aussi `manifest.json`.
 - **Firebase** (projet `budget-familial-713e2`, formule gratuite) : connexion e-mail + mot de passe, données dans Firestore.
-  - `config/main` : réglages et lignes du mois (`revenus`, `lignes` = catégories, `epargnes`, `comptes`, `report`, `prochain`…) ;
+  - `config/main` : réglages et lignes du mois (`revenus`, `lignes` = catégories, `epargnes`, `comptes`, `report`, `prochain`…) ; une catégorie peut avoir un `groupe` facultatif (texte, ex. « Abonnements ») ;
   - `depenses`, `versements`, `transferts` : opérations du mois ; `mois/{AAAA-MM}` : mois clôturés ;
   - données d'origine du couple à la racine ; autres budgets dans `foyers/{id}/…` ; `users/{uid}`, `invitations/{email}`.
   - Règles de sécurité : copie dans `firestore.rules` (adresses factices ; les vraies se collent dans la console Firebase, jamais dans le dépôt).
@@ -24,7 +24,7 @@
   ```bash
   node tests/smoke.js        # 6 écrans, erreurs, boucle de rendu
   node tests/comptes.js && node tests/auto.js && node tests/cloture.js && node tests/finmois.js
-  node tests/phase2.js && node tests/phase3.js && node tests/phase2b.js && node tests/apparences.js
+  node tests/phase2.js && node tests/phase3.js && node tests/phase2b.js && node tests/apparences.js && node tests/groupes.js
   cd tests && npm install && npm run test:rules && npm run test:web   # émulateur Firebase
   ```
 - Pièges : un champ de moins de 16 px fait zoomer l'iPhone ; vérifier « 0 rendu en 1,5 s sans rien toucher » (`smoke.js`) ; pas d'accès réseau ici aux taux de change ni à la bibliothèque PDF.
@@ -60,6 +60,7 @@
 - **Fait** : comptes multiples et devises (CHF…), virements, portefeuilles partagés, onglets Mois · Détails · ＋ Ajouter · Épargne · Bilan, clôture et réouverture d'un mois, analyses, PDF, tutoriel court, « Mes montants prévus », style Cahier par défaut.
 - **29/12/2026** : 10 apparences (Cahier, Calendrier, Réservoir, Ticket, Bleu-violet, Nuit, Corail, Émeraude, Graphite et or, Rose poudré) , publiées sur l'appli et l'essai. **Réservoir = style de départ** d'un nouveau téléphone (choisi comme le plus simple pour débuter) ; un téléphone déjà utilisé garde son style (`themeActuel`).
 - **29/12/2026** : informations légales (mentions légales, confidentialité, conditions d'utilisation) dans une fenêtre lisible sans compte : liens sur l'écran de connexion, carte dans Réglages, phrase « 15 ans ou plus… vous acceptez » à l'inscription. Publiées sur l'appli et l'essai.
+- **29/12/2026** : groupes de catégories (ex. Netflix + Amazon Prime = « Abonnements ») : champ Groupe dans « ⋯ » d'une catégorie (prélèvements et courantes seulement), tri « Par groupe » avec total, repli, renommer, défaire ; regroupés aussi dans ＋ Ajouter, Bilan et PDF. Écran Mois inchangé (à ajouter plus tard si voulu). Publiés sur l'appli et l'essai.
 - **Ensuite (priorités)** : suppression automatique des comptes inactifs depuis 2 ans, **reportée par l'utilisateur mais à faire avant novembre 2028** (le texte la promet). Formule gratuite = pas de serveur : idée proposée, un robot GitHub Actions mensuel avec une clé de service dans les secrets GitHub.
 - **Plus tard** : import du relevé de la banque (CSV) ; surveiller les quotas Firebase gratuits ; peut-être des courbes mois par mois (refusées avant, à reconsidérer).
 - Pas testé sur un vrai iPhone ni sur le vrai projet Firebase (tests avec l'émulateur). Un test de `web.test.js` échoue parfois (« supprimer un portefeuille d'essai »), cause non trouvée.
