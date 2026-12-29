@@ -82,6 +82,15 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
 
   /* --- Alice : nouveau compte, nouveau budget --- */
   const A = await nouvellePage();
+  /* informations légales lisibles sans compte (29/12/2026) */
+  verif('connexion : liens Mentions légales / Confidentialité / Conditions', await jusqua(async () => (await A.$$('.auth-legal [data-legal]')).length === 3));
+  await A.click('.auth-legal [data-legal="confidentialite"]');
+  verif('la fenêtre « Informations légales » s\'ouvre sans compte', await jusqua(async () => !!(await A.$('#legalPane #legal-confidentialite')) && (await A.textContent('#legalPane')).includes('15 ans')));
+  await A.keyboard.press('Escape');
+  verif('Échap ferme la fenêtre', await jusqua(async () => !(await A.$('#legalPane'))));
+  await A.click('#lgSwitch');
+  verif('création de compte : « 15 ans ou plus » et conditions à accepter', await jusqua(async () => (await A.textContent('.auth-foot')).includes('15 ans ou plus') && !!(await A.$('.auth-foot [data-legal="conditions"]'))));
+  await A.click('#lgSwitch');
   await creerCompte(A, 'alice@test.fr');
   verif('Alice : écran de bienvenue', await jusqua(() => A.$('#bvCreer')));
   await A.click('#bvCreer');

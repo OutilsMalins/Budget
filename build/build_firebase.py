@@ -82,6 +82,8 @@ EXTRA_CSS = r"""
   .prof-btn .i{width:20px; height:20px;}
   .auth-wrap{max-width:420px; margin:36px auto 0;}
   .auth-logo{width:52px; height:52px; border-radius:14px; background:var(--accent); color:#fff; font-size:28px; font-weight:750; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;}
+  .auth-legal{margin-top:14px;} .auth-legal .legal-liens{justify-content:center;}
+  .auth-foot .link-btn{padding:0; font-size:inherit; display:inline; vertical-align:baseline;}
   .auth-wrap h1{font-size:22px; text-align:center; margin:0 0 4px;}
   .auth-wrap .sub{color:var(--ink-muted); text-align:center; font-size:13.5px; margin-bottom:18px;}
   .auth-form{display:flex; flex-direction:column; gap:10px;}
@@ -287,7 +289,8 @@ function showLogin(msg, okMsg){
     '<div class="auth-msg'+(okMsg?' ok':'')+'" id="lgMsg">'+esc(okMsg||msg||'')+'</div>'+
     (cre ? '' : '<div class="auth-alt"><button type="button" class="link-btn" id="lgReset">Mot de passe oublié ?</button></div>')+
     '<div class="auth-alt">'+(cre ? 'Déjà un compte ? <button type="button" class="link-btn" id="lgSwitch">Se connecter</button>' : 'Pas encore de compte ? <button type="button" class="link-btn" id="lgSwitch">Créer un compte</button>')+'</div>'+
-    (cre ? '<div class="auth-foot">Vos données de budget sont enregistrées dans une base Firebase (Google), accessibles seulement aux membres de votre foyer. L\'appli n\'est reliée à aucune banque.</div>' : '')+
+    (cre ? '<div class="auth-foot">Vos données de budget sont enregistrées dans une base Firebase (Google, en Europe), accessibles seulement aux membres de votre foyer. L\'appli n\'est reliée à aucune banque.<br>En créant un compte, vous confirmez avoir <b>15 ans ou plus</b> et acceptez les <button type="button" class="link-btn" data-legal="conditions">conditions d\'utilisation</button> et la <button type="button" class="link-btn" data-legal="confidentialite">politique de confidentialité</button>.</div>' : '')+
+    '<div class="auth-legal">'+(window.legalLiens ? legalLiens() : '')+'</div>'+
     '</div></div>';
   $('lgSwitch').onclick = function(){ vueAuth = cre ? 'login' : 'signup'; showLogin(); };
   $('loginForm').onsubmit = function(ev){

@@ -48,7 +48,8 @@
 ## Règles propres à cette appli
 - **Priorités : 1) ne jamais perdre de données, 2) des chiffres justes.** Toute évolution doit continuer à lire les anciennes données.
 - **Ne toucher qu'à l'appli Budget** (dépôt `OutilsMalins/Budget`). Ne jamais modifier ni relier aucune autre appli trouvée (dont `OutilsMalins/factures`).
-- **Le dépôt est public** : aucun montant réel, aucune adresse e-mail réelle.
+- **Le dépôt est public** : aucun montant réel, aucune adresse e-mail réelle. **Seule exception, voulue par l'utilisateur** : son nom et son e-mail d'éditeur dans les informations légales (`legalHtml`). Pas d'adresse postale ni de téléphone (refusés).
+- **Informations légales** : âge minimum 15 ans ; données Firestore en Europe (eur3) ; comptes supprimés après 2 ans sans connexion (promis dans le texte). Textes à faire relire par un juriste ; tout changement de fonctionnement touchant aux données doit être reporté dans ces textes.
 - **Ne rien inventer** : chiffres, classements et suggestions viennent des vraies saisies ; pas de conseil présenté comme une certitude. Seuls des chiffres publics officiels sont permis (ex. plafond du Livret A), marqués « à revérifier ».
 - **Aides Épargne et Investissement** : informations générales seulement, jamais de conseil personnalisé (réservé aux conseillers agréés), jamais de taux chiffré, avec l'avertissement.
 - **Mise à jour des téléphones** : toujours le bandeau, chaque personne appuie elle-même ; jamais de rechargement automatique.
@@ -58,7 +59,8 @@
 ## Où on en est
 - **Fait** : comptes multiples et devises (CHF…), virements, portefeuilles partagés, onglets Mois · Détails · ＋ Ajouter · Épargne · Bilan, clôture et réouverture d'un mois, analyses, PDF, tutoriel court, « Mes montants prévus », style Cahier par défaut.
 - **29/12/2026** : 10 apparences (Cahier, Calendrier, Réservoir, Ticket, Bleu-violet, Nuit, Corail, Émeraude, Graphite et or, Rose poudré) , publiées sur l'appli et l'essai. **Réservoir = style de départ** d'un nouveau téléphone (choisi comme le plus simple pour débuter) ; un téléphone déjà utilisé garde son style (`themeActuel`).
-- **Ensuite (priorités)** : mentions légales et politique de confidentialité (RGPD, à faire relire) ; suppression automatique des comptes inactifs.
+- **29/12/2026** : informations légales (mentions légales, confidentialité, conditions d'utilisation) dans une fenêtre lisible sans compte : liens sur l'écran de connexion, carte dans Réglages, phrase « 15 ans ou plus… vous acceptez » à l'inscription. Publiées sur l'essai ; appli principale en attente d'accord.
+- **Ensuite (priorités)** : suppression automatique des comptes inactifs depuis 2 ans, **reportée par l'utilisateur mais à faire avant novembre 2028** (le texte la promet). Formule gratuite = pas de serveur : idée proposée, un robot GitHub Actions mensuel avec une clé de service dans les secrets GitHub.
 - **Plus tard** : import du relevé de la banque (CSV) ; surveiller les quotas Firebase gratuits ; peut-être des courbes mois par mois (refusées avant, à reconsidérer).
 - Pas testé sur un vrai iPhone ni sur le vrai projet Firebase (tests avec l'émulateur). Un test de `web.test.js` échoue parfois (« supprimer un portefeuille d'essai »), cause non trouvée.
 
