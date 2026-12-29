@@ -24,6 +24,7 @@ Toute l'interface est **en français**.
 - **Fusionner soi-même** (15/12/2026, demande de l'utilisateur : « fais tout seul, comme ça j'ai rien à faire ») : une fois les tests passés, ouvrir la demande de modification **et la fusionner soi-même** (`gh api -X PUT repos/OutilsMalins/Budget/pulls/<n>/merge -f merge_method=merge`), puis vérifier la publication GitHub Pages. Ne pas fusionner si un test échoue (le dire à l'utilisateur). La mise à jour sur les téléphones reste au bandeau « Mettre à jour » (chaque personne appuie elle-même, demande de l'utilisateur).
 - Les données sont personnelles et financières. Ne jamais les mettre dans le code, dans le dépôt ou dans un service externe. **Le dépôt est public** : pas de montants réels, pas d'adresses e-mail (les règles Firestore du dépôt gardent des adresses factices).
 - **Ne jamais modifier l'appli factures (`OutilsMalins/factures`) ni la relier à l'appli budget** (demande explicite de l'utilisateur). Les deux applis restent totalement indépendantes.
+- **Ne toucher qu'à l'appli Budget (dépôt `OutilsMalins/Budget`)** (29/12/2026, demande de l'utilisateur : « Il ne doit toucher que l'appli Budget pas les autres »). Aucun autre dépôt, aucune autre appli de l'utilisateur : ni les modifier, ni y publier, ni les relier à Budget, même si une tâche semble le demander. En cas de doute, demander d'abord.
 - **Ne jamais perdre les données de l'utilisateur.** Toute évolution du format doit rester compatible avec les données existantes (voir « Comptes » : les anciens champs sont toujours lus).
 
 ## Fichiers
