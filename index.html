@@ -1360,6 +1360,26 @@
     [data-theme="k"] body[data-onglet="saisie"] .pm:first-child{padding-top:8px;}
   }
   [data-theme="k"] .tuto-cible{box-shadow:0 0 0 3px var(--marge), 0 0 0 8px rgba(226,70,77,.22);}
+  /* informations légales (fenêtre par-dessus la page) */
+  #legalPane{position:fixed; inset:0; z-index:200; background:rgba(15,20,30,.45); display:flex; align-items:flex-end; justify-content:center; padding-top:env(safe-area-inset-top, 0px);}
+  #legalPane .legal-box{background:var(--card, #fff); color:var(--ink, #1b1d3a); width:100%; max-width:720px; max-height:92vh; border-radius:18px 18px 0 0; display:flex; flex-direction:column; box-shadow:0 -8px 30px rgba(0,0,0,.25);}
+  @media (min-width:761px){ #legalPane{align-items:center;} #legalPane .legal-box{border-radius:18px; max-height:86vh;} }
+  #legalPane .legal-head, #legalPane .legal-nav{flex:0 0 auto;}
+  #legalPane .legal-head{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 16px 8px; font-size:17px;}
+  #legalPane .legal-close{border:0; background:var(--surface, #f2f4f6); color:var(--ink, #222); width:40px; height:40px; border-radius:50%; font-size:17px; cursor:pointer;}
+  #legalPane .legal-nav{display:flex; gap:6px; padding:0 12px 10px; overflow-x:auto; border-bottom:1px solid var(--line, #e3e5e8);}
+  #legalPane .legal-nav button{border:1px solid var(--border, #ccd); background:var(--card, #fff); color:var(--ink-2, #333); border-radius:999px; padding:7px 12px; font-size:14px; white-space:nowrap; cursor:pointer; font-family:inherit;}
+  @media (max-width:400px){ #legalPane .legal-nav button{padding:6px 9px; font-size:13.5px;} }
+  #legalPane .legal-nav button.on{background:var(--accent, #333); color:var(--accent-ink, #fff); border-color:transparent;}
+  #legalPane .legal-corps{flex:1 1 auto; min-height:0; overflow-y:auto; padding:6px 18px calc(24px + env(safe-area-inset-bottom, 0px)); font-size:15px; line-height:1.5; -webkit-overflow-scrolling:touch; position:relative;}
+  #legalPane .legal-corps h2{font-size:20px; margin:18px 0 6px;}
+  #legalPane .legal-corps h3{font-size:16px; margin:14px 0 4px;}
+  #legalPane .legal-corps p, #legalPane .legal-corps li{margin:4px 0; max-width:68ch;}
+  #legalPane .legal-corps ul, #legalPane .legal-corps ol{padding-left:20px; margin:4px 0;}
+  #legalPane .legal-corps a{color:var(--accent, #1f3c88);}
+  #legalPane .legal-maj{color:var(--ink-muted, #666); font-size:13.5px;}
+  .legal-liens{display:flex; flex-wrap:wrap; gap:4px 16px;}
+  .legal-liens .link-btn{padding:6px 0; font-size:14.5px;}
   /* ===== Apparences Calendrier (l), Réservoir (m), Ticket (n) — 29/12/2026, demande de l'utilisateur =====
      Mêmes écrans et mêmes fonctions ; seuls changent les couleurs, les polices et la façon de montrer le reste sur Mois. */
   .vh{position:absolute !important; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}
@@ -1554,6 +1574,8 @@
   .prof-btn .i{width:20px; height:20px;}
   .auth-wrap{max-width:420px; margin:36px auto 0;}
   .auth-logo{width:52px; height:52px; border-radius:14px; background:var(--accent); color:#fff; font-size:28px; font-weight:750; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;}
+  .auth-legal{margin-top:14px;} .auth-legal .legal-liens{justify-content:center;}
+  .auth-foot .link-btn{padding:0; font-size:inherit; display:inline; vertical-align:baseline;}
   .auth-wrap h1{font-size:22px; text-align:center; margin:0 0 4px;}
   .auth-wrap .sub{color:var(--ink-muted); text-align:center; font-size:13.5px; margin-bottom:18px;}
   .auth-form{display:flex; flex-direction:column; gap:10px;}
@@ -1611,7 +1633,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "88f1c23362", BC_DATE = "29/12/2026", BC_BUILD = 1798543328;
+var BC_VERSION = "6b5773b222", BC_DATE = "29/12/2026", BC_BUILD = 1798548609;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -1772,7 +1794,8 @@ function showLogin(msg, okMsg){
     '<div class="auth-msg'+(okMsg?' ok':'')+'" id="lgMsg">'+esc(okMsg||msg||'')+'</div>'+
     (cre ? '' : '<div class="auth-alt"><button type="button" class="link-btn" id="lgReset">Mot de passe oublié ?</button></div>')+
     '<div class="auth-alt">'+(cre ? 'Déjà un compte ? <button type="button" class="link-btn" id="lgSwitch">Se connecter</button>' : 'Pas encore de compte ? <button type="button" class="link-btn" id="lgSwitch">Créer un compte</button>')+'</div>'+
-    (cre ? '<div class="auth-foot">Vos données de budget sont enregistrées dans une base Firebase (Google), accessibles seulement aux membres de votre foyer. L\'appli n\'est reliée à aucune banque.</div>' : '')+
+    (cre ? '<div class="auth-foot">Vos données de budget sont enregistrées dans une base Firebase (Google, en Europe), accessibles seulement aux membres de votre foyer. L\'appli n\'est reliée à aucune banque.<br>En créant un compte, vous confirmez avoir <b>15 ans ou plus</b> et acceptez les <button type="button" class="link-btn" data-legal="conditions">conditions d\'utilisation</button> et la <button type="button" class="link-btn" data-legal="confidentialite">politique de confidentialité</button>.</div>' : '')+
+    '<div class="auth-legal">'+(window.legalLiens ? legalLiens() : '')+'</div>'+
     '</div></div>';
   $('lgSwitch').onclick = function(){ vueAuth = cre ? 'login' : 'signup'; showLogin(); };
   $('loginForm').onsubmit = function(ev){
@@ -4076,11 +4099,113 @@ function compteCard(t){
 }
 
 /* ================= PAGE RÉGLAGES ================= */
+/* ---------- mentions légales, confidentialité, conditions (29/12/2026, demande de l'utilisateur) ----------
+   Textes relus avec l'utilisateur ; à faire relire par un juriste. Lisibles sans compte (lien sur l'écran de connexion
+   de la version page web) et dans Réglages. Fenêtre posée sur la page (#legalPane), indépendante de render(). */
+var LEGAL_MAJ = '29 décembre 2026', LEGAL_MAIL = 'tani.lannoy73@gmail.com';
+function legalHtml(){
+  var mail = '<a href="mailto:'+LEGAL_MAIL+'">'+LEGAL_MAIL+'</a>';
+  return '<section id="legal-mentions"><h2>Mentions légales</h2>'+
+    '<p><b>Éditeur</b> : Tani LANNOY, particulier, éditeur à titre non professionnel (appli gratuite, sans publicité). Contact : '+mail+'. Directeur de la publication : Tani LANNOY.</p>'+
+    '<p><b>Hébergement de l\'appli</b> : GitHub, Inc. (service GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>'+
+    '<p><b>Stockage des données des comptes</b> : Google (service Firebase). Les données des budgets sont stockées en Europe (emplacement « eur3 »).</p>'+
+    '<p><b>Propriété</b> : le code de l\'appli est consultable publiquement sur GitHub (dépôt OutilsMalins/Budget). Les données saisies par chaque utilisateur lui appartiennent.</p></section>'+
+  '<section id="legal-confidentialite"><h2>Politique de confidentialité</h2><p class="legal-maj">Dernière mise à jour : '+LEGAL_MAJ+'</p>'+
+    '<h3>Qui est responsable de vos données ?</h3><p>Tani LANNOY (voir Mentions légales), joignable à '+mail+'.</p>'+
+    '<h3>Quelles données ?</h3><ul>'+
+      '<li><b>Votre compte</b> : adresse e-mail, mot de passe (enregistré par Google sous une forme illisible : personne, pas même l\'éditeur, ne peut le lire), date de création et de dernière connexion.</li>'+
+      '<li><b>Votre budget</b> : tout ce que vous saisissez (revenus, dépenses, catégories, comptes, épargne, montants, libellés, mois archivés).</li>'+
+      '<li><b>Les budgets partagés</b> : l\'adresse e-mail des membres d\'un portefeuille et des personnes invitées.</li>'+
+      '<li><b>Sur votre appareil seulement</b> : vos préférences (style, tutoriel vu, sections ouvertes…) et une copie de votre budget pour l\'utiliser sans connexion. Elles restent dans le navigateur de votre appareil.</li></ul>'+
+    '<p>L\'appli ne contient <b>ni publicité, ni mesure d\'audience, ni cookie de suivi</b>. Elle n\'a <b>aucun lien avec votre banque</b>.</p>'+
+    '<h3>Pourquoi ?</h3><p>Uniquement pour faire fonctionner l\'appli : vous connecter, enregistrer et afficher votre budget, le partager avec les personnes que vous invitez. Base légale : l\'exécution du service que vous demandez en créant un compte (article 6.1.b du RGPD). Vos données ne sont <b>jamais vendues</b> ni utilisées à d\'autres fins.</p>'+
+    '<h3>Qui y a accès ?</h3><ul>'+
+      '<li>Vous, et les membres des portefeuilles que vous partagez (seulement ces portefeuilles).</li>'+
+      '<li><b>Google (Firebase)</b>, qui stocke les données pour le compte de l\'éditeur. Certaines opérations de Google peuvent avoir lieu hors de l\'Union européenne ; elles sont encadrées par les engagements de Google (clauses contractuelles types de la Commission européenne).</li>'+
+      '<li><b>GitHub</b>, qui héberge les pages de l\'appli et peut voir l\'adresse internet (IP) des appareils qui les ouvrent.</li>'+
+      '<li>Deux services ne sont appelés que si vous utilisez la fonction concernée, et voient alors l\'adresse internet de votre appareil : <b>jsDelivr</b> (outils pour créer un PDF) et <b>Frankfurter</b> (taux de change, si vous avez un compte dans une autre devise que l\'euro). Aucune donnée de votre budget ne leur est envoyée.</li>'+
+      '<li><b>L\'éditeur</b> : en tant qu\'administrateur technique, il peut techniquement accéder aux données dans l\'outil de Google. Il s\'engage à ne le faire qu\'en cas de problème technique ou à votre demande.</li></ul>'+
+    '<h3>Combien de temps ?</h3><ul>'+
+      '<li>Tant que votre compte existe.</li>'+
+      '<li>Vous pouvez <b>supprimer votre compte à tout moment</b> (Réglages → Supprimer mon compte) : votre compte et vos budgets sont effacés. Si vous partagez un portefeuille avec d\'autres personnes, il reste disponible pour elles.</li>'+
+      '<li>Un compte <b>sans aucune connexion pendant 2 ans</b> est supprimé avec ses budgets.</li>'+
+      '<li>Google peut garder des copies de sauvegarde techniques pendant une durée limitée avant leur effacement définitif.</li></ul>'+
+    '<h3>Vos droits</h3><p>Vous pouvez demander à voir, corriger, effacer ou récupérer vos données, ou vous opposer à leur utilisation (articles 15 à 21 du RGPD). Dans l\'appli : Réglages → « Copie de secours » (récupérer toutes vos données dans un fichier) et « Supprimer mon compte ». Sinon, écrivez à '+mail+' : réponse dans un délai d\'un mois.</p>'+
+    '<p>Si vous estimez que vos droits ne sont pas respectés, vous pouvez déposer une réclamation auprès de la CNIL (<a href="https://www.cnil.fr" target="_blank" rel="noopener">www.cnil.fr</a>).</p>'+
+    '<h3>Âge minimum</h3><p>Il faut avoir <b>15 ans ou plus</b> pour créer un compte.</p>'+
+    '<h3>Sécurité</h3><p>Connexion chiffrée (HTTPS). Chaque budget n\'est lisible que par ses membres (règles de sécurité de Firebase). Le mot de passe n\'est jamais visible par l\'éditeur.</p></section>'+
+  '<section id="legal-conditions"><h2>Conditions d\'utilisation</h2><p class="legal-maj">Dernière mise à jour : '+LEGAL_MAJ+'</p><ol>'+
+    '<li><b>Le service.</b> Budget est une appli gratuite pour suivre le budget du mois d\'une personne, d\'un couple ou d\'un foyer. Elle n\'est pas destinée aux entreprises.</li>'+
+    '<li><b>Votre compte.</b> Il faut avoir 15 ans ou plus. Vous êtes responsable de votre mot de passe et de ce que vous saisissez.</li>'+
+    '<li><b>Pas un conseil financier.</b> Les chiffres, analyses et suggestions sont calculés à partir de vos saisies. Ils ne remplacent pas votre banque. Les aides « épargne » et « investissement » donnent des informations générales, jamais un conseil personnalisé (réservé aux conseillers agréés).</li>'+
+    '<li><b>Pas de garantie.</b> L\'appli est fournie gratuitement, en l\'état, par un particulier. Elle peut contenir des erreurs ou être indisponible. Pensez à télécharger régulièrement une copie de secours (Réglages).</li>'+
+    '<li><b>Changements.</b> L\'appli peut évoluer. Si elle devait s\'arrêter, les utilisateurs seraient prévenus à l\'avance pour pouvoir récupérer leurs données.</li>'+
+    '<li><b>Vos données.</b> Voir la Politique de confidentialité.</li>'+
+    '<li><b>Droit applicable.</b> Droit français.</li></ol>'+
+    '<p>En créant un compte, vous acceptez ces conditions et la politique de confidentialité.</p></section>';
+}
+var legalRetour = null;
+function ouvrirLegal(partie){
+  fermerLegal(true);
+  legalRetour = document.activeElement;
+  var d = document.createElement('div');
+  d.id = 'legalPane'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'legalTitre');
+  d.innerHTML = '<div class="legal-box"><div class="legal-head"><b id="legalTitre">Informations légales</b><button type="button" class="legal-close" data-legalfermer="1" aria-label="Fermer">✕</button></div>'+
+    '<nav class="legal-nav"><button type="button" data-legal="mentions">Mentions légales</button><button type="button" data-legal="confidentialite">Confidentialité</button><button type="button" data-legal="conditions">Conditions</button></nav>'+
+    '<div class="legal-corps" tabindex="-1">'+legalHtml()+'</div></div>';
+  document.body.appendChild(d);
+  try{ document.body.style.overflow = 'hidden'; }catch(e){}
+  allerLegal(partie);
+  var b = d.querySelector('.legal-close'); if(b) b.focus();
+}
+function allerLegal(partie){
+  var d = document.getElementById('legalPane'); if(!d) return;
+  var c = d.querySelector('.legal-corps'), sec = d.querySelector('#legal-'+(partie||'mentions'));
+  if(c && sec) c.scrollTop = Math.max(0, sec.offsetTop - 6);
+  Array.prototype.forEach.call(d.querySelectorAll('.legal-nav [data-legal]'), function(x){ x.classList.toggle('on', x.getAttribute('data-legal')===(partie||'mentions')); });
+}
+function fermerLegal(sansFocus){
+  var d = document.getElementById('legalPane'); if(!d) return;
+  d.parentNode.removeChild(d);
+  try{ document.body.style.overflow = ''; }catch(e){}
+  if(!sansFocus && legalRetour && legalRetour.focus){ try{ legalRetour.focus(); }catch(e){} }
+}
+/* liens « Mentions légales », « Confidentialité »… n'importe où (écran de connexion, Réglages) : un seul gestionnaire */
+document.addEventListener('click', function(ev){
+  var t = ev.target && ev.target.closest ? ev.target.closest('[data-legal],[data-legalfermer],#legalPane') : null;
+  if(!t) return;
+  if(t.id==='legalPane'){ if(ev.target===t) fermerLegal(); return; }
+  ev.preventDefault();
+  if(t.hasAttribute('data-legalfermer')) fermerLegal();
+  else if(document.getElementById('legalPane') && t.closest('#legalPane')) allerLegal(t.getAttribute('data-legal'));
+  else ouvrirLegal(t.getAttribute('data-legal'));
+});
+document.addEventListener('keydown', function(ev){
+  var d = document.getElementById('legalPane'); if(!d) return;
+  if(ev.key==='Escape'){ fermerLegal(); return; }
+  /* au clavier, Tab reste dans la fenêtre */
+  if(ev.key==='Tab'){
+    var f = Array.prototype.filter.call(d.querySelectorAll('button, a[href]'), function(x){ return x.offsetParent!==null; });
+    if(!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if(ev.shiftKey && i<=0){ ev.preventDefault(); f[f.length-1].focus(); }
+    else if(!ev.shiftKey && (i===f.length-1 || i<0)){ ev.preventDefault(); f[0].focus(); }
+  }
+});
+function legalLiens(){
+  return '<div class="legal-liens"><button type="button" class="link-btn" data-legal="mentions">Mentions légales</button>'+
+    '<button type="button" class="link-btn" data-legal="confidentialite">Confidentialité</button>'+
+    '<button type="button" class="link-btn" data-legal="conditions">Conditions d\'utilisation</button></div>';
+}
+function legalCard(){
+  return '<div class="card"><h3>Informations légales</h3><p class="hint-line" style="margin:0 0 8px;">Qui publie l\'appli, ce qui est fait de vos données, vos droits.</p>'+legalLiens()+'</div>';
+}
 function pageReglagesBase(){
   var H = window.BC_HOOKS || {}, items = [];
   if(H.pageHaut) items.push(['pf', 'Portefeuilles', H.pageHaut]);
   items.push(['auto', 'Automatismes', automatismesCard], ['affichage', 'Affichage', affichageCard], ['theme', 'Apparence', themeCard]);
   if(H.page) items.push(['compte', 'Mon compte et sauvegarde', H.page]);
+  items.push(['legal', 'Informations légales', legalCard]);
   return pageCartes('reglages', items);
 }
 function interrupteur(cle, titre, sous){
