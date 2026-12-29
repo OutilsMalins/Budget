@@ -1611,7 +1611,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "919f2520dd", BC_DATE = "29/12/2026", BC_BUILD = 1798541487;
+var BC_VERSION = "88f1c23362", BC_DATE = "29/12/2026", BC_BUILD = 1798543328;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -3418,7 +3418,9 @@ var THEMES_UI = [
 ];
 /* phase 3 (28/12/2026) : « Cahier » devient le style par défaut. Une seule fois par appareil, l'ancien choix passe au Cahier
    (on peut revenir à son ancien style dans Réglages → Apparence : rien d'autre ne change). */
-function themeActuel(){ var t = null; try{ if(!localStorage.getItem('bc_cahier')){ localStorage.setItem('bc_cahier', '1'); localStorage.setItem('bc_theme', 'k'); } t = localStorage.getItem('bc_theme'); }catch(e){} return THEMES_UI.some(function(x){ return x.id===t; }) ? t : 'k'; }
+/* style de départ : 29/12/2026, demande de l'utilisateur, « Réservoir » (m) pour une personne qui découvre l'appli sur ce téléphone ;
+   un téléphone déjà utilisé (style déjà choisi, ou tutoriel déjà vu) passe une fois au Cahier comme avant, puis garde son choix */
+function themeActuel(){ var t = null; try{ if(!localStorage.getItem('bc_cahier')){ var deja = localStorage.getItem('bc_theme') || localStorage.getItem('bc_tuto_vu'); localStorage.setItem('bc_cahier', '1'); localStorage.setItem('bc_theme', deja ? 'k' : 'm'); } t = localStorage.getItem('bc_theme'); }catch(e){} return THEMES_UI.some(function(x){ return x.id===t; }) ? t : 'k'; }
 function appliquerTheme(id){
   var T = THEMES_UI.find(function(x){ return x.id===id; }) || THEMES_UI[0];
   document.documentElement.setAttribute('data-theme', T.id);
