@@ -1380,6 +1380,36 @@
   #legalPane .legal-maj{color:var(--ink-muted, #666); font-size:13.5px;}
   .legal-liens{display:flex; flex-wrap:wrap; gap:4px 16px;}
   .legal-liens .link-btn{padding:6px 0; font-size:14.5px;}
+  /* groupes de catégories */
+  #postesTable tr.compact td[data-l="Groupe"]{display:none !important;}
+  #postesTable tr.ouvert td[data-l="Groupe"]{grid-column:1 / -1; grid-row:5;}
+  #postesTable tr.ouvert td[data-l="Groupe"]:empty{display:none;}
+  #postesTable tr.ouvert td.act.confirm{grid-row:6;}
+  #postesTable td[data-l="Groupe"] .grp-input{flex:1 1 auto; min-width:0; max-width:none;}
+  #postesTable tr.grp-tete, #postesTable tr.grp-form{display:block; padding:0; margin:14px 0 6px; background:transparent; border:0; box-shadow:none; outline:0;}
+  #postesTable tr.grp-tete td{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:8px 4px 6px; border:0; border-bottom:2px solid var(--accent);}
+  #postesTable tr.grp-tete td::before, #postesTable tr.grp-form td::before{content:none;}
+  .grp-plier{display:flex; align-items:baseline; gap:8px; flex:1 1 auto; min-width:0; min-height:40px; border:0; background:transparent; color:var(--ink); font:inherit; font-size:16px; text-align:left; cursor:pointer; padding:0 4px;}
+  .grp-plier b{overflow-wrap:anywhere;}
+  .grp-plier em{font-style:normal; font-size:13px; color:var(--ink-2); white-space:nowrap;}
+  .grp-fl{display:inline-block; width:1em; color:var(--ink-muted);}
+  .grp-tot{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; font-size:13.5px; color:var(--ink-2);}
+  .grp-tot b{color:var(--ink);}
+  .grp-edit{flex:0 0 auto; min-width:40px; min-height:40px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--ink); font-size:18px; font-weight:700; line-height:1; cursor:pointer;}
+  #postesTable tr.grp-sans td{border-bottom-color:var(--border);}
+  #postesTable tr.grp-form{margin-top:0;}
+  #postesTable tr.grp-form td{display:block; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--card, #fff);}
+  .grp-lbl{display:flex; flex-direction:column; gap:4px; font-size:13.5px; font-weight:600; color:var(--ink-2);}
+  .grp-lbl .text-input{font-size:16px; max-width:none;}
+  .grp-btns{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px;}
+  .grp-btns .btn-mini{min-height:40px; font-size:14px;}
+  #postesTable tr.grp-form .hint-line{margin:8px 0 0; font-size:13px; color:var(--ink-2);}
+  table.grp-bilan{width:100%; border-collapse:collapse; font-size:14.5px;}
+  table.grp-bilan th, table.grp-bilan td{padding:8px 6px; border-bottom:1px solid var(--line, var(--border)); text-align:left;}
+  table.grp-bilan th{font-size:12.5px; color:var(--ink-muted);}
+  table.grp-bilan .num{text-align:right; white-space:nowrap;}
+  table.grp-bilan em{font-style:normal; color:var(--ink-muted); font-size:12.5px;}
+  @media (max-width:420px){ table.grp-bilan{font-size:13.5px;} table.grp-bilan th, table.grp-bilan td{padding:7px 3px;} }
   /* ===== Apparences Calendrier (l), Réservoir (m), Ticket (n) — 29/12/2026, demande de l'utilisateur =====
      Mêmes écrans et mêmes fonctions ; seuls changent les couleurs, les polices et la façon de montrer le reste sur Mois. */
   .vh{position:absolute !important; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}
@@ -1633,7 +1663,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "6b5773b222", BC_DATE = "29/12/2026", BC_BUILD = 1798548027;
+var BC_VERSION = "b7de89a341", BC_DATE = "29/12/2026", BC_BUILD = 1798573477;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -4907,12 +4937,22 @@ function prelevementsCard(){
 
 
 /* ================= PAGE 2 — BILAN ================= */
+function groupesBilanHtml(T){
+  var h = '<table class="grp-bilan"><thead><tr><th>Groupe</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Reste</th></tr></thead><tbody>';
+  T.forEach(function(g){ var ec = g.b - g.r; h += '<tr><td>'+escHtml(g.nom)+' <em>('+g.n+')</em></td><td class="num">'+eur(g.b)+'</td><td class="num">'+eur(g.r)+'</td><td class="num"><span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></td></tr>'; });
+  return h + '</tbody></table>';
+}
+function groupesBilanCard(){
+  var T = totauxGroupes(state.data.lignes, reelOf);
+  return '<div class="card"><h3>Par groupe</h3><p class="hint-line" style="margin:0 0 8px;">Total des catégories de chaque groupe, ce mois-ci (prélèvements et dépenses courantes).</p>'+groupesBilanHtml(T)+'</div>';
+}
 function pageBilan(){
   return pdfMoisCard() + pageCartes('bilan', [
     ['chiffres', 'Chiffres du mois', chiffresCard],
     ['coach', 'Analyser mon budget', coachCard],
     ['bilan', 'Bilan du mois', function(){ return plier('bilan', bilanCard()); }],
     ['repart', 'Où va l\'argent', function(){ return plier('repart', repartitionCard()); }],
+    ['groupes', 'Par groupe', function(){ return groupesListe().length ? plier('groupes', groupesBilanCard()) : ''; }],
     ['pareto', 'Pareto', function(){ return avance() ? plier('pareto', paretoCard()) : ''; }],
     ['hist', 'Historique des mois', function(){ return plier('hist', renderHistoryCard()); }]
   ]);
@@ -5036,6 +5076,60 @@ function revenusCard(){
 /* ---------- postes de dépenses ----------
    L'ordre est figé pendant une saisie : sans ça, une ligne pouvait sauter de
    place au milieu d'une frappe, ce qui donnait l'impression d'un tri cassé. */
+/* ---------- groupes de catégories (29/12/2026, demande de l'utilisateur : ex. Netflix + Amazon Prime = « Abonnements ») ----------
+   Un seul renseignement facultatif par catégorie : l.groupe (texte). Absent = sans groupe, comme avant.
+   Seulement pour les prélèvements et les dépenses courantes (l'épargne a ses propres totaux). */
+function nomGroupe(v){ return String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,40); }
+function groupable(l){ return l && (l.type==='fixe' || l.type==='variable'); }
+function groupeDe(l){ return groupable(l) ? nomGroupe(l.groupe) : ''; }
+function groupesListe(L){
+  var vus = {}, out = [];
+  (L || state.data.lignes || []).forEach(function(l){ var g = groupeDe(l); if(g && !vus[g.toLowerCase()]){ vus[g.toLowerCase()] = 1; out.push(g); } });
+  return out.sort(function(a,b){ return a.localeCompare(b,'fr',{sensitivity:'base', numeric:true}); });
+}
+/* « abonnements » tapé alors que « Abonnements » existe : on reprend l'orthographe existante (pas de doublon) */
+function groupeCanon(v){
+  var g = nomGroupe(v); if(!g) return '';
+  var ex = groupesListe().filter(function(x){ return x.toLowerCase()===g.toLowerCase(); })[0];
+  return ex || g;
+}
+/* totaux par groupe : [{nom, b (prévu), r (réel), n}] ; reelFn(l) donne le réel d'une catégorie */
+function totauxGroupes(L, reelFn){
+  var idx = {}, out = [];
+  (L||[]).forEach(function(l){
+    var g = groupeDe(l); if(!g) return;
+    var k = g.toLowerCase();
+    if(!idx[k]){ idx[k] = {nom:g, b:0, r:0, n:0}; out.push(idx[k]); }
+    idx[k].b += +l.budget||0; idx[k].r += +reelFn(l)||0; idx[k].n++;
+  });
+  return out.sort(function(a,b){ return a.nom.localeCompare(b.nom,'fr',{sensitivity:'base', numeric:true}); });
+}
+function ecrireGroupe(l, v){ var g = groupeCanon(v); if(g) l.groupe = g; else delete l.groupe; }
+function groupeTeteHtml(nom, rows, plie){
+  var b = 0, r = 0;
+  rows.forEach(function(l){ b += +l.budget||0; r += reelOf(l); });
+  var ec = b - r, vrai = !!nom;
+  var h = '<tr class="grp-tete'+(vrai?'':' grp-sans')+'"><td>'+
+    '<button type="button" class="grp-plier" data-grpplier="'+escapeAttr(nom||'')+'" aria-expanded="'+(!plie)+'">'+
+      '<span class="grp-fl" aria-hidden="true">'+(plie?'▸':'▾')+'</span><b>'+escHtml(vrai ? nom : 'Sans groupe')+'</b>'+
+      '<em>'+rows.length+' catégorie'+(rows.length>1?'s':'')+'</em></button>'+
+    '<span class="grp-tot"><span>Prévu <b>'+eur(b)+'</b></span><span>Réel <b>'+eur(r)+'</b></span>'+
+      '<span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></span>'+
+    (vrai ? '<button type="button" class="grp-edit" data-grpedit="'+escapeAttr(nom)+'" aria-expanded="'+(state.grpEdit===nom)+'" aria-label="Renommer ou défaire le groupe '+escapeAttr(nom)+'">⋯</button>' : '')+
+    '</td></tr>';
+  if(vrai && state.grpEdit===nom){
+    var arme = state.grpDefaire===nom;
+    h += '<tr class="grp-form"><td>'+
+      '<label class="grp-lbl">Nom du groupe<input class="text-input" id="grpNom" maxlength="40" value="'+escapeAttr(nom)+'" data-grpancien="'+escapeAttr(nom)+'"></label>'+
+      '<div class="grp-btns"><button type="button" class="btn-mini" id="grpRenommer">Renommer</button>'+
+      '<button type="button" class="btn-mini'+(arme?' danger':'')+'" id="grpDefaire">'+(arme ? 'Confirmer : défaire le groupe' : 'Défaire le groupe')+'</button>'+
+      '<button type="button" class="btn-mini" id="grpFermer">Fermer</button></div>'+
+      '<p class="hint-line">Défaire le groupe garde les catégories et leurs dépenses : elles redeviennent simplement « sans groupe ».</p>'+
+      '</td></tr>';
+  }
+  return h;
+}
+function grpPlies(){ try{ return JSON.parse(localStorage.getItem('bc_grp_plies')||'{}') || {}; }catch(e){ return {}; } }
 function postesRows(list){
   var a = document.activeElement;
   var editing = !!(a && a.closest && a.closest('#postesTable'));
@@ -5054,7 +5148,7 @@ function postesCard(){
   var nEp = L.filter(function(l){return l.type==='epargne';}).length;
   var nInv = L.filter(function(l){return l.type==='invest';}).length;
   var html = '<div class="card"><h3>Catégories <span class="count">('+L.length+')</span> '+aideBtn('postes')+'</h3>';
-  html += aideTxt('postes', '✏️ <b>Touchez le nom d\'un poste pour le renommer</b> (ex. « Loisirs / Sorties ») : le nouveau nom s\'applique partout, dépenses passées comprises.<br>Deux réglages indépendants : <b>Prélèvement</b> (même montant chaque mois) ou <b>Courante</b> (ça dépend du mois), et <b>🏠 Besoin</b> (indispensable : loyer, courses…) ou <b>🎉 Envie</b> (on pourrait s\'en passer : abonnements, loisirs…). Touchez Besoin/Envie pour changer.');
+  html += aideTxt('postes', '🗂️ <b>Groupes</b> : touchez « ⋯ » d\'une catégorie et donnez-lui un groupe (ex. « Abonnements » pour Netflix et Amazon Prime). Avec « Trier : Par groupe », chaque groupe affiche son total.<br>✏️ <b>Touchez le nom d\'un poste pour le renommer</b> (ex. « Loisirs / Sorties ») : le nouveau nom s\'applique partout, dépenses passées comprises.<br>Deux réglages indépendants : <b>Prélèvement</b> (même montant chaque mois) ou <b>Courante</b> (ça dépend du mois), et <b>🏠 Besoin</b> (indispensable : loyer, courses…) ou <b>🎉 Envie</b> (on pourrait s\'en passer : abonnements, loisirs…). Touchez Besoin/Envie pour changer.');
   html += '<div class="filters">';
   html += pill('filter','all','Tous ('+L.length+')', state.filter);
   html += pill('filter','fixe','<span class="dot" style="background:var(--fixe);"></span>Prélèvements ('+nFixe+')', state.filter);
@@ -5064,7 +5158,7 @@ function postesCard(){
   if(nEp) html += pill('filter','epargne','<span class="dot" style="background:var(--k-lep);"></span>Épargne ('+nEp+')', state.filter);
   if(nInv) html += pill('filter','invest','<span class="dot" style="background:var(--k-bourse);"></span>Investissement ('+nInv+')', state.filter);
   html += '<label class="sort-wrap">Trier :<select class="sort-select" id="sortSelect">'+
-    [['type','Par type'],['nom','Nom (A → Z)'],['budget','Prévu décroissant'],['reel','Réel décroissant'],['reste','Reste le plus faible'],['libre','Ordre de saisie']]
+    [['type','Par type'],['groupe','Par groupe'],['nom','Nom (A → Z)'],['budget','Prévu décroissant'],['reel','Réel décroissant'],['reste','Reste le plus faible'],['libre','Ordre de saisie']]
       .map(function(o){ return '<option value="'+o[0]+'" '+(state.sortMode===o[0]?'selected':'')+'>'+o[1]+'</option>'; }).join('')+
     '</select></label>';
   html += '</div>';
@@ -5074,8 +5168,18 @@ function postesCard(){
   if(!rows.length){
     html += '<div class="empty" style="padding:24px;"><div class="em">🗂️</div><p>Aucun poste ici.</p></div>';
   } else {
-    html += '<div class="lignes-wrap"><table class="rows" id="postesTable"><thead><tr><th>Type</th><th>Poste</th><th>Nature</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Reste</th><th>Consommé</th><th></th></tr></thead><tbody>';
+    html += '<div class="lignes-wrap"><table class="rows" id="postesTable"><thead><tr><th>Type</th><th>Poste</th><th>Nature</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Reste</th><th>Consommé</th><th>Groupe</th><th></th></tr></thead><tbody>';
+    var parGrp = state.sortMode==='groupe', plies = parGrp ? grpPlies() : {}, grpCour = null;
     rows.forEach(function(l){
+      if(parGrp){
+        var gN = groupeDe(l);
+        if(gN !== grpCour){
+          grpCour = gN;
+          var membres = rows.filter(function(x){ return groupeDe(x)===gN; });
+          html += groupeTeteHtml(gN, membres, !!plies[gN.toLowerCase()||'∅']);
+        }
+        if(plies[gN.toLowerCase()||'∅']) return;
+      }
       var reel = reelOf(l), bud = +l.budget||0, ec = bud-reel;
       var ratio = bud>0 ? reel/bud : (reel>0?1:0);
       /* une dépense fixe payée comme prévu n'a rien d'alarmant : seul un vrai
@@ -5106,10 +5210,12 @@ function postesCard(){
       }
       html += '<td data-l="Reste" class="num"><span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></td>';
       html += '<td data-l="Consommé">'+(l.type==='fixe' && comptesActifs().length>1 ? '<select class="chip-select cpt-sel" data-lcompte="'+l.id+'" title="Prélevé sur">'+compteOptions(cptFixe(l))+'</select>' : '')+'<div class="mini-bar" title="'+Math.round(ratio*100)+' % du prévu"><i style="width:'+Math.min(100,Math.round(ratio*100))+'%; background:'+col+';"></i></div></td>';
+      html += '<td data-l="Groupe">'+(groupable(l) ? '<input class="text-input grp-input" list="grpListe" maxlength="40" autocomplete="off" data-groupe-for="'+l.id+'" value="'+escapeAttr(groupeDe(l))+'" placeholder="Aucun (ex. Abonnements)" aria-label="Groupe de '+escapeAttr(l.label)+'">' : '')+'</td>';
       html += delPosteCell(l);
       html += '</tr>';
     });
     html += '</tbody></table></div>';
+    html += '<datalist id="grpListe">'+groupesListe().map(function(g){ return '<option value="'+escapeAttr(g)+'"></option>'; }).join('')+'</datalist>';
   }
   html += '<button class="add-row-btn" id="addRowBtn">+ Ajouter un poste de dépense</button>';
   html += '<div class="subtotals"><div class="st">Total prévu : <b>'+eur(t.sortiesB)+'</b></div><div class="st">Réel : <b>'+eur(t.sortiesR)+'</b></div></div></div>';
@@ -5125,7 +5231,16 @@ function posteOptions(selected, placeholder, avecNouveau){
   /* plus d'option « sans poste » : seulement un rappel tant qu'aucun poste n'est choisi */
   var h = selected ? '' : '<option value="" selected disabled>'+(placeholder||'Choisir un poste')+'</option>';
   /* prélèvements aussi (01/12/2026, demande de l'utilisateur : ex. 2 prélèvements d'électricité au changement de fournisseur) */
-  if(fixes.length){
+  var G = groupesListe();
+  if(G.length){
+    G.forEach(function(g){
+      var m = vars.concat(fixes).filter(function(l){ return groupeDe(l)===g; });
+      if(m.length) h += '<optgroup label="'+escapeAttr(g)+'">'+m.map(opt).join('')+'</optgroup>';
+    });
+    vars = vars.filter(function(l){ return !groupeDe(l); }); fixes = fixes.filter(function(l){ return !groupeDe(l); });
+    if(vars.length) h += '<optgroup label="Dépenses courantes">'+vars.map(opt).join('')+'</optgroup>';
+    if(fixes.length) h += '<optgroup label="Prélèvements">'+fixes.map(opt).join('')+'</optgroup>';
+  } else if(fixes.length){
     h += '<optgroup label="Dépenses courantes">'+vars.map(opt).join('')+'</optgroup>';
     h += '<optgroup label="Prélèvements">'+fixes.map(opt).join('')+'</optgroup>';
   } else h += vars.map(opt).join('');
@@ -5787,7 +5902,8 @@ function donneesMois(m){
   var S = m.snapshot||{}, L = S.lignes||[], A = (S.achats||[]).slice(), reel = reelParPosteArchive(m), T = m.totals||{};
   function posteDe(a){ return L.find(function(x){ return x.id===a.posteId; }); }
   function nat(a){ if(a.nature==='besoin' || a.nature==='envie') return a.nature; var l = posteDe(a); return (l && l.dispensable) ? 'envie' : 'besoin'; }
-  var D = {label: m.label||m.id, T: T, revenus: (S.revenus||[]).map(function(r){ return {label:r.label, b:+r.budget||0, r:+r.reel||0}; }), groupes: [], ratio: null, details: []};
+  var D = {label: m.label||m.id, T: T, revenus: (S.revenus||[]).map(function(r){ return {label:r.label, b:+r.budget||0, r:+r.reel||0}; }), groupes: [], ratio: null, details: [],
+    parGroupe: totauxGroupes(L, function(l){ return reel[l.id]||0; })};
   [['Prélèvements', function(l){ return l.type==='fixe'; }], ['Dépenses courantes', function(l){ return l.type==='variable'; }], ['Épargne et investissement', function(l){ return l.type==='epargne' || l.type==='invest'; }]]
   .forEach(function(g){
     var items = L.filter(g[1]); if(!items.length) return;
@@ -5887,6 +6003,11 @@ function bilanPdf(mois){
       });
     });
     table(['Catégorie','Prévu','Réel','Écart'], cb, {1:NUM, 2:NUM, 3:NUM});
+    if(D.parGroupe.length){
+      titre('Par groupe');
+      table(['Groupe','Prévu','Réel','Écart'], D.parGroupe.map(function(g){ var ec = g.b - g.r;
+        return [pdfTxt(g.nom+' ('+g.n+')'), e(g.b), e(g.r), {content:(ec>=0?'+':'-')+e(Math.abs(ec)), styles:{textColor: ec>=-0.005 ? VERT : ROUGE}}]; }), {1:NUM, 2:NUM, 3:NUM});
+    }
     if(D.ratio){
       var R = D.ratio;
       function lig(lbl, v, ok, cible){ return [lbl, e(v), {content:Math.round(v/R.rev*100)+' %', styles:{textColor: ok ? VERT : ROUGE, fontStyle:'bold'}}, cible]; }
@@ -7810,6 +7931,57 @@ function wireEvents(){
       var nb = document.querySelector('[data-posteouvrir="'+id+'"]'); if(nb) nb.focus();
     };
   });
+  /* groupes de catégories */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-groupe-for]'), function(el){
+    el.onchange = function(){
+      var l = findItem('lignes', el.getAttribute('data-groupe-for')); if(!l) return;
+      var avant = groupesListe().length;
+      ecrireGroupe(l, el.value);
+      /* premier groupe créé : on passe au tri « Par groupe » pour qu'il se voie tout de suite */
+      if(!avant && groupeDe(l)){ state.sortMode = 'groupe'; try{ localStorage.setItem('bc_sort', 'groupe'); }catch(e){} }
+      state.posteOrder = null;
+      persist(true, ['lignes']); rerenderKeepFocus();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-grpplier]'), function(b){
+    b.onclick = function(){
+      var k = b.getAttribute('data-grpplier').toLowerCase() || '∅', P = grpPlies();
+      if(P[k]) delete P[k]; else P[k] = 1;
+      try{ localStorage.setItem('bc_grp_plies', JSON.stringify(P)); }catch(e){}
+      render();
+      var nb = document.querySelector('[data-grpplier="'+b.getAttribute('data-grpplier').replace(/"/g,'\\"')+'"]'); if(nb) nb.focus();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-grpedit]'), function(b){
+    b.onclick = function(){
+      var g = b.getAttribute('data-grpedit');
+      state.grpEdit = state.grpEdit===g ? null : g; state.grpDefaire = null;
+      render();
+      var f = document.getElementById(state.grpEdit ? 'grpNom' : '') || document.querySelector('[data-grpedit]'); if(f) f.focus();
+    };
+  });
+  var grpFermer = document.getElementById('grpFermer');
+  if(grpFermer) grpFermer.onclick = function(){ state.grpEdit = null; state.grpDefaire = null; render(); };
+  var grpRen = document.getElementById('grpRenommer');
+  if(grpRen) grpRen.onclick = function(){
+    var inp = document.getElementById('grpNom'), ancien = inp.getAttribute('data-grpancien'), nv = nomGroupe(inp.value);
+    if(!nv){ inp.focus(); return; }
+    /* nom d'un autre groupe existant : les deux groupes sont réunis sous ce nom */
+    var autre = groupesListe().filter(function(x){ return x.toLowerCase()===nv.toLowerCase() && x!==ancien; })[0];
+    if(autre) nv = autre;
+    state.data.lignes.forEach(function(l){ if(groupeDe(l)===ancien) l.groupe = nv; });
+    var P = grpPlies(); if(P[ancien.toLowerCase()]){ delete P[ancien.toLowerCase()]; P[nv.toLowerCase()] = 1; try{ localStorage.setItem('bc_grp_plies', JSON.stringify(P)); }catch(e){} }
+    state.grpEdit = null; state.grpDefaire = null; state.posteOrder = null;
+    persist(true, ['lignes']); render();
+  };
+  var grpDef = document.getElementById('grpDefaire');
+  if(grpDef) grpDef.onclick = function(){
+    var g = state.grpEdit; if(!g) return;
+    if(state.grpDefaire!==g){ state.grpDefaire = g; render(); var x = document.getElementById('grpDefaire'); if(x) x.focus(); return; }
+    state.data.lignes.forEach(function(l){ if(groupeDe(l)===g) delete l.groupe; });
+    state.grpEdit = null; state.grpDefaire = null; state.posteOrder = null;
+    persist(true, ['lignes']); render();
+  };
   var addBtn = document.getElementById('addRowBtn');
   if(addBtn) addBtn.onclick = function(){
     var id = nextId(state.data.lignes,'l');
@@ -7894,6 +8066,16 @@ function sortRows(rows){
   else if(m==='budget') r.sort(function(a,b){ return ((+b.budget||0)-(+a.budget||0)) || tie(a,b); });
   else if(m==='reste') r.sort(function(a,b){ return (((+a.budget||0)-reelOf(a)) - ((+b.budget||0)-reelOf(b))) || tie(a,b); });
   else if(m==='nom') r.sort(function(a,b){ return byName(a,b) || (idx[a.id]-idx[b.id]); });
+  else if(m==='groupe'){
+    var rk = {fixe:0, variable:1, epargne:2, invest:3};
+    r.sort(function(a,b){
+      var ga = groupeDe(a), gb = groupeDe(b);
+      if(!ga !== !gb) return ga ? -1 : 1;
+      var c = ga.localeCompare(gb,'fr',{sensitivity:'base', numeric:true}); if(c) return c;
+      var ra = (rk[a.type]==null?1:rk[a.type]), rb = (rk[b.type]==null?1:rk[b.type]);
+      return (ra-rb) || ((+b.budget||0)-(+a.budget||0)) || tie(a,b);
+    });
+  }
   else if(m==='type'){
     var rank = {fixe:0, variable:1, epargne:2, invest:3};
     r.sort(function(a,b){
