@@ -24,7 +24,7 @@
   ```bash
   node tests/smoke.js        # 6 écrans, erreurs, boucle de rendu
   node tests/comptes.js && node tests/auto.js && node tests/cloture.js && node tests/finmois.js
-  node tests/phase2.js && node tests/phase3.js && node tests/phase2b.js && node tests/apparences.js && node tests/groupes.js && node tests/principales.js && node tests/rangement.js
+  node tests/phase2.js && node tests/phase3.js && node tests/phase2b.js && node tests/apparences.js && node tests/groupes.js && node tests/principales.js && node tests/rangement.js && node tests/doublons.js
   cd tests && npm install && npm run test:rules && npm run test:web   # émulateur Firebase
   ```
 - Pièges : un champ de moins de 16 px fait zoomer l'iPhone ; vérifier « 0 rendu en 1,5 s sans rien toucher » (`smoke.js`) ; pas d'accès réseau ici aux taux de change ni à la bibliothèque PDF.
@@ -55,7 +55,7 @@
 - **Mise à jour des téléphones** : toujours le bandeau, chaque personne appuie elle-même ; jamais de rechargement automatique.
 - **Ne pas retirer le tri et les filtres** des catégories (onglet Détails).
 - **Catégories principales** : quand l'une a un prévu, ses sous-catégories courantes forment une enveloppe (prévu − prélèvements qu'elle contient) et leur prévu devient indicatif ; tous les calculs passent par `lignesEff()` (lignes calculées jamais enregistrées). Besoin / envie se règle par catégorie principale ; le choix par dépense est dans les fonctions avancées.
-- **Propositions de rangement** : une liste de mots intégrée (`RANG_DICO`), calculée sur l'appareil ; jamais d'IA en ligne ni d'envoi de données ; rien ne change sans « Appliquer » ; dire honnêtement qu'un nom absent de la liste n'est pas reconnu.
+- **Propositions de rangement** : une liste de mots intégrée (`RANG_DICO`), calculée sur l'appareil ; jamais d'IA en ligne ni d'envoi de données ; rien ne change sans « Appliquer » ; dire honnêtement qu'un nom absent de la liste n'est pas reconnu. La santé est rangée dans « Vie courante » (choix de l'utilisateur). Une catégorie principale ne porte jamais le nom d'une de ses sous-catégories.
 - Limites à dire honnêtement : pas de lien avec la banque ; pas de test possible sur un vrai iPhone ; je ne vois pas les écrans Firebase ou GitHub de l'utilisateur.
 
 ## Où on en est
@@ -64,6 +64,8 @@
 - **29/12/2026** : informations légales (mentions légales, confidentialité, conditions d'utilisation) dans une fenêtre lisible sans compte : liens sur l'écran de connexion, carte dans Réglages, phrase « 15 ans ou plus… vous acceptez » à l'inscription. Publiées sur l'appli et l'essai.
 - **29-30/12/2026** : catégories principales et sous-catégories (facultatif) : champ « Catégorie principale » dans « ⋯ » d'une catégorie ; tri « Par catégorie principale » avec total, repli, prévu pour toute la catégorie, besoin/envie pour toutes ; une ligne par catégorie principale sur l'écran Mois et dans « Mes montants prévus » ; aussi dans ＋ Ajouter, Bilan, PDF, analyses, clôture et réouverture. Bouton besoin/envie de chaque dépense rangé dans les fonctions avancées. Limite : « Préparer le mois prochain » ne prévoit pas encore le prévu des catégories principales.
 - **30/12/2026** : propositions de rangement : carte « Ranger mes catégories » sur l'écran Mois après le premier mois clôturé (Appliquer / Pas maintenant / Ne plus proposer), bouton « Proposer un rangement » dans Détails, question « Ranger X dans Y ? » sous une nouvelle catégorie, nouvelles sous-catégories tirées d'une dépense qui revient 3 fois dans Divers/Autre. **Tout cela publié sur l'appli et l'essai le 30/12/2026** (accord de l'utilisateur).
+- **30/12/2026 (essai seulement, appli en attente d'accord)** : bouton « 🗑 Supprimer la catégorie » en bas de la fiche ouverte (l'ancien 🗑 du coin était trop petit) ; avertissement et blocage quand une catégorie principale porte le nom d'une de ses sous-catégories ; champ date de ＋ Ajouter corrigé pour Safari (non vérifié sur un vrai iPhone).
+- **Demandé, en attente d'accord (nouvelle donnée `prochain[mois].groupes`)** : prévoir le mois prochain par catégorie principale, par sous-catégorie, ou les deux.
 - **Ensuite (priorités)** : suppression automatique des comptes inactifs depuis 2 ans, **reportée par l'utilisateur mais à faire avant novembre 2028** (le texte la promet). Formule gratuite = pas de serveur : idée proposée, un robot GitHub Actions mensuel avec une clé de service dans les secrets GitHub.
 - **Plus tard** : import du relevé de la banque (CSV) ; surveiller les quotas Firebase gratuits ; peut-être des courbes mois par mois (refusées avant, à reconsidérer).
 - Pas testé sur un vrai iPhone ni sur le vrai projet Firebase (tests avec l'émulateur). Un test de `web.test.js` échoue parfois (« supprimer un portefeuille d'essai »), cause non trouvée.
