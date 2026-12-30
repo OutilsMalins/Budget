@@ -1228,9 +1228,9 @@
   .rp-act{margin-top:14px;} .rp-act .btn{width:100%;}
   .remplir{max-width:640px; margin-left:auto; margin-right:auto;}
   .reste-vide .hint-line{margin:8px 0 0;}
-  .demarrage .dem-head{display:flex; align-items:center; justify-content:space-between; gap:8px;}
-  .demarrage .dem-head h3{margin:0;}
-  .demarrage .dem-head .link-btn{font-size:18px; padding:4px 8px; min-width:44px; min-height:44px;}
+  :is(.demarrage, .premiers) .dem-head{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  :is(.demarrage, .premiers) .dem-head h3{margin:0;}
+  :is(.demarrage, .premiers) .dem-head .link-btn{font-size:18px; padding:4px 8px; min-width:44px; min-height:44px;}
   .dem-liste{list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:12px;}
   .dem-etape{display:flex; gap:10px; align-items:flex-start;}
   .dem-etape > div{flex:1 1 auto; min-width:0;}
@@ -1664,6 +1664,60 @@
   #app .chk-zone .chk{flex:0 0 20px; width:20px; min-width:20px; height:20px;}
   /* un message passager ne bloque pas le doigt sur ce qu'il recouvre (sauf s'il a un bouton) */
   .toast:not(:has(button, a)){pointer-events:none;}
+  #legalPane .legal-close{width:44px; height:44px;}
+  #legalPane .legal-nav button{min-height:44px;}
+  /* 30/12/2026 : un message avec un bouton (« Annuler », « Mettre de côté ») se touche */
+  .toast.show:has(button){pointer-events:auto;}
+  .toast .toast-annuler{margin-left:8px; background:var(--card); color:var(--ink); border:0; font-weight:700; vertical-align:middle;}
+  /* Vos premiers pas, Je ne sais pas encore */
+  .pp-btns{display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px;}
+  .premiers .pp-aide{margin-top:8px; font-size:14px;}
+  .pn-reel{margin:8px 0 12px; padding:10px 12px; border-radius:10px; background:var(--surface, var(--line));}
+  .pn-reel p{margin:0 0 8px; font-size:13.5px; color:var(--ink-2);}
+  .pn-reel.fort{background:var(--warning-bg);}
+  .empty .btn{margin-top:10px;}
+  /* astuce de la première visite d'un onglet */
+  .astuce{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin:0 0 12px; padding:10px 12px; border-radius:12px;
+    background:var(--card); border:1px dashed var(--border); color:var(--ink-2); font-size:14px; line-height:1.45;}
+  .astuce > span:first-child{flex:1 1 240px;}
+  .astuce-act{display:flex; align-items:center; gap:14px;}
+  .hero-aide{font-weight:700; font-size:18px; line-height:1;}
+  /* Comment faire… ? */
+  #legalPane.aide-cf .cf-intro{color:var(--ink-muted, #666); margin:10px 0 4px;}
+  #legalPane.aide-cf .cf-q{padding:12px 0; border-bottom:1px solid var(--line, #e3e5e8);}
+  #legalPane.aide-cf .cf-q h3{margin:0 0 4px;}
+  #legalPane.aide-cf .cf-q .btn{margin-top:6px;}
+  #legalPane.aide-cf .cf-lex dt{font-weight:700; margin-top:10px;}
+  #legalPane.aide-cf .cf-lex dd{margin:2px 0 0; max-width:68ch;}
+  /* objectif d'épargne */
+  .obj-types{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px;}
+  .obj-type{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:74px; padding:10px 6px; border:1px solid var(--border); border-radius:12px;
+    background:var(--card); color:var(--ink); font:inherit; font-size:13.5px; line-height:1.25; text-align:center; cursor:pointer;}
+  .obj-type span{font-size:22px;}
+  .obj-type.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:var(--surface, var(--card));}
+  .obj-types.sm .obj-type{min-height:60px;}
+  .obj-l{padding:8px 0 10px; border-bottom:1px solid var(--line);}
+  .obj-l:last-of-type{border-bottom:0;}
+  .obj-t{display:flex; justify-content:space-between; gap:10px; font-size:14.5px;}
+  .obj-t span{font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink-2);}
+  .obj-bar{height:10px; border-radius:10px; background:var(--line); overflow:hidden; margin:6px 0;}
+  .obj-bar i{display:block; height:100%; border-radius:10px; background:var(--good);}
+  .obj-p{margin:3px 0; font-size:13.5px; color:var(--ink-2);}
+  .obj-calc{display:block; font-size:12.5px; color:var(--ink-muted);}
+  .obj-act{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  .obj-form{margin-top:10px; display:flex; flex-direction:column; gap:10px;}
+  .obj-form label{display:flex; flex-direction:column; gap:4px; font-size:13.5px; color:var(--ink-2);}
+  .obj-form .text-input{max-width:none; width:100%; font-size:16px;}
+  .obj-form .field-err{margin:0; color:var(--critical); font-size:13.5px;}
+  .obj-form .field-err:empty{display:none;}
+  /* abonnements sur un an */
+  .abo-l > div{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); font-size:13.5px; align-items:baseline;}
+  .abo-l span:first-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .abo-l span:nth-child(2){color:var(--ink-muted); font-variant-numeric:tabular-nums;}
+  .abo-l b{font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .abo-l .abo-tot{border-bottom:0; font-weight:700;}
+  .close-ep{margin:10px 0; padding:10px 12px; border-radius:10px; background:var(--good-bg, var(--line));}
+  .close-ep p{margin:0 0 8px; font-size:13.5px;}
   .fold-aide{display:flex; justify-content:flex-start; margin:-2px 0 8px;}
   .fold-aide .link-btn{font-size:13.5px; min-height:32px; padding:4px 0;}
 </style>
@@ -2774,10 +2828,12 @@ function render(){
   html += '<div class="hero"><div>'+(state.editMois ? '<input class="month-edit" id="monthInput" value="'+escapeAttr(d.monthLabel)+'">' : '<h1 class="month-title" id="monthTitle">'+escHtml(d.monthLabel)+'</h1><button type="button" class="month-pen" id="monthPen" aria-label="Renommer le mois" title="Renommer le mois">✎</button>')+'<div class="sub">'+({saisie:'Le résumé de votre mois.', details:'Tout le détail du mois : revenus, prélèvements, dépenses, catégories, comptes.', comptes:'Vos comptes, vos virements.', reglages:'Automatismes, apparence et compte.', ajout:'Notez ici tout ce qui se passe sur vos comptes.', epargne:'Vos livrets, vos placements, et de l\'aide pour choisir.', budget:'Votre budget prévu : revenus, postes, épargne et placements.', bilan:'Le point sur le mois et l\'historique.'}[state.tab]||'')+'</div></div>'+
     (state.tab==='bilan' ? '<div class="hero-actions"><button class="btn btn-ghost" id="closeMonthBtn">Clôturer '+escapeAttr(d.monthLabel)+'</button><button class="btn btn-ghost" data-goprochain="1">Préparer '+escHtml(labelFromKey(nextKey(d.moisCle)))+'</button></div>' : '')+
     '<div class="hero-droite">'+(window.BC_HOOKS && BC_HOOKS.heroBtn ? BC_HOOKS.heroBtn() : '')+
-    '<button type="button" class="hero-gear'+(state.tab==='reglages'?' on':'')+(state.tuto!=null && state.tab==='reglages'?' tuto-hl':'')+'" data-tab="reglages" aria-label="Réglages" title="Réglages">'+ICON.gear+'</button></div></div>';
+    '<button type="button" class="hero-gear'+(state.tab==='reglages'?' on':'')+(state.tuto!=null && state.tab==='reglages'?' tuto-hl':'')+'" data-tab="reglages" aria-label="Réglages" title="Réglages">'+ICON.gear+'</button>'+
+    '<button type="button" class="hero-gear hero-aide" data-aidecf="1" aria-label="Comment faire… ?" title="Comment faire… ?">?</button></div></div>';
   if(state.confirmClose && state.tab==='bilan') html += closePanel();
 
   /* version page web : une page « Réglages » (compte, foyer, sauvegarde) fournie par BC_HOOKS */
+  html += astuceHtml(state.tab);
   html += ({saisie:pageSaisie, details:pageDetails, ajout:pageAjout, epargne:pageEpargne, bilan:pageBilan, reglages:pageReglagesBase}[state.tab] || pageSaisie)();
 
   if(state.tuto!=null) html += tutoHtml();
@@ -2964,13 +3020,14 @@ function resteCard(){
 }
 /* Message éphémère en bas de l'écran (au-dessus des onglets). */
 var toastTimer = null;
-function toast(html, kind){
+function toast(html, kind, duree){
   var el = document.getElementById('toast');
   if(!el){ el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
   el.className = 'toast show '+(kind||'');
   el.innerHTML = html;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.className = 'toast '+(kind||''); }, 5000);
+  toastTimer = setTimeout(function(){ el.className = 'toast '+(kind||''); }, duree || 5000);
+  return el;
 }
 /* Après une nouvelle dépense : prévenir si le poste franchit 80 % ou 100 %. */
 function alerteApresAjout(posteId, montant){
@@ -3148,9 +3205,12 @@ function demarrageEtapes(){
   return {
     solde: vu || Object.keys(rep).some(function(k){ return Math.abs(+rep[k]||0) > 0.004; }),
     revenu: d.revenus.some(function(r){ return !r.ponctuel && (+r.budget||0) > 0; }),
-    prevu: d.lignes.some(function(l){ return (l.type==='fixe' || l.type==='variable') && (+l.budget||0) > 0; })
+    prevu: decouverte() || d.lignes.some(function(l){ return (l.type==='fixe' || l.type==='variable') && (+l.budget||0) > 0; })
   };
 }
+/* 30/12/2026 : « Je ne sais pas encore » — premier mois sans montants prévus : on note ses dépenses, et à la clôture
+   l'appli propose de prévoir ce qui a vraiment été dépensé (rien n'est inventé). Réglage de l'appareil. */
+function decouverte(){ try{ return localStorage.getItem('bc_dem_decouverte')==='1'; }catch(e){ return false; } }
 /* « Pour bien démarrer » encore affiché (ou la page « Mes montants prévus » ouverte) : le tutoriel attend */
 function demarrageEnCours(){
   if(state.remplir) return true;
@@ -3180,8 +3240,40 @@ function demarrageCard(){
   var nL = state.data.lignes.filter(function(l){ return l.type!=='invest'; }).length;
   h += etape(E.prevu, 3, 'Combien prévoyez-vous par catégorie ?',
     '<div class="dem-form"><button type="button" class="btn btn-primary" data-remplir="1">Remplir mes '+nL+' catégories</button></div>'+
-    '<p class="hint-line">Un montant par mois pour chacune, sur une seule page. Environ 2 minutes.</p>');
+    '<p class="hint-line">Un montant par mois pour chacune, sur une seule page. Environ 2 minutes.</p>'+
+    '<div class="dem-form"><button type="button" class="btn btn-ghost" id="demPlusTard">Je ne sais pas encore</button></div>'+
+    '<p class="hint-line">Pas de souci : notez juste vos dépenses ce mois-ci. À la fin du mois, l\'appli vous proposera de prévoir ce que vous avez vraiment dépensé.</p>');
   return h + '</ol></div>';
+}
+/* ---------- « Vos premiers pas » (30/12/2026) : après « Pour bien démarrer », 4 gestes qui se cochent tout seuls,
+   chacun avec un bouton qui mène au bon endroit. Seulement le premier mois ; ✕ = plus jamais sur cet appareil. ---------- */
+function appliInstallee(){
+  try{ if(localStorage.getItem('bc_pp_ecran')==='1') return true; }catch(e){}
+  return !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true);
+}
+function premiersPas(){
+  var d = state.data;
+  return [
+    {k:'ajout', fait:(d.achats||[]).length>0, t:'Noter une première dépense', s:'Avec ＋ en bas : le nom, le montant, c\'est tout.', b:'＋ Ajouter'},
+    {k:'salaire', fait:d.revenus.some(function(r){ return !!r.recu; }), t:'Cocher votre salaire quand il arrive', s:'Dans Détails, « Revenus reçus » : il compte alors dans votre solde.', b:'Y aller'},
+    {k:'objectif', fait:d.epargnes.some(function(e){ return (+e.objectif||0) > 0; }), t:'Choisir un objectif d\'épargne', s:'Des vacances, un coussin pour les imprévus… L\'appli calcule combien mettre de côté chaque mois.', b:'Choisir'},
+    {k:'ecran', fait:appliInstallee(), t:'Mettre l\'appli sur l\'écran d\'accueil', s:'Pour l\'ouvrir d\'un toucher, comme une vraie appli.', b:'Comment ?', fini:'C\'est fait'}
+  ];
+}
+function premiersPasCard(){
+  if((state.history||[]).length || demarrageEnCours()) return '';
+  var ferme = false; try{ ferme = localStorage.getItem('bc_pp_ferme')==='1'; }catch(e){}
+  if(ferme) return '';
+  var P = premiersPas(), n = P.filter(function(x){ return x.fait; }).length;
+  if(n===P.length) return '';
+  var h = '<div class="card premiers"><div class="dem-head"><h3>Vos premiers pas <span class="count">('+n+'/'+P.length+')</span></h3>'+
+    '<button type="button" class="link-btn" id="ppFermer" aria-label="Masquer « Vos premiers pas »">✕</button></div><ol class="dem-liste">';
+  P.forEach(function(x, i){
+    h += '<li class="dem-etape'+(x.fait?' fait':'')+'"><span class="dem-num" aria-hidden="true">'+(x.fait?'✓':(i+1))+'</span><div><b>'+x.t+'</b>'+
+      (x.fait ? '' : '<p class="hint-line" style="margin:2px 0 6px;">'+x.s+'</p><div class="pp-btns"><button type="button" class="btn btn-ghost btn-sm" data-pp="'+x.k+'">'+x.b+'</button>'+
+        (x.fini ? '<button type="button" class="link-btn" data-ppfait="'+x.k+'">'+x.fini+'</button>' : '')+'</div>')+'</div></li>';
+  });
+  return h + '</ol><button type="button" class="link-btn pp-aide" data-aidecf="1">❓ Comment faire… ? (toutes les questions)</button></div>';
 }
 /* ---------- « Remplir mes catégories » (phase 2b, 28/12/2026) ----------
    Avant : on partait dans Détails sur 12 fiches de 6 réglages chacune (c'est là qu'une nouvelle personne abandonnait).
@@ -3250,9 +3342,10 @@ function pageSaisie(){
   /* le résumé rapide (15/12/2026, demande de l'utilisateur) */
   var t = totals();
   if(state.remplir) return remplirCard();   /* une page à part, sans rien d'autre : on se concentre sur les montants */
-  return demarrageCard() + (rangAMontrer() ? rangementCard('mois') : '') + pageCartes('saisie', [
+  return demarrageCard() + premiersPasCard() + (rangAMontrer() ? rangementCard('mois') : '') + pageCartes('saisie', [
     ['solde', 'Comptes et reste à dépenser', function(){ return compteCard(t); }],
     ['sugg', 'Suggestions', function(){ return suggestionsCard(t); }],
+    ['objectif', 'Mon objectif', objectifMoisCard],
     ['postes', 'Mes postes ce mois', postesMoisCard]
   ]);
 }
@@ -3291,7 +3384,7 @@ function plier(id, cardHtml, droite){
   titre = titre.replace(/\s*<button\b[^>]*data-aide="([^"]+)"[^>]*>[\s\S]*?<\/button>/g, function(m0, k){ aides.push(k); return ''; });
   if(aides.length) corps = '<div class="fold-aide">'+aides.map(function(k){
     return '<button type="button" class="link-btn'+(state.aide===k?' on':'')+'" data-aide="'+k+'" aria-expanded="'+(state.aide===k?'true':'false')+'">'+(state.aide===k ? 'Masquer l\'aide' : 'ⓘ Comment ça marche ?')+'</button>'; }).join(' ')+'</div>'+corps;
-  return '<div class="card card-fold">'+sec('b-'+id, false, '<span class="fold-t">'+titre+'</span><span class="sec-amt">'+(droite||'')+'</span>', '<div class="fold-body">'+corps+'</div>')+'</div>';
+  return '<div class="card card-fold">'+sec('b-'+id, !!(state.plierOuvert && state.plierOuvert[id]), '<span class="fold-t">'+titre+'</span><span class="sec-amt">'+(droite||'')+'</span>', '<div class="fold-body">'+corps+'</div>')+'</div>';
 }
 
 /* ---------- préparer le prévisionnel du mois suivant ----------
@@ -3305,6 +3398,8 @@ function planProchain(create){
   if(p){ p.lignes = p.lignes || {}; p.revenus = p.revenus || {}; p.groupes = p.groupes || {}; }
   return p || null;
 }
+/* catégories (prélèvements et dépenses courantes) où de l'argent a vraiment été dépensé ce mois-ci */
+function lignesDepensees(){ return state.data.lignes.filter(function(l){ return (l.type==='variable' || l.type==='fixe') && reelOf(l) > 0.004; }); }
 /* prévu d'une catégorie principale pour le mois prochain (null = total des sous-catégories) — 30/12/2026 */
 function planGrp(rec){
   var p = planProchain(false), v = rec && p && p.groupes ? p.groupes[rec.id] : null;
@@ -3337,6 +3432,7 @@ function prochainCard(){
       '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" aria-label="Prévu pour '+escapeAttr(it.label||'')+'" data-pn="'+kind+':'+it.id+'" value="'+numStr(v)+'"></div>';
   }
   var L = d.lignes;
+  var aReel = lignesDepensees(), sansPrevu = aReel.filter(function(l){ return !((+l.budget||0) > 0); });
   var groupes = [
     {t:'🏠 Prélèvements', f:function(l){ return l.type==='fixe'; }},
     {t:'🛒 Dépenses courantes', f:function(l){ return l.type==='variable'; }},
@@ -3354,6 +3450,10 @@ function prochainCard(){
   h += '<div class="pn-sum"><div><span>Revenus prévus</span><b>'+eur(rev)+'</b></div><div><span>Sorties prévues</span><b>'+eur(sorties)+'</b></div>'+
        '<div><span>'+(reste>=0?'Il reste':'Il manque')+'</span><b style="color:'+(reste>=0?'var(--good)':'var(--critical)')+';">'+eur(Math.abs(reste))+'</b></div></div>';
   h += '<div class="pn-regle"><span>🏠 Besoins <b style="color:'+(rev>0&&bes/rev<=0.5?'var(--good)':'var(--critical)')+';">'+pc(bes)+'</b> <i>/ 50 %</i></span><span>🎉 Envies <b style="color:'+(rev>0&&env/rev<=0.3?'var(--good)':'var(--critical)')+';">'+pc(env)+'</b> <i>/ 30 %</i></span><span>🐷 Épargne <b style="color:'+(rev>0&&epa/rev>=0.2?'var(--good)':'var(--warning)')+';">'+pc(epa)+'</b> <i>/ 20 %</i></span></div>';
+  if(aReel.length) h += '<div class="pn-reel'+(sansPrevu.length ? ' fort' : '')+'"><p>'+
+    (sansPrevu.length ? '<b>'+sansPrevu.length+' catégorie'+(sansPrevu.length>1?'s':'')+' sans montant prévu</b> en '+escHtml(moisC)+'. ' : '')+
+    'Vous pouvez partir de ce que vous avez vraiment dépensé en '+escHtml(moisC)+' (arrondi à l\'euro du dessus), puis ajuster.</p>'+
+    '<button type="button" class="btn btn-ghost btn-sm" id="pnReel">Prévoir comme dépensé en '+escHtml(moisC)+'</button></div>';
   h += '<div class="pn-grp"><div class="pn-t">💶 Revenus</div>'+d.revenus.filter(function(r){ return !r.ponctuel; }).map(function(r){ return row('revenus', r); }).join('')+'</div>';
   /* catégories principales : un prévu pour toute la catégorie (facultatif) et/ou un prévu par sous-catégorie */
   var noms = groupesListe();
@@ -3497,7 +3597,9 @@ function compteCard(t){
   var calJour = th==='l' && j.etat==='courant' && reste>0 && parJour!=null;
   h += '<div class="reste-bloc"><div class="reste-head">'+((calJour || th==='m' || th==='n') ? '' : '<div class="solde-lbl">Reste pour les dépenses courantes</div>');
   /* phase 2b : sans aucun montant prévu, pas de « 0,00 € — plus rien à dépenser » (faux et inquiétant) mais une invitation */
-  if(vide) h += '<div class="reste-vide"><p>Pas encore de montant prévu pour vos dépenses courantes (courses, essence…). Indiquez-les, et l\'appli calcule ce qu\'il vous reste chaque jour.</p>'+
+  if(vide) h += '<div class="reste-vide"><p>'+(decouverte() && !(state.history||[]).length
+      ? 'Ce mois-ci, notez simplement vos dépenses avec ＋ Ajouter. À la fin du mois, l\'appli vous proposera de prévoir ce que vous avez vraiment dépensé. Vous pouvez aussi remplir vos montants dès maintenant.'
+      : 'Pas encore de montant prévu pour vos dépenses courantes (courses, essence…). Indiquez-les, et l\'appli calcule ce qu\'il vous reste chaque jour.')+'</p>'+
     (demarrageEnCours() ? '' : '<button type="button" class="btn btn-primary" data-remplir="1">Remplir mes catégories</button>')+
     ((t.varR+hp) > 0.004 ? '<p class="hint-line">Déjà dépensé ce mois-ci : <b>'+eur(t.varR+hp)+'</b></p>' : '')+'</div>';
   /* --n : nombre de caractères, pour que le chiffre tienne toujours dans la largeur de l'écran */
@@ -3532,6 +3634,7 @@ function compteCard(t){
   if(!vide || (t.varR+hp) > 0.004) h += '<button type="button" class="fin-voir" data-aide="reste">'+(state.aide==='reste' ? 'Masquer le détail' : 'Voir le détail')+'</button>';
   if(state.aide==='reste') h += resteDetailHtml(t, CV, hp, reste, F);
   h += '</div>';
+  var sansSolde = !(state.history||[]).length && !demarrageEtapes().solde, i0 = h.length;
   h += '<div class="solde-comptes">';
   h += '<div class="solde-top"><div><div class="solde-lbl">Disponible sur vos comptes '+aideBtn('solde')+'</div>'+
        '<div class="solde-val" style="color:'+col+';">'+eur(total)+'</div></div>'+
@@ -3576,6 +3679,10 @@ function compteCard(t){
     h += '<div class="deficit-hint"><span>Il manquera environ '+eur(-finMois)+' en fin de mois.</span>'+
          (prop >= 1 ? '<button type="button" class="btn-mini" data-puiser="'+prop+'">Puiser '+eur0(prop)+' dans l\'épargne</button>' : '')+'</div>';
   }
+  /* 30/12/2026 : budget neuf, solde pas encore noté : pas de « 0,00 € » qui inquiète, mais ce qu'il faut faire */
+  if(sansSolde) h = h.slice(0, i0) + '<div class="solde-comptes"><div class="solde-lbl">Disponible sur vos comptes</div>'+
+    '<p class="hint-line">Notez ce que vous avez sur votre compte aujourd\'hui : l\'appli affichera votre solde et votre fin de mois.</p>'+
+    '<button type="button" class="btn btn-ghost btn-sm" data-cptgo="compte">Noter mon solde</button>';
   h += '</div></div>';
   return h;
 }
@@ -3596,9 +3703,9 @@ function legalHtml(){
     '<h3>Qui est responsable de vos données ?</h3><p>Tani LANNOY (voir Mentions légales), joignable à '+mail+'.</p>'+
     '<h3>Quelles données ?</h3><ul>'+
       '<li><b>Votre compte</b> : adresse e-mail, mot de passe (enregistré par Google sous une forme illisible : personne, pas même l\'éditeur, ne peut le lire), date de création et de dernière connexion.</li>'+
-      '<li><b>Votre budget</b> : tout ce que vous saisissez (revenus, dépenses, catégories, comptes, épargne, montants, libellés, mois archivés).</li>'+
+      '<li><b>Votre budget</b> : tout ce que vous saisissez (revenus, dépenses, catégories, comptes, épargne et objectifs d\'épargne, montants, libellés, mois archivés).</li>'+
       '<li><b>Les budgets partagés</b> : l\'adresse e-mail des membres d\'un portefeuille et des personnes invitées.</li>'+
-      '<li><b>Sur votre appareil seulement</b> : vos préférences (style, tutoriel vu, sections ouvertes…) une copie de votre budget, pour que ce que vous notez pendant une coupure de réseau soit envoyé dès le retour de la connexion (il faut une connexion pour ouvrir l\'appli), et une dépense tapée mais pas encore ajoutée (effacée dès qu\'elle est ajoutée, sinon reprise pendant 12 heures). Elles restent dans le navigateur de votre appareil.</li></ul>'+
+      '<li><b>Sur votre appareil seulement</b> : vos préférences (style, tutoriel et astuces vus, sections ouvertes…) une copie de votre budget, pour que ce que vous notez pendant une coupure de réseau soit envoyé dès le retour de la connexion (il faut une connexion pour ouvrir l\'appli), et une dépense tapée mais pas encore ajoutée (effacée dès qu\'elle est ajoutée, sinon reprise pendant 12 heures). Elles restent dans le navigateur de votre appareil.</li></ul>'+
     '<p>L\'appli ne contient <b>ni publicité, ni mesure d\'audience, ni cookie de suivi</b>. Elle n\'a <b>aucun lien avec votre banque</b>.</p>'+
     '<h3>Pourquoi ?</h3><p>Uniquement pour faire fonctionner l\'appli : vous connecter, enregistrer et afficher votre budget, le partager avec les personnes que vous invitez. Base légale : l\'exécution du service que vous demandez en créant un compte (article 6.1.b du RGPD). Vos données ne sont <b>jamais vendues</b> ni utilisées à d\'autres fins.</p>'+
     '<h3>Qui y a accès ?</h3><ul>'+
@@ -3652,11 +3759,122 @@ function fermerLegal(sansFocus){
   try{ document.body.style.overflow = ''; }catch(e){}
   if(!sansFocus && legalRetour && legalRetour.focus){ try{ legalRetour.focus(); }catch(e){} }
 }
+/* ---------- aller au bon écran (30/12/2026) : boutons de « Vos premiers pas », de « Comment faire… ? » et des écrans vides ---------- */
+function allerVers(k){
+  state.sec = state.sec || {}; state.remplir = false;
+  function onglet(t){ state.tab = t; try{ localStorage.setItem('bc_tab', t); }catch(e){} }
+  function voir(sel, centre){ setTimeout(function(){ var el = document.querySelector(sel); if(el && el.scrollIntoView) el.scrollIntoView({block: centre ? 'center' : 'start', behavior:'smooth'}); }, 40); }
+  if(k==='ajout' || k==='remb'){
+    onglet('ajout');
+    state.addMode = k==='remb' ? 'remb' : (['carte','especes','cheque'].indexOf(state.addMode)>-1 ? state.addMode : 'carte');
+    try{ localStorage.setItem('bc_addmode', state.addMode); }catch(e){}
+    render(); window.scrollTo(0,0); return;
+  }
+  if(k==='salaire'){ onglet('details'); state.sec.cocherRev = true; render(); voir('[data-cw="cocher"]'); return; }
+  if(k==='corriger'){ onglet('details'); state.sec.deplist = true; state.payFilter = 'all'; state.depQ = ''; render(); voir('[data-cw="depenses"]'); return; }
+  if(k==='compte' || k==='solde'){ onglet('details'); state.sec['b-cpts'] = true; if(k==='solde') state.cptOpen = 'compte'; render(); voir(k==='solde' ? '[data-cptopen="compte"]' : '[data-cw="cpts"]', k==='solde'); return; }
+  if(k==='ranger'){ onglet('details'); state.sec['b-postes'] = true; state.rangOuvert = true; state.rangSel = {}; state.rangNoms = {}; render(); voir(document.getElementById('rangCard') ? '#rangCard' : '[data-cw="postes"]'); return; }
+  if(k==='prochain'){ onglet('details'); state.sec['b-prochain'] = true; render(); voir('[data-cw="prochain"]'); return; }
+  if(k==='objectif'){ onglet('epargne'); if(!objectifsListe().length) state.objForm = objFormNeuf(); render(); voir('#objCard'); return; }
+  if(k==='cloturer'){ onglet('bilan'); render(); window.scrollTo(0,0); var b = document.getElementById('closeMonthBtn'); if(b) b.focus(); return; }
+  if(k==='partage'){ onglet('reglages'); render(); voir('[data-cw="compte"]'); return; }
+  if(k==='analyse'){ onglet('bilan'); render(); voir('#coachCard'); return; }
+  onglet('saisie'); render(); window.scrollTo(0,0);
+}
+/* ---------- « Comment faire… ? » et les mots de l'appli (30/12/2026) : même fenêtre que les informations légales ---------- */
+/* « Mettre de côté » : le virement vers le livret, déjà rempli ; la personne vérifie et valide */
+function ouvrirVersement(montant, epId){
+  state.vir = {de:'compte', vers: epId ? 'ep:'+epId : 'compte', montant: numStr(+montant), recu:'', recuManuel:false, date: todayISO(), note:''};
+  state.tab = 'ajout'; state.addMode = 'virement'; state.remplir = false;
+  try{ localStorage.setItem('bc_tab', 'ajout'); localStorage.setItem('bc_addmode', 'virement'); }catch(e){}
+  render(); window.scrollTo(0,0);
+}
+function aideCfQuestions(){
+  var web = !!(window.BC_HOOKS && BC_HOOKS.page);
+  var Q = [
+    ['ajout', 'Noter une dépense', 'Touchez ＋ en bas de l\'écran, choisissez comment vous avez payé (carte, espèces, chèque), puis le nom, le montant et la catégorie.', '＋ Noter une dépense'],
+    ['remb', 'Noter un remboursement (Sécu, mutuelle, un ami…)', '＋ Ajouter → Remboursement. Choisissez la catégorie de la dépense remboursée : le montant s\'y déduit, et l\'argent revient sur le compte choisi.', 'Noter un remboursement'],
+    ['corriger', 'Corriger ou supprimer une dépense', 'Détails → Dépenses du mois : touchez la dépense pour changer son nom, son montant, sa catégorie ou sa date. Le bouton Supprimer est en bas ; juste après, « Annuler » reste quelques secondes.', 'Voir mes dépenses'],
+    ['salaire', 'Cocher mon salaire et mes prélèvements', 'Détails → Revenus et prélèvements : cochez un revenu quand il arrive, un prélèvement quand il passe. Si vous notez le jour du mois, l\'appli les coche toute seule ce jour-là (Réglages → Automatismes).', 'Y aller'],
+    ['compte', 'Ajouter un compte (autre banque, espèces, compte en francs suisses…)', 'Détails → Mes comptes → « + Ajouter un compte ». Chaque compte a son solde et sa devise.', 'Mes comptes'],
+    ['objectif', 'Épargner pour un projet', 'Épargne → Mon objectif : le montant et la date. L\'appli divise ce qu\'il manque par le nombre de mois et affiche le montant à mettre de côté chaque mois.', 'Mon objectif'],
+    ['ranger', 'Ranger mes catégories', 'Détails → Catégories → « Proposer un rangement » : l\'appli propose des catégories principales (Logement, Voiture…). Rien ne change sans « Appliquer ». Vous pouvez aussi choisir la catégorie principale dans la fiche d\'une catégorie (⋯).', 'Ranger'],
+    ['prochain', 'Préparer le mois prochain', 'Détails → Préparer le mois prochain : changez les montants prévus sans toucher au mois en cours. Ils s\'appliqueront à la clôture.', 'Préparer'],
+    ['cloturer', 'Terminer le mois', 'À la fin du mois : Bilan → « Clôturer ». Le mois est rangé dans l\'historique et le suivant démarre avec vos montants prévus et vos soldes. Une erreur ? Le dernier mois clôturé peut être rouvert (Bilan → Historique des mois).', 'Aller au Bilan']
+  ];
+  if(web) Q.splice(5, 0, ['partage', 'Partager le budget avec quelqu\'un', 'Réglages → « Ce portefeuille et ses membres » : notez son adresse e-mail. La personne crée son compte avec cette adresse et voit le même budget que vous.', 'Partager']);
+  return Q;
+}
+var LEXIQUE = [
+  ['Prélèvement', 'Ce qui part tout seul de votre compte chaque mois : loyer, électricité, abonnements… Vous le cochez quand il est passé.'],
+  ['Dépense courante', 'Ce que vous achetez au fil du mois : courses, essence, sorties… Le « reste à dépenser » se calcule sur elles.'],
+  ['Reste pour les dépenses courantes', 'Le montant prévu pour vos dépenses courantes, moins ce que vous avez déjà dépensé.'],
+  ['Reste par jour', 'Ce reste, divisé par le nombre de jours jusqu\'à la fin du mois.'],
+  ['Prévu et réel', 'Prévu : ce que vous comptiez dépenser (ou recevoir). Réel : ce qui s\'est vraiment passé.'],
+  ['Catégorie principale', 'Un groupe de catégories, par exemple « Voiture » pour l\'essence, l\'assurance et l\'entretien. Facultatif.'],
+  ['Besoin et envie', 'Besoin : ce qui est indispensable (loyer, courses). Envie : ce dont on pourrait se passer (sorties, achats plaisir). Utilisé dans le Bilan.'],
+  ['Fin de mois', 'Ce qu\'il devrait rester sur vos comptes à la fin du mois, d\'après ce qui est prévu et pas encore passé.'],
+  ['Clôturer', 'Terminer le mois : il est rangé dans l\'historique, et le mois suivant commence.'],
+  ['Portefeuille', 'Un budget, avec ses comptes et ses catégories. On peut en avoir plusieurs (par exemple « Moi » et « Nous »).']
+];
+function aideCfHtml(){
+  var h = '<p class="cf-intro">Touchez un bouton : l\'appli vous emmène au bon endroit.</p>';
+  aideCfQuestions().forEach(function(q){
+    h += '<div class="cf-q" id="cf-'+q[0]+'"><h3>'+q[1]+'</h3><p>'+q[2]+'</p><button type="button" class="btn btn-ghost btn-sm" data-aidego="'+q[0]+'">'+q[3]+'</button></div>';
+  });
+  h += '<div class="cf-q" id="cf-ecran"><h3>Mettre l\'appli sur l\'écran d\'accueil</h3><ul>'+
+    '<li><b>iPhone, iPad</b> (Safari) : bouton Partager (le carré avec une flèche vers le haut), puis « Sur l\'écran d\'accueil ».</li>'+
+    '<li><b>Android</b> (Chrome) : menu ⋮ en haut à droite, puis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</li></ul>'+
+    '<p>Selon le téléphone, les mots peuvent changer un peu.</p>'+
+    (appliInstallee() ? '' : '<button type="button" class="btn btn-ghost btn-sm" data-aidefait="ecran">C\'est fait</button>')+'</div>';
+  h += '<h2 id="cf-mots">Les mots de l\'appli</h2><dl class="cf-lex">'+LEXIQUE.map(function(x){ return '<dt>'+x[0]+'</dt><dd>'+x[1]+'</dd>'; }).join('')+'</dl>';
+  h += '<p class="legal-maj">Pas de réponse ici ? Chaque carte a aussi son « ⓘ Comment ça marche ? ».</p>';
+  return h;
+}
+function ouvrirAideCf(partie){
+  fermerLegal(true);
+  legalRetour = document.activeElement;
+  var d = document.createElement('div');
+  d.id = 'legalPane'; d.className = 'aide-cf'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'legalTitre');
+  d.innerHTML = '<div class="legal-box"><div class="legal-head"><b id="legalTitre">Comment faire… ?</b><button type="button" class="legal-close" data-legalfermer="1" aria-label="Fermer">✕</button></div>'+
+    '<nav class="legal-nav"><button type="button" class="on" data-aidenav="cf-intro">Questions</button><button type="button" data-aidenav="cf-mots">Les mots de l\'appli</button></nav>'+
+    '<div class="legal-corps" tabindex="-1">'+aideCfHtml()+'</div></div>';
+  document.body.appendChild(d);
+  try{ document.body.style.overflow = 'hidden'; }catch(e){}
+  if(partie){ var c = d.querySelector('.legal-corps'), sec = d.querySelector('#cf-'+partie); if(c && sec) c.scrollTop = Math.max(0, sec.offsetTop - 6); }
+  var b = d.querySelector('.legal-close'); if(b) b.focus();
+}
+document.addEventListener('click', function(ev){
+  var t = ev.target && ev.target.closest ? ev.target.closest('[data-aidecf],[data-aidego],[data-aidenav],[data-aidefait]') : null;
+  if(!t) return;
+  ev.preventDefault();
+  if(t.hasAttribute('data-aidecf')){ ouvrirAideCf(t.getAttribute('data-aidecf')==='1' ? '' : t.getAttribute('data-aidecf')); return; }
+  if(t.hasAttribute('data-aidego')){ fermerLegal(true); allerVers(t.getAttribute('data-aidego')); return; }
+  if(t.hasAttribute('data-aidefait')){ try{ localStorage.setItem('bc_pp_'+t.getAttribute('data-aidefait'), '1'); }catch(e){} fermerLegal(); render(); return; }
+  var d = document.getElementById('legalPane'); if(!d) return;
+  var k = t.getAttribute('data-aidenav'), c = d.querySelector('.legal-corps');
+  if(c) c.scrollTop = k==='cf-intro' ? 0 : Math.max(0, (d.querySelector('#'+k)||{offsetTop:0}).offsetTop - 6);
+  Array.prototype.forEach.call(d.querySelectorAll('[data-aidenav]'), function(x){ x.classList.toggle('on', x===t); });
+});
+/* une ligne d'aide la première fois qu'on ouvre un onglet ; « Compris » la range pour de bon (réglage de l'appareil) */
+var ASTUCES = {
+  details: 'Ici, tout votre budget catégorie par catégorie. C\'est aussi là que vous cochez votre salaire et vos prélèvements quand ils passent.',
+  ajout: 'Le seul endroit où l\'on note ce qui se passe : choisissez comment vous avez payé, puis le nom et le montant.',
+  epargne: 'Vos livrets, vos placements et vos objectifs. Un versement se note avec ＋ Ajouter → Épargne.',
+  bilan: 'Les chiffres du mois, des analyses, et en haut le bouton pour clôturer le mois quand il est fini.',
+  reglages: 'L\'apparence, les automatismes, le partage du budget et votre compte.'
+};
+function astuceHtml(tab){
+  if(!ASTUCES[tab] || state.tuto!=null || state.remplir) return '';
+  try{ if(localStorage.getItem('bc_astuce_'+tab)==='1') return ''; }catch(e){ return ''; }
+  return '<div class="astuce" role="note"><span>💡 '+ASTUCES[tab]+'</span><span class="astuce-act"><button type="button" class="link-btn" data-aidecf="1">Comment faire… ?</button><button type="button" class="btn-mini" data-astucex="'+tab+'">Compris</button></span></div>';
+}
 /* liens « Mentions légales », « Confidentialité »… n'importe où (écran de connexion, Réglages) : un seul gestionnaire */
 document.addEventListener('click', function(ev){
   var t = ev.target && ev.target.closest ? ev.target.closest('[data-legal],[data-legalfermer],#legalPane') : null;
   if(!t) return;
   if(t.id==='legalPane'){ if(ev.target===t) fermerLegal(); return; }
+  if(t.closest('.aide-cf') && !t.hasAttribute('data-legalfermer')) return;   /* « Comment faire… ? » a ses propres boutons */
   ev.preventDefault();
   if(t.hasAttribute('data-legalfermer')) fermerLegal();
   else if(document.getElementById('legalPane') && t.closest('#legalPane')) allerLegal(t.getAttribute('data-legal'));
@@ -3790,6 +4008,11 @@ function suggestions(t){
   var sansJour = d.lignes.filter(function(l){ return l.type==='fixe' && (+l.budget||0)>0 && !isSet(l.jour); }).length +
                  d.revenus.filter(function(r){ return (+r.budget||0)>0 && !isSet(r.jour); }).length;
   if(sansJour && (autoOn('prelev') || autoOn('revenus'))) out.push({k:'jours', ton:'info', txt:sansJour+' revenu'+(sansJour>1?'s ou prélèvements n\'ont':' ou prélèvement n\'a')+' pas de date. Notez le jour du mois où '+(sansJour>1?'ils passent':'il passe')+' : l\'appli '+(sansJour>1?'les':'le')+' cochera toute seule ce jour-là.', btn:'Noter les jours', act:'jours'});
+  /* 30/12/2026 : une analyse vient de s'ouvrir (assez de mois complets) : on la signale, une fois */
+  var nbC = nbMoisComplets(), vuA = {}; try{ vuA = JSON.parse(localStorage.getItem('bc_ana_vu')||'{}') || {}; }catch(e){}
+  ANALYSES.filter(function(a){ return (a.min||0) >= 1 && nbC >= a.min && !vuA[a.id]; }).slice(0, 1).forEach(function(a){
+    out.push({k:'ana-'+a.id, ton:'good', txt:'Nouvelle analyse disponible : <b>'+a.ic+' '+a.t+'</b>, calculée sur vos mois clôturés.', btn:'Voir', act:'ana:'+a.id});
+  });
   var ign = sugIgnorees();
   return out.filter(function(x){ return !ign[x.k]; });
 }
@@ -3814,7 +4037,8 @@ function chiffresCard(){
   var depVar = t.varR + (t.horsPoste||0);
   var h = '<div class="card"><h3>Chiffres du mois '+aideBtn('chiffres')+'</h3>';
   h += aideTxt('chiffres', 'Calculé uniquement à partir de ce que vous avez saisi ce mois-ci'+(j.etat==='courant'?' (le mois n\'est pas fini)':'')+'. Les dépenses courantes = dépenses rangées dans une catégorie courante, et celles sans catégorie (hors prélèvements et épargne).');
-  if(!A.length){ return h + '<p class="hint-line" style="margin-top:0;">Pas encore de dépense ce mois-ci.</p></div>'; }
+  if(!A.length){ return h + '<p class="hint-line" style="margin-top:0;">Pas encore de dépense ce mois-ci : notez-en une avec ＋ Ajouter, et vos chiffres apparaissent ici.</p>'+
+    '<button type="button" class="btn btn-ghost btn-sm" data-allera="ajout">＋ Noter une dépense</button></div>'; }
   var jours = j.etat==='courant' ? Math.max(1, j.ecoules+1) : j.total;
   h += '<div class="kpi-row"><div><span>Dépenses courantes</span><b>'+eur(depVar)+'</b></div><div><span>Par jour en moyenne</span><b>'+eur(depVar/jours)+'</b></div><div><span>Nombre d\'achats</span><b>'+A.length+'</b></div></div>';
   var prev = moisPrecedentArchive();
@@ -3869,13 +4093,134 @@ function chiffresCard(){
 function pageEpargne(){
   return pageCartes('epargne', [
     ['resume', 'Résumé', epResumeCard],
-    ['ep', 'Épargne', function(){ return plier('ep', placementsCard('epargne'), (function(){ var e = epTotals('epargne'); return e.hasTotal ? eur(e.total) : ''; })()); }],
+    ['objectif', 'Mon objectif', objectifCard],
+    /* 30/12/2026 : sans aucun livret, la carte est ouverte (elle dit quoi faire) */
+    ['ep', 'Épargne', function(){ state.plierOuvert = {ep: !state.data.epargnes.some(function(e){ return catOf(e)==='epargne'; })}; return plier('ep', placementsCard('epargne'), (function(){ var e = epTotals('epargne'); return e.hasTotal ? eur(e.total) : ''; })()); }],
     ['inv', 'Investissements', function(){ return plier('inv', placementsCard('invest'), state.data.epargnes.some(function(e){ return catOf(e)==='invest'; }) ? eur(investSum()) : ''); }],
     ['vers', 'Épargne du mois', versementsCard],
     /* 30/12/2026 : les deux aides sont repliées (on les ouvre d'un toucher) : la page est bien plus courte */
     ['guide-ep', 'Aide : bien choisir son épargne', function(){ return plier('guide-ep', guideEpargneCard()); }],
     ['guide-inv', 'Aide : bien choisir un investissement', function(){ return plier('guide-inv', guideInvestCard()); }]
   ]);
+}
+/* ---------- objectif d'épargne avec une date (30/12/2026) ----------
+   epargnes[].objectif (existait) + epargnes[].objectifDate = 'AAAA-MM' (nouveau, facultatif ; les anciennes données n'en ont pas).
+   Seulement des calculs : ce qu'il manque ÷ le nombre de mois. Aucun taux, aucun conseil. */
+function moisJusqua(cle){
+  var a = String(state.data.moisCle||'').split('-'), b = String(cle||'').split('-');
+  if(!(+a[0]) || !(+b[0])) return null;
+  return (+b[0]*12 + +b[1]) - (+a[0]*12 + +a[1]) + 1;   /* ce mois-ci compris */
+}
+function objectifsListe(){
+  return state.data.epargnes.filter(function(e){ return (+e.objectif||0) > 0; }).map(function(e){
+    var obj = +e.objectif, v = (catOf(e)==='invest' ? investTotal(e) : epFin(e)) || 0, ceMois = epVerse(e);
+    var o = {e:e, obj:obj, v:v, ceMois:ceMois, pc:Math.max(0, Math.min(1, v/obj)), atteint: v >= obj - 0.004, n:null, mensuel:null, resteCeMois:null};
+    if(e.objectifDate && /^\d{4}-\d{2}$/.test(e.objectifDate)){
+      o.n = moisJusqua(e.objectifDate);
+      if(o.n >= 1 && !o.atteint){
+        o.mensuel = Math.ceil(Math.max(0, obj - (v - ceMois)) / o.n);
+        o.resteCeMois = Math.max(0, Math.ceil(o.mensuel - ceMois));
+      }
+    }
+    return o;
+  });
+}
+var OBJ_TYPES = [['imprevus', '🛟', 'Un coussin pour les imprévus', 'Imprévus'], ['vacances', '🏖️', 'Des vacances', 'Vacances'], ['projet', '🎯', 'Un projet', 'Mon projet']];
+function objFormNeuf(){ return {id:'', type:'', nom:'', montant:'', date:'', ep:'_auto'}; }
+function objDateOptions(sel){
+  var h = '<option value="">Pas de date</option>', k = state.data.moisCle;
+  for(var i = 0; i < 72; i++){ k = nextKey(k); h += '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+escHtml(nomMois(k))+'</option>'; }
+  if(sel && h.indexOf('value="'+sel+'"')<0) h = h.replace('</option>', '</option><option value="'+escapeAttr(sel)+'" selected>'+escHtml(nomMois(sel))+' (passé)</option>');
+  return h;
+}
+function objLigneHtml(o, court){
+  var e = o.e, h = '<div class="obj-l"><div class="obj-t"><b>'+escHtml(e.label||'Mon objectif')+'</b><span>'+eur0(o.v)+' / '+eur0(o.obj)+'</span></div>'+
+    '<div class="obj-bar" role="img" aria-label="'+Math.round(o.pc*100)+' % de l\'objectif"><i style="width:'+Math.max(2, Math.round(o.pc*100))+'%;"></i></div>';
+  if(o.atteint) h += '<p class="obj-p">🎉 Objectif atteint.</p>';
+  else if(o.mensuel!=null){
+    h += '<p class="obj-p">D\'ici '+escHtml(nomMois(e.objectifDate))+' : environ <b>'+eur0(o.mensuel)+' par mois</b> pendant '+o.n+' mois'+(o.n>1?' (ce mois-ci compris)':'')+'.'+
+      (court ? '' : ' <span class="obj-calc">Calcul : il manque '+eur0(Math.max(0, o.obj - (o.v - o.ceMois)))+' au début du mois, ÷ '+o.n+' mois.</span>')+'</p>'+
+      '<p class="obj-p">'+(o.resteCeMois > 0 ? 'Ce mois-ci : '+(o.ceMois > 0.004 ? eur0(o.ceMois)+' déjà mis de côté, encore ' : '')+'<b>'+eur0(o.resteCeMois)+'</b> à mettre de côté.' : '✅ Ce mois-ci, c\'est fait.')+'</p>';
+  } else if(o.n!=null && o.n < 1) h += '<p class="obj-p">La date choisie est passée : il manque '+eur0(o.obj - o.v)+'. Choisissez une nouvelle date pour refaire le calcul.</p>';
+  else h += '<p class="obj-p">Il manque <b>'+eur0(o.obj - o.v)+'</b>. Ajoutez une date : l\'appli calculera combien mettre de côté par mois.</p>';
+  var act = [];
+  if(!o.atteint && (o.resteCeMois==null || o.resteCeMois > 0)) act.push('<button type="button" class="btn-mini btn-ok" data-objverser="'+e.id+'">Mettre de côté'+(o.resteCeMois ? ' '+eur0(o.resteCeMois) : '')+'</button>');
+  if(!court) act.push('<button type="button" class="btn-mini" data-objmodif="'+e.id+'">Modifier</button>');
+  return h + (act.length ? '<div class="obj-act">'+act.join('')+'</div>' : '') + '</div>';
+}
+function objectifCard(){
+  var O = objectifsListe(), f = state.objForm;
+  var h = '<div class="card obj-card" id="objCard"><h3>'+(O.length > 1 ? 'Mes objectifs' : 'Mon objectif')+'</h3>';
+  if(!f && !O.length){
+    return h + '<p class="hint-line" style="margin-top:0;">Pour quoi voulez-vous épargner ? Choisissez un montant et une date : l\'appli calcule combien mettre de côté chaque mois.</p>'+
+      '<div class="obj-types">'+OBJ_TYPES.map(function(x){ return '<button type="button" class="obj-type" data-objtype="'+x[0]+'"><span aria-hidden="true">'+x[1]+'</span>'+x[2]+'</button>'; }).join('')+'</div></div>';
+  }
+  O.forEach(function(o){ if(!f || f.id!==o.e.id) h += objLigneHtml(o, false); });
+  var t = totals();
+  if(O.length && !f){
+    var tot = O.reduce(function(s2, o){ return s2 + (o.mensuel||0); }, 0);
+    if(tot > 0) h += '<p class="hint-line">En tout : '+eur0(tot)+' par mois pour '+(O.length>1?'vos objectifs datés':'cet objectif')+'. '+(t.epB > 0 ? 'Épargne prévue dans votre budget : '+eur0(t.epB)+' par mois.' : 'Pas encore d\'épargne prévue dans votre budget (Détails → Catégories → Épargne).')+'</p>';
+    h += '<button type="button" class="add-row-btn" data-objtype="">+ Un autre objectif</button>';
+  }
+  if(f) h += objFormHtml(f);
+  return h + '</div>';
+}
+function objFormHtml(f){
+  var d = state.data, Ep = d.epargnes.filter(function(e){ return e.id===f.id || !((+e.objectif||0) > 0); });
+  var h = '<div class="obj-form" id="objForm">';
+  if(!f.id) h += '<div class="obj-types sm">'+OBJ_TYPES.map(function(x){ return '<button type="button" class="obj-type'+(f.type===x[0]?' on':'')+'" aria-pressed="'+(f.type===x[0])+'" data-objtype="'+x[0]+'"><span aria-hidden="true">'+x[1]+'</span>'+x[2]+'</button>'; }).join('')+'</div>';
+  h += '<label><span>Nom</span><input class="text-input" id="objNom" maxlength="40" value="'+escapeAttr(f.nom)+'" placeholder="ex. Vacances d\'été"></label>';
+  h += '<label><span>Montant à atteindre</span><input type="text" inputmode="decimal" autocomplete="off" class="text-input" id="objMontant" value="'+escapeAttr(f.montant)+'" placeholder="ex. 1 200"></label>';
+  if(f.type==='imprevus'){
+    var dm = depensesMensuelles();
+    if(dm && dm.v > 0) h += '<p class="hint-line">Repère calculé d\'après '+dm.src+' : 1 mois de dépenses = '+eur0(dm.v)+'. À vous de choisir ce qui vous convient.</p>';
+  }
+  h += '<label><span>Pour quand ?</span><select class="text-input" id="objDate">'+objDateOptions(f.date)+'</select></label>';
+  if(!f.id){
+    h += '<label><span>Où mettez-vous cet argent ?</span><select class="text-input" id="objEp">'+
+      Ep.map(function(e){ return '<option value="'+escapeAttr(e.id)+'"'+(f.ep===e.id?' selected':'')+'>'+escHtml(e.label||'(sans nom)')+'</option>'; }).join('')+
+      '<option value="_auto"'+(f.ep==='_auto' || !Ep.some(function(e){ return e.id===f.ep; }) ? ' selected' : '')+'>Une nouvelle réserve, à son nom</option></select></label>';
+  }
+  h += '<p class="field-err" id="objErr" role="alert"></p>';
+  h += '<div class="obj-act"><button type="button" class="btn btn-primary" id="objOk">Enregistrer</button><button type="button" class="btn btn-ghost" id="objAnnuler">Annuler</button>'+
+    (f.id ? '<button type="button" class="btn btn-ghost" id="objRetirer">Retirer l\'objectif</button>' : '')+'</div>';
+  return h + '</div>';
+}
+/* sur Mois : l'avancée des objectifs, en court */
+function objectifMoisCard(){
+  var O = objectifsListe(); if(!O.length) return '';
+  return '<div class="card obj-card"><h3>'+(O.length > 1 ? 'Mes objectifs' : 'Mon objectif')+'</h3>'+O.map(function(o){ return objLigneHtml(o, true); }).join('')+
+    '<button type="button" class="link-btn" data-allera="objectif">Voir le détail</button></div>';
+}
+/* « Épargner d'abord » : ce qu'il reste à mettre de côté ce mois-ci (épargne prévue, sinon l'objectif daté) */
+function aMettreDeCote(t){
+  var d = state.data, liv = d.epargnes.filter(function(e){ return catOf(e)==='epargne'; });
+  if(!liv.length) return null;
+  var O = objectifsListe().filter(function(o){ return o.resteCeMois > 0 && catOf(o.e)==='epargne'; });
+  var resteEp = r2((t.epB||0) - (t.epR||0));
+  if(resteEp >= 1) return {m: Math.ceil(resteEp), ep: (O[0] ? O[0].e : liv[0]).id, src:'prévue dans votre budget'};
+  if(O[0]) return {m: O[0].resteCeMois, ep: O[0].e.id, src:'pour « '+escHtml(O[0].e.label||'votre objectif')+' »'};
+  return null;
+}
+/* ---------- abonnements sur un an (30/12/2026) : prévu × 12, reconnus par leur nom (liste RANG_DICO) ---------- */
+function abonnementsListe(){
+  return lesLignesEff().filter(function(l){
+    if(l.pseudo || !(l.type==='fixe' || l.type==='variable') || !((+l.budget||0) > 0)) return false;
+    var g = groupeDe(l);
+    return rangMatch(l.label)==='Abonnements' || (g && rangMatch(g)==='Abonnements');
+  });
+}
+function abonnementsCard(){
+  var A = abonnementsListe(); if(!A.length) return '';
+  var tot = A.reduce(function(s2, l){ return s2 + (+l.budget||0); }, 0);
+  var h = '<div class="card"><h3>Vos abonnements sur un an</h3>';
+  h += '<p class="hint-line" style="margin-top:0;">Calcul : le montant prévu par mois × 12. À vous de voir lesquels comptent pour vous.</p><div class="abo-l">';
+  A.sort(function(a, b){ return (+b.budget||0) - (+a.budget||0); }).forEach(function(l){
+    h += '<div><span>'+escHtml(l.label)+'</span><span>'+eur(+l.budget)+' / mois</span><b>'+eur0((+l.budget)*12)+' / an</b></div>';
+  });
+  h += '<div class="abo-tot"><span>Total</span><span>'+eur(tot)+' / mois</span><b>'+eur0(tot*12)+' / an</b></div></div>';
+  h += '<p class="hint-line">Reconnus d\'après leur nom (liste intégrée à l\'appli) : un abonnement au nom inconnu n\'apparaît pas ici.</p>';
+  return h + '</div>';
 }
 /* dépenses mensuelles de référence : le prévu du mois, sinon la moyenne des mois clôturés */
 function depensesMensuelles(){
@@ -3894,7 +4239,9 @@ function epResumeCard(){
     var mois = totEp / dm.v;
     h += '<p class="cm-line">Votre épargne couvre environ <b>'+(Math.round(mois*10)/10).toString().replace('.',',')+' mois</b> de dépenses (d\'après '+dm.src+' : '+eur0(dm.v)+' par mois).</p>';
   }
-  var O = state.data.epargnes.filter(function(e){ return (+e.objectif||0)>0; });
+  /* 30/12/2026 : les objectifs ont maintenant leur carte « Mon objectif » juste en dessous (avec la date et le montant par mois) :
+     on ne les répète plus ici */
+  var O = [];
   if(O.length){
     h += '<div class="sub-t">Objectifs</div><div class="cm-bars">'+O.map(function(e){
       var v = (catOf(e)==='invest' ? investTotal(e) : epFin(e)) || 0, pc = Math.max(0, Math.min(1, v/(+e.objectif)));
@@ -4438,6 +4785,7 @@ function pageBilan(){
   return pdfMoisCard() + pageCartes('bilan', [
     ['chiffres', 'Chiffres du mois', chiffresCard],
     ['coach', 'Analyser mon budget', coachCard],
+    ['abos', 'Vos abonnements sur un an', abonnementsCard],
     ['bilan', 'Bilan du mois', function(){ return plier('bilan', bilanCard()); }],
     ['repart', 'Où va l\'argent', function(){ return plier('repart', repartitionCard()); }],
     ['groupes', 'Par catégorie principale', function(){ return groupesListe().length ? plier('groupes', groupesBilanCard()) : ''; }],
@@ -5103,7 +5451,8 @@ function renderAchatsCard(partie){
   } else h += '<div style="height:12px;"></div>';
 
   if(!list.length){
-    h += '<div class="empty" style="padding:22px;"><div class="em">🛒</div><p>'+(q?'Aucune dépense ce mois-ci pour « '+escHtml(state.depQ)+' ».':(d.achats.length?'Aucune dépense avec ce filtre.':'Aucune dépense saisie pour le moment.'))+'</p></div>';
+    h += '<div class="empty" style="padding:22px;"><div class="em">🛒</div><p>'+(q?'Aucune dépense ce mois-ci pour « '+escHtml(state.depQ)+' ».':(d.achats.length?'Aucune dépense avec ce filtre.':'Aucune dépense notée ce mois-ci. Chaque achat noté (courses, essence, resto…) fait baisser ce qu\'il vous reste.'))+'</p>'+
+      (!q && !d.achats.length ? '<button type="button" class="btn btn-primary btn-sm" data-allera="ajout">＋ Noter une dépense</button>' : '')+'</div>';
   } else {
     h += '<div class="dep-list">';
     list.forEach(function(a){
@@ -5188,7 +5537,7 @@ function placementsCard(cat){
   var parts = E.map(function(e){ return {e:e, v: inv ? investTotal(e) : epFin(e)}; }).filter(function(x){ return x.v!=null && x.v>0; });
   var somme = parts.reduce(function(s2,x){ return s2+x.v; },0);
   if(somme>0) h += '<div class="ep-bar slim">'+parts.map(function(x){ return '<span title="'+escapeAttr(x.e.label)+'" style="width:'+(x.v/somme*100)+'%; background:'+kindColor(x.e.kind)+';"></span>'; }).join('')+'</div>';
-  if(!E.length){ h += '<div class="empty" style="padding:14px;"><p>'+(inv?'Aucun investissement pour l\'instant.':'Aucun livret pour l\'instant.')+'</p></div>'; }
+  if(!E.length){ h += '<div class="empty" style="padding:14px;"><p>'+(inv?'Aucun investissement pour l\'instant.':'Aucun livret pour l\'instant. Ajoutez celui de votre banque (Livret A, LEP…) ou une simple réserve : l\'appli suivra ce que vous y mettez, et vos objectifs.')+'</p></div>'; }
   else {
     h += '<div class="ilist">';
     E.forEach(function(e){
@@ -5216,6 +5565,7 @@ function placementsCard(cat){
           : '<label><span>Solde</span><input type="text" inputmode="decimal" autocomplete="off" class="num-input" style="text-align:right;" data-efin="'+e.id+'" value="'+numStrOrEmpty(v)+'" placeholder="Solde"></label>';
         h += '<label><span>'+(inv?'Plateforme':'Où ?')+'</span><input class="text-input" data-eplat="'+e.id+'" value="'+escapeAttr(e.plateforme)+'" placeholder="'+(inv?'ex. Trade Republic':'ex. Crédit Agricole, à la maison…')+'"></label>';
         h += '<label><span>Objectif</span><input type="text" inputmode="decimal" autocomplete="off" class="num-input" style="text-align:right;" data-eobj="'+e.id+'" value="'+numStrOrEmpty(isSet(e.objectif)&&+e.objectif>0?+e.objectif:null)+'" placeholder="facultatif, ex. 3000"></label>';
+        if((+e.objectif||0) > 0) h += '<label><span>Objectif pour</span><select class="chip-select" data-eobjdate="'+e.id+'">'+objDateOptions(e.objectifDate||'')+'</select></label>';
         h += '<label><span>Type</span><select class="chip-select" data-ekind="'+e.id+'">'+kindOptions(e.kind, cat)+'</select></label>';
         h += '<div class="pl-info"><span>'+(inv?'Investi ce mois':'Versé ce mois')+'</span><b>'+(verse>=0?'':'−')+eur(Math.abs(verse))+'</b></div>';
         if(dernier && isSet(inv ? dernier.investi : dernier.valeur)) h += '<div class="pl-info"><span>Fin '+escHtml(moisCourt(dernier.mois))+'</span><b>'+eur(+(inv ? dernier.investi : dernier.valeur))+'</b></div>';
@@ -6291,6 +6641,11 @@ function closePanel(){
   }
   h += '<li>Une erreur après coup ? Le dernier mois clôturé peut être rouvert : Bilan → Historique des mois → « Rouvrir ».</li>';
   h += '</ul>';
+  /* 30/12/2026 : ce qui reste en plus du début du mois, d'après « Fin de mois sans autre dépense » */
+  var gainC = Math.floor((finsDeMois(t).finMois - Math.max(0, t.totalDebut))/10)*10, livC = d.epargnes.filter(function(e){ return catOf(e)==='epargne'; })[0];
+  if(gainC >= 10) h += '<div class="close-ep"><p>Vos comptes devraient finir le mois avec environ <b>'+eur0(gainC)+'</b> de plus qu\'au début (calcul : « Fin de mois sans autre dépense » − solde du début du mois).'+
+    (livC ? ' Voulez-vous en mettre de côté avant de clôturer ?' : '')+'</p>'+
+    (livC ? '<button type="button" class="btn btn-ghost btn-sm" data-sug="verser:'+gainC+'">Mettre '+eur0(gainC)+' de côté</button>' : '<p class="hint-line">Pour mettre de l\'argent de côté, ajoutez d\'abord un livret dans l\'onglet Épargne.</p>')+'</div>';
   /* préparer le mois suivant avant de clôturer (15/12/2026, demande de l'utilisateur : le prévu se fait au changement de mois) */
   h += '<div class="close-prep"><b>Préparer '+escHtml(suivant)+'</b><p class="hint-line" style="margin-top:2px;">Les montants prévus pour '+escHtml(suivant)+', avec à côté ce que vous avez vraiment dépensé en '+escHtml(d.monthLabel)+'. Corrigez ce qu\'il faut, ou laissez tel quel.</p>'+prochainCard()+'</div>';
   h += '<div class="actions"><button class="btn btn-primary" id="confirmCloseBtn">Confirmer la clôture</button><button class="btn btn-ghost" id="cancelCloseBtn">Annuler</button></div></div>';
@@ -6639,6 +6994,15 @@ function wireEvents(){
       if(isSet(r.jour)) r.autoMois = state.data.moisCle;   /* choix manuel : l'appli ne recoche plus ce mois-ci */
       persist(true, ['revenus']);
       render();
+      /* « Épargner d'abord » (30/12/2026) : le salaire arrive → proposer de mettre de côté tout de suite */
+      if(el.checked && r.source==='salaire'){
+        var X = aMettreDeCote(totals());
+        if(X){
+          var tX = toast('💶 Salaire reçu. Mettre <b>'+eur0(X.m)+'</b> de côté maintenant ('+X.src+') ? <button type="button" class="btn-mini toast-annuler">Mettre de côté</button>', 'good', 10000);
+          var bX = tX.querySelector('.toast-annuler');
+          if(bX) bX.onclick = function(){ tX.className = 'toast'; ouvrirVersement(X.m, X.ep); };
+        }
+      }
     };
   });
   Array.prototype.forEach.call(document.querySelectorAll('details[data-sec]'), function(dt){
@@ -6694,6 +7058,13 @@ function wireEvents(){
       p.groupes[rec.id] = 'somme'; persist(true, ['prochain']); render();
     };
   });
+  var pnReel = document.getElementById('pnReel');
+  if(pnReel) pnReel.onclick = function(){
+    var p = planProchain(true), L = lignesDepensees();
+    L.forEach(function(l){ p.lignes[l.id] = Math.ceil(r2(reelOf(l)) - 0.004); });
+    persist(true, ['prochain']); render();
+    toast(L.length+' catégorie'+(L.length>1?'s':'')+' préparée'+(L.length>1?'s':'')+' d\'après ce que vous avez dépensé. Vous pouvez encore les changer.', 'good');
+  };
   var pnReset = document.getElementById('pnReset');
   if(pnReset) pnReset.onclick = function(){
     /* on remet chaque montant à « vide » (null) : l'enregistrement fusionne les objets, il ne les remplace pas */
@@ -6926,6 +7297,9 @@ function wireEvents(){
   bindInput('data-elabel','epargnes','label',false,false);
   bindInput('data-eplat','epargnes','plateforme',false,false);
   bindInput('data-eobj','epargnes','objectif','nullable',false);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-eobjdate]'), function(el){
+    el.onchange = function(){ var e = findItem('epargnes', el.getAttribute('data-eobjdate')); if(!e) return; e.objectifDate = el.value || null; persist(true, ['epargnes']); render(); };
+  });
   bindInput('data-edebut','epargnes','debut','nullable',false);
   bindInput('data-efin','epargnes','finOverride','nullable',false);
   /* total investi : on saisit le total à date ; on garde en mémoire la part
@@ -7189,6 +7563,10 @@ function wireEvents(){
       var a = b.getAttribute('data-sug'), i = a.indexOf(':'), k = i<0 ? a : a.slice(0,i), arg = i<0 ? '' : a.slice(i+1), d = state.data;
       state.sec = state.sec || {};
       if(k==='clore'){ allerA('bilan'); state.confirmClose = true; render(); window.scrollTo(0,0); return; }
+      if(k==='ana'){
+        try{ var vu = JSON.parse(localStorage.getItem('bc_ana_vu')||'{}') || {}; vu[arg] = 1; localStorage.setItem('bc_ana_vu', JSON.stringify(vu)); }catch(e){}
+        allerVers('analyse'); var bA = document.querySelector('[data-ana="'+arg+'"]'); if(bA) bA.click(); return;
+      }
       if(k==='comptes'){ allerA('details'); render(); var tx = document.querySelector('[data-cw="taux"]'); if(tx) tx.scrollIntoView({block:'start', behavior:'smooth'}); return; }
       if(k==='rembsens'){
         var ar = deps.find(arg); if(!ar) return;
@@ -7233,6 +7611,81 @@ function wireEvents(){
     b.onclick = function(){ allerComptes(); state.cptOpen = b.getAttribute('data-cptgo'); render(); var el = document.querySelector('[data-cptopen="'+state.cptOpen+'"]'); if(el) el.scrollIntoView({block:'center'}); };
   });
   /* « Préparer <mois suivant> » : ouvre la carte dans Détails */
+  /* « Je ne sais pas encore » et « Vos premiers pas » (30/12/2026) */
+  var demPT = document.getElementById('demPlusTard');
+  if(demPT) demPT.onclick = function(){ try{ localStorage.setItem('bc_dem_decouverte', '1'); }catch(e){} render(); toast('C\'est noté : ce mois-ci, notez simplement vos dépenses avec ＋ Ajouter.', 'good'); };
+  var ppF = document.getElementById('ppFermer');
+  if(ppF) ppF.onclick = function(){ try{ localStorage.setItem('bc_pp_ferme', '1'); }catch(e){} render(); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ppfait]'), function(b){
+    b.onclick = function(){ try{ localStorage.setItem('bc_pp_'+b.getAttribute('data-ppfait'), '1'); }catch(e){} render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pp]'), function(b){
+    b.onclick = function(){
+      var k = b.getAttribute('data-pp');
+      if(k==='ecran'){ ouvrirAideCf('ecran'); return; }
+      allerVers(k);
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-allera]'), function(b){
+    b.onclick = function(){ allerVers(b.getAttribute('data-allera')); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-astucex]'), function(b){
+    b.onclick = function(){ try{ localStorage.setItem('bc_astuce_'+b.getAttribute('data-astucex'), '1'); }catch(e){} render(); };
+  });
+  /* objectif d'épargne */
+  function objLire(){
+    var f = state.objForm; if(!f) return;
+    var g = function(id){ var el = document.getElementById(id); return el ? el.value : null; };
+    if(g('objNom')!=null) f.nom = g('objNom');
+    if(g('objMontant')!=null) f.montant = g('objMontant');
+    if(g('objDate')!=null) f.date = g('objDate');
+    if(g('objEp')!=null) f.ep = g('objEp');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-objtype]'), function(b){
+    b.onclick = function(){
+      objLire();
+      var ty = b.getAttribute('data-objtype'), T = OBJ_TYPES.find(function(x){ return x[0]===ty; });
+      var f = state.objForm || objFormNeuf(), ancien = OBJ_TYPES.find(function(x){ return x[0]===f.type; });
+      if(T && (!f.nom || (ancien && f.nom===ancien[3]))) f.nom = T[3];
+      f.type = ty; state.objForm = f; render();
+      var el = document.getElementById(f.nom ? 'objMontant' : 'objNom'); if(el) el.focus();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-objmodif]'), function(b){
+    b.onclick = function(){
+      var e = findItem('epargnes', b.getAttribute('data-objmodif')); if(!e) return;
+      state.objForm = {id:e.id, type:'', nom:e.label||'', montant:numStr(+e.objectif), date:e.objectifDate||'', ep:e.id};
+      render(); var el = document.getElementById('objForm'); if(el && el.scrollIntoView) el.scrollIntoView({block:'center'});
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-objverser]'), function(b){
+    b.onclick = function(){
+      var o = objectifsListe().find(function(x){ return x.e.id===b.getAttribute('data-objverser'); }); if(!o) return;
+      ouvrirVersement(o.resteCeMois || Math.max(0, Math.ceil(o.obj - o.v)), o.e.id);
+    };
+  });
+  var objA = document.getElementById('objAnnuler'); if(objA) objA.onclick = function(){ state.objForm = null; render(); };
+  var objR = document.getElementById('objRetirer');
+  if(objR) objR.onclick = function(){
+    var e = findItem('epargnes', state.objForm && state.objForm.id); if(!e) return;
+    e.objectif = null; e.objectifDate = null; state.objForm = null;
+    persist(true, ['epargnes']); render(); toast('Objectif retiré. Le livret et son argent ne changent pas.', 'good');
+  };
+  var objOk = document.getElementById('objOk');
+  if(objOk) objOk.onclick = function(){
+    objLire();
+    var f = state.objForm, m = parseAmount(f.montant), err = document.getElementById('objErr');
+    if(!(m > 0)){ if(err) err.textContent = 'Indiquez le montant à atteindre.'; var mi = document.getElementById('objMontant'); if(mi){ mi.classList.add('field-error'); mi.focus(); } return; }
+    var d = state.data, e = findItem('epargnes', f.id || f.ep), nom = String(f.nom||'').trim();
+    if(!e){
+      e = {id:nextId(d.epargnes,'e'), kind:'autre', label:nom || 'Mon objectif', plateforme:'', debut:null, investi:0, versements:[], finOverride:null, histo:[]};
+      d.epargnes.push(e);
+    } else if(nom && (f.id || !e.label)) e.label = nom;
+    e.objectif = r2(m); e.objectifDate = f.date || null;
+    state.objForm = null;
+    persist(true, ['epargnes']); render();
+    toast('🎯 Objectif enregistré'+(f.date ? '' : ' (sans date)')+'.', 'good');
+  };
   /* « Pour bien démarrer » */
   var demF = document.getElementById('demFermer');
   if(demF) demF.onclick = function(){ try{ localStorage.setItem('bc_demarrage_ferme', '1'); }catch(e){} render(); };
@@ -7830,7 +8283,15 @@ function wireEvents(){
           if(estDevise(root) && estDevise(part)) deps.edit(root.id, 'montantDevise', r2((+root.montantDevise||0) + (+part.montantDevise||0)), false);
           deps.edit(root.id, 'montant', Math.round(((+root.montant||0) + (+part.montant||0))*100)/100, true);
         }
-        deps.remove(key.slice(2)); render(); return;
+        /* 30/12/2026 : « Annuler » pendant 8 s (pas pour une part d'une dépense séparée : elle a déjà été rendue à la dépense d'origine) */
+        var idA = key.slice(2), aSup = deps.find(idA), copieA = (!root && aSup && !deps.docs.some(function(x){ return x.splitOf===idA; })) ? deps.clean(JSON.parse(JSON.stringify(aSup))) : null;
+        deps.remove(idA); render();
+        if(copieA){
+          var tA = toast('🗑 « '+escHtml(copieA.label||'Dépense')+' » supprimée. <button type="button" class="btn-mini toast-annuler">Annuler</button>', '', 8000);
+          var bA = tA.querySelector('.toast-annuler');
+          if(bA) bA.onclick = function(){ bA.onclick = null; deps.add(copieA); tA.className = 'toast'; render(); toast('Dépense remise.', 'good'); };
+        }
+        return;
       }
       if(key.indexOf('tr:')===0){ trans.remove(key.slice(3)); render(); return; }
       if(key.indexOf('pg:')===0){
