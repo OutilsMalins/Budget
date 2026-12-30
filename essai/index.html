@@ -1698,7 +1698,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "bc956ab282", BC_DATE = "30/12/2026", BC_BUILD = 1798625804;
+var BC_VERSION = "7ec0504048", BC_DATE = "30/12/2026", BC_BUILD = 1798627068;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -5265,14 +5265,13 @@ function completerReel(reel, LE){ LE.forEach(function(l){ if(l.pseudo) reel[l.id
    Une liste de mots intégrée à l'appli : l'analyse se fait sur l'appareil, rien n'est envoyé ailleurs.
    Ce ne sont que des propositions (un nom absent de la liste n'est pas reconnu, et la liste peut se tromper) :
    rien ne change sans « Appliquer ». Aucune nouvelle donnée Firebase : on remplit l.groupe comme à la main. */
-var RANG_DICO = [
+var RANG_DICO = [   /* la santé est rangée dans « Vie courante » (30/12/2026, choix de l'utilisateur) */
   ['Logement', ['logement','loyer','maison','appartement','appart','habitation','syndic','charges locatives','charges','copropriete','credit immobilier','pret immobilier','taxe fonciere','taxe d habitation','assurance habitation','assurance maison','electricite','edf','engie','totalenergies','energie','ekwateur','octopus','gaz','chauffage','fioul','granules','bois de chauffage','eau','veolia','suez','travaux','bricolage','renovation','castorama','leroy merlin','brico','jardin','jardinage','meuble','meubles','ikea','conforama','canape','matelas','literie','electromenager','deco','decoration']],
   ['Voiture et transports', ['voiture','auto','garage','pneu','pneus','vidange','controle technique','credit auto','credit voiture','leasing','loa','lld','essence','carburant','gasoil','gazole','diesel','plein','peage','peages','autoroute','parking','stationnement','assurance auto','assurance voiture','transport','transports','train','sncf','tgv','bus','metro','navigo','tram','taxi','uber','moto','scooter','velo','permis','lavage voiture','deplacement','deplacements','covoiturage','blablacar']],
   ['Abonnements', ['abonnement','abonnements','abo','abos','netflix','disney','canal','prime video','amazon prime','streaming','deezer','spotify','apple music','youtube','icloud','google one','abonnement cloud','internet','box','fibre','adsl','telephone','portable','mobile','forfait','bouygues','orange','sfr','free','sosh','red by sfr','b and you','salle de sport','basic fit','fitness park','abonnement sport','playstation plus','game pass','presse','journal','magazine','tv','television']],
   ['Assurances et banque', ['assurance','assurances','maif','macif','matmut','axa','allianz','groupama','mutuelle','prevoyance','banque','frais bancaire','frais bancaires','frais de banque','agios','carte bancaire','credit','credits','pret','prets','emprunt','remboursement credit']],
   ['Impôts et taxes', ['impot','impots','impot sur le revenu','taxe','taxes','tresor public','amende','amendes','redevance']],
-  ['Vie courante', ['vie courante','quotidien','courses','supermarche','alimentation','nourriture','epicerie','marche','leclerc','carrefour','auchan','lidl','aldi','intermarche','super u','monoprix','franprix','picard','boulangerie','boucherie','hygiene','produits menagers','menage','pressing','laverie','vetement','vetements','habit','habits','habillement','chaussure','chaussures','kiabi','zara','tabac','cigarette','cigarettes','vape']],
-  ['Santé', ['sante','pharmacie','medicament','medicaments','medecin','docteur','dentiste','psy','psychologue','kine','osteo','osteopathe','ophtalmo','hopital','opticien','lunettes','lentilles','analyses','laboratoire']],
+  ['Vie courante', ['vie courante','quotidien','courses','supermarche','alimentation','nourriture','epicerie','marche','leclerc','carrefour','auchan','lidl','aldi','intermarche','super u','monoprix','franprix','picard','boulangerie','boucherie','hygiene','produits menagers','menage','pressing','laverie','vetement','vetements','habit','habits','habillement','chaussure','chaussures','kiabi','zara','tabac','cigarette','cigarettes','vape','sante','pharmacie','medicament','medicaments','medecin','docteur','dentiste','psy','psychologue','kine','osteo','osteopathe','ophtalmo','hopital','opticien','lunettes','lentilles','analyses','laboratoire']],
   ['Loisirs et plaisirs', ['loisir','loisirs','plaisir','plaisirs','sortie','sorties','restaurant','restaurants','resto','restos','restau','fast food','mcdo','mcdonald','burger','kfc','pizza','uber eats','deliveroo','cafe','starbucks','bar','bars','apero','soiree','cinema','concert','spectacle','theatre','musee','jeux video','jeu video','jeux','playstation','xbox','nintendo','steam','hobby','sport','piscine','foot','tennis','yoga','vacances','voyage','voyages','avion','hotel','airbnb','sejour','week end','coiffeur','coiffure','beaute','esthetique','barbier','ongles','onglerie','manucure','maquillage','parfum','livre','livres','librairie','fnac','shopping','cadeau','cadeaux','noel','anniversaire','pmu','loto','fdj','paris sportifs','betclic','winamax']],
   ['Enfants', ['enfant','enfants','bebe','creche','nounou','garde d enfant','garderie','periscolaire','centre aere','jouet','jouets','couches','ecole','scolarite','cantine','fournitures scolaires','argent de poche','babysitting','baby sitting']],
   ['Animaux', ['animal','animaux','chien','chiens','chat','chats','veterinaire','veto','croquettes','toilettage','litiere']]
@@ -5401,7 +5400,7 @@ function rangAppliquer(){
     nS++;
   });
   if(non.length) rangNonAjouter(non);
-  if(!nC && !nS){ toast('Rien à appliquer : tout est décoché.'); return; }
+  if(!nC && !nS){ state.rangSel = {}; render(); toast('Rien n\'a changé : tout était décoché. Ces propositions ne reviendront pas.'); return; }
   try{ localStorage.setItem('bc_rang_plus_tard', state.data.moisCle); }catch(e){}
   if(nG){ state.sortMode = 'groupe'; try{ localStorage.setItem('bc_sort', 'groupe'); }catch(e){} }
   state.rangSel = {}; state.rangNoms = {}; state.rangOuvert = false; state.posteOrder = null;

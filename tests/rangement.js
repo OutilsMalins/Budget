@@ -87,6 +87,8 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   verif('propositions : Logement, Abonnements, Voiture et transports, Loisirs et plaisirs', ['Logement:l1+l2', 'Abonnements:l3+l4', 'Voiture et transports:l5+l6', 'Loisirs et plaisirs:l8+l9+l10'].every(x => P.G.includes(x)) && P.G.length === 4, P.G.join(' | '));
   verif('pas de proposition pour une catégorie seule (Courses), ni pour Divers ou Chez Paulo', !P.G.some(x => /l7|l11|l12/.test(x)));
   verif('nouvelle sous-catégorie : « Pharmacie » (3 dépenses dans Divers), pas Boulangerie (2)', P.S.length === 1 && P.S[0] === 'Pharmacie:3', P.S.join(' | '));
+  const VC = await p.evaluate(() => { state.data.lignes.push({id: 'lx', label: 'Santé', type: 'variable', budget: 0, reel: 0}); const r = rangPropositions().G.find(g => g.nom === 'Vie courante'); state.data.lignes.pop(); return r ? r.ids.join('+') : ''; });
+  verif('Courses + Santé : proposées ensemble dans « Vie courante »', VC === 'l7+lx', VC);
   verif('rien n\'est enregistré avant « Appliquer »', !(await D(p))['config/main'].lignes.some(l => 'groupe' in l));
   const t0 = await T(p);
 
@@ -126,6 +128,10 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   verif('« Non merci » : Disney+ reste à part et la question disparaît', !('groupe' in L.find(l => l.id === 'l21')) && !(await p.$('[data-rangoui="l21"]')));
   verif('« Non merci » : Disney+ n\'est plus proposée dans le rangement', !(await p.evaluate(() => rangPropositions().G.some(g => g.ids.includes('l21')))));
   await p.click('#rangOuvrir'); await p.waitForTimeout(250);
+  const reste = await p.evaluate(() => rangPropositions().G.map(g => g.nom + ':' + g.ids.map(id => state.data.lignes.find(l => l.id === id).label).join('+')));
+  verif('Détails : il reste « Vie courante » (Courses + la nouvelle Pharmacie)', reste.length === 1 && /^Vie courante:Courses+.*Pharmacie$/.test(reste[0]), JSON.stringify(reste));
+  await p.click('[data-rangsel^="l:"]'); await p.click('[data-rangsel^="l:"] >> nth=1'); await p.click('#rangAppliquer'); await p.waitForTimeout(400);
+  verif('tout décoché puis « Appliquer » : rien ne change', !(await D(p))['config/main'].lignes.some(l => l.groupe === 'Vie courante'));
   verif('Détails : plus rien à ranger → message honnête', txt(await p.textContent('#rangCard')).includes('Pas de proposition pour l\'instant'));
   for(const W of [375, 1440]){
     await p.setViewportSize({width: W, height: 900}); await p.waitForTimeout(250);
