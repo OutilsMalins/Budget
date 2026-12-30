@@ -71,7 +71,7 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   /* 2. affichage par groupe */
   await p.evaluate(() => { state.posteOuvert = null; render(); }); await p.waitForTimeout(150);
   const tetes = await p.$$eval('#postesTable tr.grp-tete', t => t.map(x => x.textContent.replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g, ' ').trim()));
-  verif('titre « Abonnements · 2 catégories » puis « Sans groupe »', tetes.length === 2 && tetes[0].includes('Abonnements') && tetes[0].includes('2 catégories') && tetes[1].includes('Sans groupe'), JSON.stringify(tetes));
+  verif('titre « Abonnements · 2 sous-catégories » puis « Autres catégories »', tetes.length === 2 && tetes[0].includes('Abonnements') && tetes[0].includes('2 sous-catégories') && tetes[1].includes('Autres catégories'), JSON.stringify(tetes));
   verif('total du groupe : prévu 22,00 €, réel 21,99 €, reste +0,01 €', tetes[0].includes('22,00 €') && tetes[0].includes('21,99 €') && tetes[0].includes('+0,01 €'), tetes[0]);
   const ordre = await p.$$eval('#postesTable [data-posteouvrir]', b => b.map(x => x.getAttribute('data-posteouvrir')));
   verif('Netflix et Amazon rangés sous leur groupe, les autres ensuite', ordre.join(',') === 'l1,l2,l3,l4', ordre.join(','));
