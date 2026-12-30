@@ -282,7 +282,11 @@
   .seed-chip{border:1.5px solid var(--line); background:var(--surface); color:var(--ink-2); border-radius:100px; padding:7px 12px; font:inherit; font-size:13.5px; cursor:pointer;}
   .seed-chip.on{border-color:var(--accent); background:var(--accent-bg, var(--fixe-bg)); color:var(--ink); font-weight:650;}
   .seed-chip.perso{display:inline-flex; align-items:center; gap:6px; cursor:default;}
-  .seed-chip.perso button{border:0; background:transparent; color:var(--ink-muted); cursor:pointer; padding:0 2px; font-size:13px;}
+  .seed-chip.perso button{border:0; background:transparent; color:var(--ink-muted); cursor:pointer; padding:0 2px; font-size:13px; position:relative;}
+  .seed-chip.perso button::before{content:''; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%);}
+  /* 30/12/2026 : une catégorie cochée se reconnaît aussi à sa coche (pas seulement au gras), et chaque puce se touche facilement */
+  .seed-chip{min-height:44px;}
+  .seed-chip.on:not(.perso)::after{content:' ✓'; font-weight:800; color:var(--accent);}
   .seed-add{display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:6px;}
   .seed-add .seg{width:100%; display:flex;} .seed-add .seg button{flex:1 1 0;}
   .seed-add .text-input{width:100%; max-width:none;}
@@ -974,6 +978,13 @@
   .add-grid > .add-mode:last-child:nth-child(3n+1){grid-column:1 / -1; flex-direction:row; aspect-ratio:auto; padding:12px; gap:10px;}
   @media (max-width:400px){ .add-mode .am-l{font-size:12px;} }
   .add-mode.on{border-color:var(--accent); background:var(--accent-bg); color:var(--accent);}
+  .add-t{font-size:13px; font-weight:650; color:var(--ink-2); margin:0 2px 6px;}
+  .add-grid + .add-t{margin-top:12px;}
+  .add-dep .add-mode{aspect-ratio:auto; min-height:76px;}
+  .add-autres{grid-template-columns:repeat(2, minmax(0,1fr));}
+  .add-autres > .add-mode, .add-autres > .add-mode:last-child:nth-child(3n+1){grid-column:auto; flex-direction:row; justify-content:flex-start; aspect-ratio:auto; min-height:48px; padding:8px 12px; gap:10px;}
+  .add-autres .am-ic{font-size:19px;}
+  @media (min-width:900px){ .add-autres{grid-template-columns:repeat(4, minmax(0,1fr));} }
   .tab-add .add-fab{display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; margin-top:-16px; border-radius:50%; background:var(--accent); color:var(--accent-ink, #fff); box-shadow:0 6px 16px rgba(0,0,0,.22); font-style:normal;}
   .tab-add .add-fab .i{width:24px; height:24px; stroke-width:2.4;}
   .tab-add.active{background:transparent !important;}
@@ -1092,7 +1103,7 @@
   /* C — corail (clair, fond pastel) */
   [data-theme="c"]{--page:#fbe9e4; --page-grad:radial-gradient(120% 60% at 0% 0%, #b9e8d6 0%, rgba(185,232,214,0) 62%), radial-gradient(90% 55% at 100% 18%, #c9dcfa 0%, rgba(201,220,250,0) 64%), radial-gradient(110% 60% at 50% 100%, #fad6c0 0%, rgba(250,214,192,0) 62%), linear-gradient(180deg, #ddf2ea 0%, #e9f0fb 50%, #f8e9df 100%);
     --card:rgba(255,255,255,.86); --surface:#fff5f1; --input:#ffffff; --line:#f1e1da; --border:#ead2c8; --ink:#2b1d24; --ink-2:#5e4650; --ink-muted:#9b8189;
-    --accent:#e0526f; --accent-ink:#fff; --accent-bg:#fde8ec; --fixe:#2a78d6; --fixe-bg:#e8f0fb; --env:#c2418f; --env-bg:#fbe6f2;
+    --accent:#c93a58; --accent-ink:#fff; --accent-bg:#fde8ec; --fixe:#2a78d6; --fixe-bg:#e8f0fb; --env:#c2418f; --env-bg:#fbe6f2;
     --hero:linear-gradient(140deg,#ff8a5b 0%,#f05a7e 60%,#c2418f 100%); --hero-shadow:0 14px 32px rgba(240,90,126,.35); --tabbar:rgba(255,255,255,.86);}
   /* D — émeraude (clair, fond vert d'eau) */
   [data-theme="d"]{--page:#e2f1e8; --page-grad:radial-gradient(120% 55% at 0% 0%, #c4ebd6 0%, rgba(196,235,214,0) 60%), radial-gradient(90% 50% at 100% 15%, #d6f0e6 0%, rgba(214,240,230,0) 60%), linear-gradient(180deg,#e0f1e7 0%,#eaf5ee 60%,#f0f6ef 100%);
@@ -1636,6 +1647,25 @@
   [data-theme="n"] .pm-jauge{display:none;}
   [data-theme="n"] .pm-note{margin-top:0; font-size:13px;}
   [data-theme="n"] .tab-add .add-fab{background:var(--ink); color:#fff;}
+  /* 30/12/2026 — zones à toucher d'au moins 44 px (repère Apple ; Android conseille 48 dp) pour les petits boutons.
+     Le dessin ne change pas : une zone invisible autour du bouton reçoit le doigt. */
+  :where(.i-btn, #monthPen, .sug-x, .link-btn, .fin-voir, .btn-mini, .hero-gear, .poste-plus, .cpt-chip, .seg button){position:relative;}
+  .i-btn::before, #monthPen::before, .sug-x::before, .link-btn::before, .fin-voir::before, .btn-mini::before, .hero-gear::before, .poste-plus::before, .cpt-chip::before, .seg button::before{
+    content:''; position:absolute; left:50%; top:50%; width:100%; height:100%; min-width:44px; min-height:44px; transform:translate(-50%,-50%);}
+  /* boutons en ligne (filtres, choix) et lignes à cocher : vraiment plus hauts, pour ne pas toucher le voisin */
+  .pill, .gq-b{min-height:44px;}
+  .chk-row{min-height:44px;}
+  details.sec > summary{min-height:44px; box-sizing:border-box;}
+  .btn, .add-row-btn{min-height:44px;}
+  #sortSelect, .quick-add select, .quick-add .text-input, .quick-add .num-input, .quick-add .btn, .quick-add input[type="date"]{min-height:44px;}
+  /* aide d'une carte repliable : sous le titre (un bouton dans un titre repliable est mal lu par VoiceOver / TalkBack) */
+  .empty .lent{max-width:34ch; margin:14px auto 10px; font-size:14px; color:var(--ink-2); line-height:1.5;}
+  .chk-zone{display:inline-flex; flex:0 0 auto; padding:12px; margin:-12px -6px -12px -12px; cursor:pointer;}
+  #app .chk-zone .chk{flex:0 0 20px; width:20px; min-width:20px; height:20px;}
+  /* un message passager ne bloque pas le doigt sur ce qu'il recouvre (sauf s'il a un bouton) */
+  .toast:not(:has(button, a)){pointer-events:none;}
+  .fold-aide{display:flex; justify-content:flex-start; margin:-2px 0 8px;}
+  .fold-aide .link-btn{font-size:13.5px; min-height:32px; padding:4px 0;}
 </style>
 
 <div id="app">
@@ -1946,6 +1976,16 @@ CollSync.prototype.edit = function(id, field, value, immediate){
   if(immediate) flush(); else this.timers[id] = setTimeout(flush, 500);
   attachDerived();
 };
+/* tout ce qui attend encore d'être écrit part tout de suite (appli mise en arrière-plan) — 30/12/2026 */
+CollSync.prototype.flushAll = function(){
+  var self = this;
+  Object.keys(this.timers).forEach(function(id){
+    clearTimeout(self.timers[id]); delete self.timers[id];
+    var p = self.patch[id]; if(!p) return;
+    delete self.patch[id];
+    self.ref(id).update(p).catch(function(err){ console.error('edit '+self.name, err); erreurEnregistrement(err); });
+  });
+};
 CollSync.prototype.remove = function(id){
   clearTimeout(this.timers[id]); delete this.patch[id]; delete this.pending[id];
   this.docs = this.docs.filter(function(d){ return d.id!==id; });
@@ -1991,10 +2031,13 @@ async function initDb(){
 
   state.db.doc('config/main').onSnapshot(applyConfigSnapshot, function(err){ console.error('config', err); });
 
-  /* Téléphone remis en route : on relit tout avant la moindre saisie. */
+  /* Téléphone remis en route : on relit tout avant la moindre saisie.
+     Appli quittée (écran d'accueil, autre appli, verrouillage) : on enregistre tout de suite ce qui attendait. */
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState==='visible') refreshFromServer();
+    else toutEnregistrer();
   });
+  window.addEventListener('pagehide', toutEnregistrer);
   document.addEventListener('focusout', function(){ setTimeout(flushDeferredRender, 0); });
   var pointerTimer = null;
   document.addEventListener('pointerdown', function(){
@@ -2102,6 +2145,57 @@ function persist(immediate, fields){
   state.saveTimer = null;
   if(immediate) flushConfig(); else state.saveTimer = setTimeout(flushConfig, 500);
 }
+/* 30/12/2026 : l'appli peut être fermée d'un geste juste après une saisie. On n'attend plus la demi-seconde habituelle :
+   le champ en cours est validé, puis tout part. Le brouillon de ＋ Ajouter (pas encore ajouté) est gardé sur ce téléphone. */
+function toutEnregistrer(){
+  try{ var a = document.activeElement; if(a && a.blur && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=='password') a.blur(); }catch(e){}
+  try{ [deps, vers, trans].forEach(function(c){ c.flushAll(); }); }catch(e){}
+  try{
+    if(state.saveTimer || Object.keys(state.dirty||{}).length){
+      if(state.saveTimer) clearTimeout(state.saveTimer);
+      state.saveTimer = null; state.vite = true; flushConfig();
+    }
+  }catch(e){}
+  garderBrouillon();
+}
+/* 30/12/2026 : chargement anormalement long (réseau faible) : on explique et on propose « Réessayer ».
+   L'appli ne se recharge jamais toute seule : c'est la personne qui touche le bouton. */
+function surveillerChargement(){
+  setTimeout(function verif(){
+    var app = document.getElementById('app'); if(!app) return;
+    var e = app.querySelector(':scope > .empty');
+    if(state.ready && !e) return;
+    if(e && !e.querySelector('.lent') && /chargement|instant|ouverture|connexion/i.test(e.textContent)){
+      e.insertAdjacentHTML('beforeend', '<p class="lent">C\'est plus long que d\'habitude. Vérifiez votre connexion (Wi-Fi ou données mobiles), puis touchez « Réessayer ».</p>'+
+        '<button type="button" class="btn btn-ghost lent-btn">Réessayer</button>');
+      var bt = e.querySelector('.lent-btn'); if(bt) bt.onclick = function(){ location.reload(); };
+    }
+    setTimeout(verif, 4000);
+  }, 12000);
+}
+surveillerChargement();
+var BROUILLON_KEY = 'bc_brouillon';
+function garderBrouillon(){
+  try{
+    var dr = state.draft;
+    if(dr && (String(dr.label||'').trim() || String(dr.montant||'').trim()) && state.data)
+      localStorage.setItem(BROUILLON_KEY, JSON.stringify({t: Date.now(), mois: state.data.moisCle, d: dr}));
+    else if(dr) localStorage.removeItem(BROUILLON_KEY);   /* pas encore ouvert ＋ Ajouter : un brouillon gardé reste */
+  }catch(e){}
+}
+/* le brouillon revient s'il a moins de 12 heures et date du même mois ; catégorie ou compte disparus : ceux par défaut */
+function reprendreBrouillon(){
+  try{
+    var o = JSON.parse(localStorage.getItem(BROUILLON_KEY) || 'null');
+    localStorage.removeItem(BROUILLON_KEY);
+    if(!o || !o.d || Date.now() - (+o.t||0) > 12*3600*1000 || o.mois !== state.data.moisCle) return null;
+    var d = o.d, out = {date: d.date || todayISO(), label: String(d.label||''), montant: String(d.montant||''), sens: d.sens==='remb' ? 'remb' : 'dep',
+      nature: d.nature || '', posteManuel: !!d.posteManuel, chqNum: d.chqNum || '', rembPar: d.rembPar};
+    out.posteId = (state.data.lignes||[]).some(function(l){ return l.id===d.posteId; }) ? d.posteId : defaultPosteId();
+    out.compte = (state.data.comptes||[]).some(function(c){ return c.id===d.compte; }) || d.compte==='especes' ? d.compte : dernierCompte();
+    return out;
+  }catch(e){ return null; }
+}
 function stripVersements(E){
   return (E||[]).map(function(e){ var c = {}; Object.keys(e).forEach(function(k){ if(k!=='versements') c[k]=e[k]; }); return c; });
 }
@@ -2161,7 +2255,9 @@ function flushConfig(){
   var ecraser = !!state.ecraser; state.ecraser = false;
   state.writing = true;
   var ref = state.db.doc('config/main'), g = 0, fields = [];
-  var besoinLecture = !ecraser && state.base && !(typeof navigator!=='undefined' && navigator.onLine===false) &&
+  /* appli mise en arrière-plan : on écrit sans relire d'abord (le téléphone peut s'endormir pendant la relecture) */
+  var vite = !!state.vite; state.vite = false;
+  var besoinLecture = !ecraser && !vite && state.base && !(typeof navigator!=='undefined' && navigator.onLine===false) &&
     Object.keys(state.dirty).some(function(f){ return LISTES_ID.indexOf(f)>-1 && state.base[f]!==undefined; });
   /* au plus 2,5 s d'attente : sur un réseau très lent, on écrit comme avant plutôt que de retarder l'enregistrement */
   var lecture = besoinLecture ? Promise.race([
@@ -3190,6 +3286,11 @@ function plier(id, cardHtml, droite){
     var prof = 1, re = /<div\b|<\/div>/g, mm;
     while((mm = re.exec(corps))){ prof += mm[0]==='</div>' ? -1 : 1; if(!prof){ corps = '<div class="fold-tools">'+corps.slice(0, mm.index)+'</div>'+corps.slice(mm.index+6); break; } }
   }
+  /* 30/12/2026 : le bouton d'aide (i) sort du titre repliable et passe en tête du contenu */
+  var aides = [];
+  titre = titre.replace(/\s*<button\b[^>]*data-aide="([^"]+)"[^>]*>[\s\S]*?<\/button>/g, function(m0, k){ aides.push(k); return ''; });
+  if(aides.length) corps = '<div class="fold-aide">'+aides.map(function(k){
+    return '<button type="button" class="link-btn'+(state.aide===k?' on':'')+'" data-aide="'+k+'" aria-expanded="'+(state.aide===k?'true':'false')+'">'+(state.aide===k ? 'Masquer l\'aide' : 'ⓘ Comment ça marche ?')+'</button>'; }).join(' ')+'</div>'+corps;
   return '<div class="card card-fold">'+sec('b-'+id, false, '<span class="fold-t">'+titre+'</span><span class="sec-amt">'+(droite||'')+'</span>', '<div class="fold-body">'+corps+'</div>')+'</div>';
 }
 
@@ -3204,7 +3305,7 @@ function planProchain(create){
   if(p){ p.lignes = p.lignes || {}; p.revenus = p.revenus || {}; p.groupes = p.groupes || {}; }
   return p || null;
 }
-/* prévu d'une catégorie principale pour le mois prochain (null = total des sous-catégories) — 31/12/2026 */
+/* prévu d'une catégorie principale pour le mois prochain (null = total des sous-catégories) — 30/12/2026 */
 function planGrp(rec){
   var p = planProchain(false), v = rec && p && p.groupes ? p.groupes[rec.id] : null;
   if(v==='somme') return null;
@@ -3363,8 +3464,9 @@ function reservoirHtml(t, reste, j, resteTxt, colR){
     (cible!=null ? '<span class="tank-ligne" style="bottom:'+Math.round(cible*100)+'%;"><em>aujourd\'hui</em></span>' : '')+'</div>';
   h += '<div class="tank-txt"><div class="reste-val" style="color:'+(reste<0?'var(--critical)':'var(--ink)')+'; --n:'+resteTxt.length+';">'+resteTxt+'</div>'+
     '<div class="tank-lbl">'+(reste<0 ? 'de plus que le prévu des dépenses courantes' : 'encore disponibles pour les dépenses courantes (courses, essence, sorties…)')+'</div>'+parJourTxt(reste, j);
-  if(et) h += '<div class="tank-note">Le trait pointillé montre où vous devriez en être aujourd\'hui. '+
-    (et==='avance' ? 'Vous êtes au-dessus : <b class="ok">bien parti</b>.' : (et==='vite' ? 'Vous êtes en dessous : <b class="ko">vous dépensez plus vite que prévu</b>.' : 'Vous êtes à peu près dessus : <b>dans le rythme</b>.'))+'</div>';
+  /* 30/12/2026 : phrase plus simple pour débuter (« au-dessus de quoi ? ») */
+  if(et) h += '<div class="tank-note">Le pointillé : ce qu\'il devrait vous rester aujourd\'hui pour tenir jusqu\'à la fin du mois. '+
+    (et==='avance' ? 'Il vous reste plus : <b class="ok">bien parti</b>.' : (et==='vite' ? 'Il vous reste moins : <b class="ko">vous dépensez plus vite que prévu</b>.' : 'Vous y êtes à peu près : <b>dans le rythme</b>.'))+'</div>';
   return h+'</div></div>';
 }
 /* Ticket : les totaux du mois écrits comme sur un ticket de caisse, avec un tampon pour le rythme */
@@ -3482,7 +3584,7 @@ function compteCard(t){
 /* ---------- mentions légales, confidentialité, conditions (29/12/2026, demande de l'utilisateur) ----------
    Textes relus avec l'utilisateur ; à faire relire par un juriste. Lisibles sans compte (lien sur l'écran de connexion
    de la version page web) et dans Réglages. Fenêtre posée sur la page (#legalPane), indépendante de render(). */
-var LEGAL_MAJ = '29 décembre 2026', LEGAL_MAIL = 'tani.lannoy73@gmail.com';
+var LEGAL_MAJ = '30 décembre 2026', LEGAL_MAIL = 'tani.lannoy73@gmail.com';
 function legalHtml(){
   var mail = '<a href="mailto:'+LEGAL_MAIL+'">'+LEGAL_MAIL+'</a>';
   return '<section id="legal-mentions"><h2>Mentions légales</h2>'+
@@ -3496,7 +3598,7 @@ function legalHtml(){
       '<li><b>Votre compte</b> : adresse e-mail, mot de passe (enregistré par Google sous une forme illisible : personne, pas même l\'éditeur, ne peut le lire), date de création et de dernière connexion.</li>'+
       '<li><b>Votre budget</b> : tout ce que vous saisissez (revenus, dépenses, catégories, comptes, épargne, montants, libellés, mois archivés).</li>'+
       '<li><b>Les budgets partagés</b> : l\'adresse e-mail des membres d\'un portefeuille et des personnes invitées.</li>'+
-      '<li><b>Sur votre appareil seulement</b> : vos préférences (style, tutoriel vu, sections ouvertes…) et une copie de votre budget pour l\'utiliser sans connexion. Elles restent dans le navigateur de votre appareil.</li></ul>'+
+      '<li><b>Sur votre appareil seulement</b> : vos préférences (style, tutoriel vu, sections ouvertes…) une copie de votre budget, pour que ce que vous notez pendant une coupure de réseau soit envoyé dès le retour de la connexion (il faut une connexion pour ouvrir l\'appli), et une dépense tapée mais pas encore ajoutée (effacée dès qu\'elle est ajoutée, sinon reprise pendant 12 heures). Elles restent dans le navigateur de votre appareil.</li></ul>'+
     '<p>L\'appli ne contient <b>ni publicité, ni mesure d\'audience, ni cookie de suivi</b>. Elle n\'a <b>aucun lien avec votre banque</b>.</p>'+
     '<h3>Pourquoi ?</h3><p>Uniquement pour faire fonctionner l\'appli : vous connecter, enregistrer et afficher votre budget, le partager avec les personnes que vous invitez. Base légale : l\'exécution du service que vous demandez en créant un compte (article 6.1.b du RGPD). Vos données ne sont <b>jamais vendues</b> ni utilisées à d\'autres fins.</p>'+
     '<h3>Qui y a accès ?</h3><ul>'+
@@ -3687,7 +3789,7 @@ function suggestions(t){
   virementsRecurrents().forEach(function(x){ out.push({k:'rec-'+cleTf(x), ton:'info', txt:'Vous avez fait <b>'+escHtml(virLabel(x.de))+' → '+escHtml(virLabel(x.vers))+'</b> ('+money(x.montant, virDev(x.de))+') les deux derniers mois.', btn:'Rendre permanent', act:'programmer:'+cleTf(x)}); });
   var sansJour = d.lignes.filter(function(l){ return l.type==='fixe' && (+l.budget||0)>0 && !isSet(l.jour); }).length +
                  d.revenus.filter(function(r){ return (+r.budget||0)>0 && !isSet(r.jour); }).length;
-  if(sansJour && (autoOn('prelev') || autoOn('revenus'))) out.push({k:'jours', ton:'info', txt:sansJour+' revenu'+(sansJour>1?'s ou prélèvements':' ou prélèvement')+' sans jour noté : avec le jour, l\'appli les coche toute seule.', btn:'Noter', act:'jours'});
+  if(sansJour && (autoOn('prelev') || autoOn('revenus'))) out.push({k:'jours', ton:'info', txt:sansJour+' revenu'+(sansJour>1?'s ou prélèvements n\'ont':' ou prélèvement n\'a')+' pas de date. Notez le jour du mois où '+(sansJour>1?'ils passent':'il passe')+' : l\'appli '+(sansJour>1?'les':'le')+' cochera toute seule ce jour-là.', btn:'Noter les jours', act:'jours'});
   var ign = sugIgnorees();
   return out.filter(function(x){ return !ign[x.k]; });
 }
@@ -3770,8 +3872,9 @@ function pageEpargne(){
     ['ep', 'Épargne', function(){ return plier('ep', placementsCard('epargne'), (function(){ var e = epTotals('epargne'); return e.hasTotal ? eur(e.total) : ''; })()); }],
     ['inv', 'Investissements', function(){ return plier('inv', placementsCard('invest'), state.data.epargnes.some(function(e){ return catOf(e)==='invest'; }) ? eur(investSum()) : ''); }],
     ['vers', 'Épargne du mois', versementsCard],
-    ['guide-ep', 'Aide : bien choisir son épargne', guideEpargneCard],
-    ['guide-inv', 'Aide : bien choisir un investissement', guideInvestCard]
+    /* 30/12/2026 : les deux aides sont repliées (on les ouvre d'un toucher) : la page est bien plus courte */
+    ['guide-ep', 'Aide : bien choisir son épargne', function(){ return plier('guide-ep', guideEpargneCard()); }],
+    ['guide-inv', 'Aide : bien choisir un investissement', function(){ return plier('guide-inv', guideInvestCard()); }]
   ]);
 }
 /* dépenses mensuelles de référence : le prévu du mois, sinon la moyenne des mois clôturés */
@@ -3873,9 +3976,10 @@ var MODES_AJOUT = [
 function modeAjout(){ return MODES_AJOUT.some(function(m){ return m[0]===state.addMode; }) ? state.addMode : 'carte'; }
 function pageAjout(){
   var t = totals(), mode = modeAjout();
-  var h = '<div class="card add-modes"><div class="add-grid">'+MODES_AJOUT.map(function(m){
-    return '<button type="button" class="add-mode'+(m[0]===mode?' on':'')+'" data-addmode="'+m[0]+'"><span class="am-ic">'+m[1]+'</span><span class="am-l">'+m[2]+'</span></button>';
-  }).join('')+'</div></div>';
+  /* 30/12/2026 : les 3 façons de payer une dépense en premier ; les autres opérations rangées dessous, plus petites */
+  function tuile(m){ return '<button type="button" class="add-mode'+(m[0]===mode?' on':'')+'" data-addmode="'+m[0]+'" aria-pressed="'+(m[0]===mode)+'"><span class="am-ic">'+m[1]+'</span><span class="am-l">'+m[2]+'</span></button>'; }
+  var h = '<div class="card add-modes"><div class="add-t">Une dépense, payée par…</div><div class="add-grid add-dep">'+MODES_AJOUT.slice(0, 3).map(tuile).join('')+'</div>'+
+    '<div class="add-t">Autre chose</div><div class="add-grid add-autres">'+MODES_AJOUT.slice(3).map(tuile).join('')+'</div></div>';
   if(mode==='virement') h += virementCard(t);
   else if(mode==='revenu') h += revenuAjoutCard();
   else if(mode==='epargne') h += epargneAjoutCard();
@@ -4805,7 +4909,7 @@ function postesCard(){
         var mot = autoEp ? ('versement'+(n>1?'s':'')) : ('dépense'+(n>1?'s':''));
         html += '<td data-l="Réel" class="num"><span class="reel-auto" title="'+(autoEp?'Total versé ce mois dans vos placements':'Somme des dépenses rattachées à ce poste')+'">'+eur(reel)+'<em>'+(n? n+' '+mot : (autoEp?'aucun versement':'aucune dépense'))+'</em></span></td>';
       } else {
-        html += '<td data-l="Réel" class="num"><span class="reel-fixe"><input type="checkbox" class="chk" data-paye="'+l.id+'" '+(l.paye?'checked':'')+' title="Prélevé">'+
+        html += '<td data-l="Réel" class="num"><span class="reel-fixe"><label class="chk-zone"><input type="checkbox" class="chk" data-paye="'+l.id+'" '+(l.paye?'checked':'')+' title="Prélevé" aria-label="'+escapeAttr((l.label||'Prélèvement')+' : prélevé')+'"></label>'+
           (l.paye ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" aria-label="Réel de '+escapeAttr(l.label)+'" data-reel-for="'+l.id+'" value="'+numStr(valDev(l,'reel'))+'">' : '<span class="muted">à venir</span>')+'</span>'+
           (achatsDu(l.id).length ? '<em class="fixe-plus">+ '+eur(sumAchats(l.id))+' ('+achatsDu(l.id).length+' dépense'+(achatsDu(l.id).length>1?'s':'')+')</em>' : '')+'</td>';
       }
@@ -4919,6 +5023,7 @@ function comptesDuMode(mode){
 }
 function renderAchatsCard(partie){
   var d = state.data, mode = ['carte','especes','cheque','remb'].indexOf(state.addMode)>-1 ? state.addMode : 'carte';
+  if(!state.draft){ var rb = reprendreBrouillon(); if(rb){ state.draft = rb; setTimeout(function(){ toast('Votre saisie non terminée est revenue : « '+escHtml(rb.label||rb.montant)+' ».', 'good'); }, 50); } }
   var dr = state.draft || (state.draft = {date:todayISO(), label:'', montant:'', posteId:defaultPosteId(), compte:dernierCompte(), sens:'dep', nature:''});
   /* Remboursement : un carré à part (01/12/2026, demande de l'utilisateur) ; on choisit comment l'argent revient */
   var remb = mode==='remb';
@@ -4961,8 +5066,8 @@ function renderAchatsCard(partie){
   h += '<div class="quick-add'+(remb?' qa-remb':'')+(!remb && !avance()?' qa-sansnat':'')+'">';
   if(remb) h += '<div class="qa-sens">'+seg('rembPar',[['compte','Sur un compte'],['especes','En espèces'],['cheque','Par chèque']], rembPar)+'</div>';
   h += '<input type="date" class="text-input qa-date" id="qaDate" aria-label="Date" value="'+escapeAttr(dr.date)+'">';
-  h += '<input class="text-input qa-label" id="qaLabel" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
-  h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
+  h += '<input class="text-input qa-label" id="qaLabel" autocomplete="off" aria-label="'+(remb?'Qui vous rembourse, ou pourquoi':'Nom de la dépense')+'" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
+  h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" aria-label="'+(remb?'Montant remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':' en euros')+'" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
   h += '<select class="chip-select qa-poste" id="qaPoste" aria-label="Catégorie">'+posteOptions(dr.posteId, null, true)+'</select>';
   if(!remb && avance()) h += '<button type="button" class="nat-btn '+(natQa==='envie'?'nat-env':'nat-bes')+'" id="qaNature" title="Toucher pour changer">'+(natQa==='envie'?'🎉 Envie':'🏠 Besoin')+'</button>';
   h += '<label class="qa-cpt"><span>'+(remb?'Revient sur':(mode==='especes'?'Porte-monnaie':(mode==='cheque'?'Chèque du compte':'Carte du compte')))+'</span><select class="chip-select" id="qaCompte">'+
@@ -6173,7 +6278,7 @@ function closePanel(){
   });
   if(false && aMaj.length) h += '<li style="color:var(--warning);"><b>À faire avant :</b> mettre à jour la valeur de '+aMaj.map(function(e){ return escHtml(e.label||'(sans nom)'); }).join(', ')+' (onglet Bilan). Sinon la courbe enregistrera une valeur non actualisée.</li>';
   var planC = d.prochain && d.prochain[nextKey(d.moisCle)];
-  if(planAValeur(planC)) h += '<li>Les montants préparés pour <strong>'+escHtml(suivant)+'</strong> sera appliqué (vous pouvez le modifier juste en dessous).</li>';
+  if(planAValeur(planC)) h += '<li>Les montants préparés pour <strong>'+escHtml(suivant)+'</strong> seront appliqués (vous pouvez les modifier juste en dessous).</li>';
   h += '<li>Remis à zéro : les achats du mois et la colonne « réel » des revenus et des prélèvements. Vos lignes, vos montants prévus et vos placements sont conservés.</li>';
   var HM = horsMois(), nHM = nbHorsMois(HM);
   if(nHM){
@@ -6706,6 +6811,9 @@ function wireEvents(){
     b.onclick = function(){
       state.tab = b.getAttribute('data-tab');
       state.confirmClose = false; state.ordreEdit = null; state.entree = true;
+      /* 30/12/2026 : « Mes montants prévus » se referme quand on change d'onglet (tout est déjà enregistré) ;
+         on retrouve le résumé du mois en revenant sur Mois */
+      state.remplir = false;
       var tEl = document.getElementById('toast'); if(tEl) tEl.className = 'toast';
       try{ localStorage.setItem('bc_tab', state.tab); }catch(e){}
       render();
