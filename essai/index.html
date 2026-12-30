@@ -584,6 +584,8 @@
     #vMontant{grid-area:amount;} #vPlacement{grid-area:poste;} #vSource{grid-area:pay;} #vDate{grid-area:date;} #vAdd{grid-area:add;}
     .quick-add.qa-v{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
     .quick-add > *{width:100% !important; max-width:none !important;}
+    .quick-add input[type="date"]{-webkit-appearance:none; appearance:none; min-width:0 !important; max-width:100% !important; box-sizing:border-box; display:block; overflow:hidden;}
+    .quick-add input[type="date"]::-webkit-date-and-time-value{text-align:left; margin:0;}
     .reste-val{font-size:min(32px, calc((100vw - 100px) / (var(--n) * .7)));}
     .kpis{grid-template-columns:repeat(2,1fr);}
     .kpi .val{font-size:19px;}
@@ -1432,6 +1434,10 @@
   #postesTable tr.rang-tr td > span:first-child{flex:1 1 auto; min-width:0;}
   .rang-tr-b{display:flex; gap:6px;}
   .rang-tr-b .btn-mini{min-height:36px; font-size:14px;}
+  #postesTable tr.ouvert td.act.act-suppr{position:static; grid-column:1 / -1; grid-row:6; justify-content:flex-end; width:auto; padding:8px 0 0; margin:0; border:0;}
+  #postesTable td.act.act-suppr .btn-mini{min-height:40px; font-size:14px;}
+  .grp-dbl{color:var(--ink); line-height:1.5;}
+  .grp-dbl .btn-mini{min-height:36px; font-size:14px; margin:2px 0;}
   #postesTable tr.grp-form{margin-top:0;}
   #postesTable tr.grp-form td{display:block; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--card, #fff);}
   .grp-lbl{display:flex; flex-direction:column; gap:4px; font-size:13.5px; font-weight:600; color:var(--ink-2);}
@@ -1698,7 +1704,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "7ec0504048", BC_DATE = "30/12/2026", BC_BUILD = 1798627068;
+var BC_VERSION = "5050a2303f", BC_DATE = "30/12/2026", BC_BUILD = 1798656170;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -5201,6 +5207,9 @@ function groupeTeteHtml(nom, rows, plie){
       '<span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></span>'+
     (vrai ? '<button type="button" class="grp-edit" data-grpedit="'+escapeAttr(nom)+'" aria-expanded="'+(state.grpEdit===nom)+'" aria-label="Régler la catégorie principale '+escapeAttr(nom)+'">⋯</button>' : '')+
     (gb!==null ? '<span class="grp-info">Prévu fixé pour toute la catégorie : celui des sous-catégories courantes est indicatif.</span>' : '')+
+    (function(){ var dbl = vrai ? sousMemeNom(nom) : null; if(!dbl) return '';
+      return '<span class="grp-info grp-dbl">⚠️ « '+escHtml(nom)+' » est à la fois la catégorie principale et une de ses sous-catégories. Donnez-leur deux noms différents : '+
+        '<button type="button" class="btn-mini" data-grpdbl="'+dbl.id+'">Renommer la sous-catégorie</button> ou « ⋯ » pour renommer la catégorie principale.</span>'; })()+
     '</td></tr>';
   if(vrai && state.grpEdit===nom){
     var arme = state.grpDefaire===nom, dv = rec ? rec.dispensable : null;
@@ -5308,6 +5317,7 @@ function rangPropositions(){
     if(!groupable(l) || groupeDe(l) || non['l:'+l.id]) return;
     var D = rangMatch(l.label); if(!D) return;
     var nom = cib[D] || D, k = nom.toLowerCase();
+    if(memeNomQue(l.label, nom)) return;
     if(!idx[k]){ idx[k] = {cle:k, nom:nom, existe:!!cib[D], ids:[]}; G.push(idx[k]); }
     idx[k].ids.push(l.id);
   });
@@ -5374,6 +5384,9 @@ function rangementCard(lieu){
   return h + '</div>';
 }
 /* une catégorie qui rejoint une catégorie principale réglée en besoin / envie en prend le réglage */
+/* « Loisirs / Sorties » catégorie principale ET sous-catégorie : à éviter (30/12/2026) */
+function memeNomQue(a, b){ var x = normLib(a); return !!x && x===normLib(b); }
+function sousMemeNom(nom){ return state.data.lignes.filter(function(l){ return groupeDe(l)===nom && memeNomQue(l.label, nom); })[0] || null; }
 function rangRanger(l, nom){
   ecrireGroupe(l, nom);
   var rec = groupeDe(l) ? grpRec(state.data.groupes, groupeDe(l)) : null;
@@ -5381,6 +5394,12 @@ function rangRanger(l, nom){
 }
 function rangAppliquer(){
   var P = rangPropositions(), sel = state.rangSel || {}, noms = state.rangNoms || {}, non = [], nG = 0, nC = 0, nS = 0;
+  var double = null;
+  P.G.forEach(function(g){
+    var nom = g.existe ? g.nom : nomGroupe(noms[g.cle]!=null ? noms[g.cle] : g.nom);
+    g.ids.forEach(function(id){ var l = findItem('lignes', id); if(l && sel['l:'+id]!==false && memeNomQue(l.label, nom)) double = {l:l, nom:nom}; });
+  });
+  if(double){ toast('« '+escHtml(double.nom)+' » est déjà le nom d\'une de ses sous-catégories : choisissez un autre nom pour la catégorie principale, ou décochez « '+escHtml(double.l.label)+' ».', 'bad'); return; }
   P.G.forEach(function(g){
     var nom = g.existe ? g.nom : nomGroupe(noms[g.cle]!=null ? noms[g.cle] : g.nom);
     var pris = g.ids.filter(function(id){ if(sel['l:'+id]===false){ non.push('l:'+id); return false; } return true; });
@@ -7137,7 +7156,8 @@ function delCell(key, quoi){
 function delPosteCell(l){
   var key = 'l:'+l.id;
   var ds = deps.docs.filter(function(a){ return a.posteId===l.id; });
-  if(state.armedDelete!==key || !ds.length) return delCell(key, 'ce poste');
+  if(state.armedDelete!==key) return '<td class="act act-suppr"><button type="button" class="btn-mini" data-del="'+escapeAttr(key)+'">🗑 Supprimer la catégorie</button></td>';
+  if(!ds.length) return delCell(key, 'cette catégorie');
   var tot = ds.reduce(function(s, a){ return s + (+a.montant||0); }, 0);
   var autres = state.data.lignes.filter(function(x){ return x.id!==l.id && (x.type==='variable' || x.type==='fixe'); });
   var defaut = autres.find(function(x){ return normLib(x.label)==='autre' || normLib(x.label).indexOf('autre')===0; });
@@ -7429,7 +7449,10 @@ function wireEvents(){
   /* nouveau poste : quand le nom est tapé (champ quitté), le petit logo est ajouté tout seul */
   Array.prototype.forEach.call(document.querySelectorAll('[data-label-for]'), function(el){
     el.onchange = function(){
-      var it = findItem('lignes', el.getAttribute('data-label-for')); if(!it || !it.logoAuto || !String(it.label||'').trim()) return;
+      var it = findItem('lignes', el.getAttribute('data-label-for')); if(!it) return;
+      /* l'avertissement « même nom que sa catégorie principale » se met à jour */
+      if((!it.logoAuto || !String(it.label||'').trim()) && document.querySelector('.grp-dbl')){ render(); return; }
+      if(!it.logoAuto || !String(it.label||'').trim()) return;
       it.label = avecLogo(it.label, it.type); it.logoAuto = null;
       persist(true, ['lignes']); render();
     };
@@ -8248,6 +8271,11 @@ function wireEvents(){
     el.onchange = function(){
       var l = findItem('lignes', el.getAttribute('data-groupe-for')); if(!l) return;
       var avant = groupesListe().length;
+      if(memeNomQue(el.value, l.label)){
+        el.value = groupeDe(l);
+        toast('Une catégorie ne peut pas être sa propre catégorie principale : choisissez un autre nom (par exemple « Loisirs » pour « Sorties »).', 'bad');
+        return;
+      }
       ecrireGroupe(l, el.value);
       var recG = groupeDe(l) ? grpRec(state.data.groupes, groupeDe(l)) : null;
       if(recG && (recG.dispensable===true || recG.dispensable===false)) l.dispensable = recG.dispensable;
@@ -8280,6 +8308,8 @@ function wireEvents(){
   if(grpRen) grpRen.onclick = function(){
     var inp = document.getElementById('grpNom'), ancien = inp.getAttribute('data-grpancien'), nv = nomGroupe(inp.value);
     if(!nv){ inp.focus(); return; }
+    var dbl = state.data.lignes.filter(function(l){ return (groupeDe(l)===ancien || groupeDe(l).toLowerCase()===nv.toLowerCase()) && memeNomQue(l.label, nv); })[0];
+    if(dbl){ inp.focus(); toast('« '+escHtml(nv)+' » est déjà le nom d\'une de ses sous-catégories : choisissez un autre nom, ou renommez d\'abord la sous-catégorie.', 'bad'); return; }
     var bIn = document.getElementById('grpBudget'), natIn = document.getElementById('grpNature');
     var bTxt = bIn ? String(bIn.value).replace(/\s/g,'').replace(',', '.') : '', bVal = bTxt==='' ? null : Math.max(0, Math.round((+bTxt||0)*100)/100);
     if(bTxt!=='' && isNaN(+bTxt)){ bIn.focus(); toast('Montant non reconnu : écrivez par exemple 300 ou 49,90.', 'bad'); return; }
@@ -8295,6 +8325,12 @@ function wireEvents(){
     state.grpEdit = null; state.grpDefaire = null; state.posteOrder = null;
     persist(true, ['lignes', 'groupes']); render();
   };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-grpdbl]'), function(el){
+    el.onclick = function(){
+      var id = el.getAttribute('data-grpdbl'); state.posteOuvert = id; render();
+      var inp = document.querySelector('[data-label-for="'+id+'"]'); if(inp){ inp.focus(); if(inp.select) inp.select(); }
+    };
+  });
   var grpDef = document.getElementById('grpDefaire');
   if(grpDef) grpDef.onclick = function(){
     var g = state.grpEdit; if(!g) return;
