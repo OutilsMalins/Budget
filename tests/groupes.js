@@ -136,7 +136,25 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   await groupe('l3', 'Maison'); await groupe('l3', '');
   verif('champ vidé : le renseignement est retiré', !('groupe' in (await lig('l3'))));
 
-  /* 10. téléphone, ordinateur, erreurs, boucle */
+  /* 10. écran Mois : un groupe = une ligne avec le total, dépliable */
+  await groupe('l2', 'Loisirs'); await groupe('l3', 'Loisirs');
+  await p.click('[data-tab="saisie"]'); await p.waitForTimeout(300);
+  const lignesMois = () => p.$$eval('.pm-liste > li', li => li.map(x => x.className + ':' + x.textContent.replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g, ' ').trim()));
+  let pm = await lignesMois();
+  verif('Mois : « Loisirs (2) » en une seule ligne, total 0,00 € / 407,00 €', pm.length === 1 && pm[0].includes('Loisirs (2)') && pm[0].includes('407,00 €'), JSON.stringify(pm));
+  await p.click('[data-pmgrp="Loisirs"]'); await p.waitForTimeout(250);
+  pm = await lignesMois();
+  verif('Mois : toucher le groupe montre Courses et Amazon Prime dessous', pm.length === 3 && pm[1].includes('pm-membre') && pm.slice(1).some(x => x.includes('Courses')) && pm.slice(1).some(x => x.includes('Amazon')), JSON.stringify(pm));
+  verif('Mois : groupe déplié retenu, bouton annoncé « déplié »', (await p.evaluate(() => JSON.parse(localStorage.getItem('bc_pm_grp')).loisirs === 1)) && !!(await p.$('[data-pmgrp="Loisirs"][aria-expanded="true"]')));
+  await p.click('[data-pmgrp="Loisirs"]'); await p.waitForTimeout(250);
+  verif('Mois : replié à nouveau', (await p.$$('.pm-liste > li')).length === 1);
+  await details(); await groupe('l3', '');
+  await p.click('[data-tab="saisie"]'); await p.waitForTimeout(300);
+  pm = await lignesMois();
+  verif('Mois : groupe d\'une seule catégorie = ligne normale à son nom', pm.length === 2 && !(await p.$('[data-pmgrp]')) && pm.some(x => x.includes(':Amazon Prime')), JSON.stringify(pm));
+
+  /* 11. téléphone, ordinateur, erreurs, boucle */
+  await details();
   await groupe('l1', 'Abonnements'); await groupe('l2', 'Abonnements');
   await p.evaluate(() => { state.posteOuvert = 'l2'; render(); }); await p.waitForTimeout(200);
   for(const W of [375, 1440]){
