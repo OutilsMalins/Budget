@@ -56,7 +56,7 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
 
   /* 2. on ne peut plus le créer */
   await details(); await p.click('[data-posteouvrir="l8"]'); await p.waitForTimeout(200);
-  await p.fill('[data-groupe-for="l8"]', 'courses'); await p.$eval('[data-groupe-for="l8"]', el => el.dispatchEvent(new Event('change'))); await p.waitForTimeout(300);
+  if(await p.$('[data-grpsel-for="l8"]')){ await p.selectOption('[data-grpsel-for="l8"]', '__nouveau'); await p.waitForTimeout(200); } await p.fill('[data-groupe-for="l8"]', 'courses'); await p.$eval('[data-groupe-for="l8"]', el => el.dispatchEvent(new Event('change'))); await p.waitForTimeout(300);
   verif('champ : « Courses » ne peut pas être la catégorie principale de « Courses »', !('groupe' in (await D()).lignes.find(l => l.id === 'l8')));
   await details(); await p.click('[data-grpedit="Loisirs / Sorties"]'); await p.waitForTimeout(200);
   await p.fill('#grpNom', 'Ongles'); await p.click('#grpRenommer'); await p.waitForTimeout(300);
