@@ -173,6 +173,22 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   await B.click('[data-tab="saisie"]');
   verif('Bob : soldes repris de la copie (compte 1 420 €, espèces 50 €)', await jusqua(async () => { const t = (await B.textContent('body')).replace(/\s/g, ''); return t.includes('1420,00€') && t.includes('50,00€'); }));
 
+  /* --- Bob supprime son compte : ses deux portefeuilles (seul membre) sont effacés (30/12/2026) --- */
+  await B.click('[data-tab="reglages"]'); await B.waitForSelector('#pfAjout');
+  await B.click('#pfAjout'); await B.click('[data-pfnom="Nous"]'); await B.click('#pfCreer');
+  verif('Bob : 2e portefeuille créé', await jusqua(() => B.$('#seedBtn'), 12000));
+  await cliquerJusqua(B, '#seedBtn');
+  const bobUid = await B.evaluate(() => firebase.auth().currentUser.uid);
+  const foyersDe = async uid => { let n = 0; await env.withSecurityRulesDisabled(async ctx => { n = (await ctx.firestore().collection('foyers').where('membres', 'array-contains', uid).get()).size; }); return n; };
+  verif('Bob : 2 portefeuilles en base', (await foyersDe(bobUid)) === 2);
+  await B.waitForSelector('[data-tab="reglages"]'); await B.click('[data-tab="reglages"]'); await B.waitForSelector('#rgSuppr');
+  verif('Bob : le texte annonce que tous ses budgets seront effacés', (await B.textContent('.danger-zone')).includes('tous les budgets dont vous êtes le seul membre'));
+  await B.click('#rgSuppr'); await B.fill('#rgSupprPw', 'motdepasse1'); await B.click('#rgSupprOk');
+  verif('Bob : compte supprimé, retour à l\'écran de connexion', await jusqua(() => B.$('#lgSwitch'), 20000), await B.textContent('#rgSupprMsg').catch(() => '?'));
+  let resteBob = -1, ficheBob = true;
+  await env.withSecurityRulesDisabled(async ctx => { const f = ctx.firestore(); resteBob = (await f.collection('foyers').where('membres', 'array-contains', bobUid).get()).size; ficheBob = (await f.doc('users/' + bobUid).get()).exists; });
+  verif('Bob : ses DEUX portefeuilles et sa fiche sont effacés', resteBob === 0 && !ficheBob, resteBob + ' / ' + ficheBob);
+
   /* --- compte d'origine : retrouve les données d'origine --- */
   const O = await nouvellePage();
   await O.waitForSelector('#lgEmail');
@@ -231,6 +247,14 @@ async function jusqua(fn, ms){ const t = Date.now(); while(Date.now() - t < (ms 
   /* Réglages : version affichée + « Rechercher une mise à jour » */
   await A.click('[data-tab="reglages"]'); await A.waitForSelector('#majCherche'); await A.click('#majCherche');
   verif('Réglages : version affichée et « dernière version » confirmée', await jusqua(async () => (await A.textContent('#majMsg')).includes('dernière version') && (await A.textContent('body')).includes('Installée sur ce téléphone')));
+  /* Alice, dans « Nous » (à elle seule), veut supprimer son compte : bloqué, car « Moi » est partagé avec Carole */
+  await A.click('#pfBtn'); await A.waitForSelector('[data-pfopen="' + nousId + '"]'); await A.click('[data-pfopen="' + nousId + '"]');
+  await jusqua(async () => (await A.$('#pfBtn')) && (await A.textContent('#pfBtn')).includes('Nous'), 15000);
+  await A.click('[data-tab="reglages"]'); await A.waitForSelector('#rgSuppr'); await A.click('#rgSuppr');
+  await A.fill('#rgSupprPw', 'motdepasse1'); await A.click('#rgSupprOk');
+  verif('Alice : suppression refusée tant que « Moi » a d\'autres membres', await jusqua(async () => (await A.textContent('#rgSupprMsg')).includes('Rien n\'a été supprimé'), 15000), await A.textContent('#rgSupprMsg').catch(() => '?'));
+  const aliceUid = await A.evaluate(() => firebase.auth().currentUser.uid);
+  verif('Alice : ses 2 portefeuilles sont toujours là', (await foyersDe(aliceUid)) === 2);
   for(const [nom, p] of [['Alice', A], ['Carole', C], ['Bob', B], ['Origine', O], ['Essai', E], ['Bascule', V]]) verif('aucune erreur JS (' + nom + ')', !p.errs.length, p.errs.join(' | '));
   await browser.close(); srv.close(); await env.cleanup();
   console.log('\n' + (n - ko) + ' / ' + n + ' vérifications réussies');

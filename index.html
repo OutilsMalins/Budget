@@ -289,7 +289,11 @@
   .seed-chip{border:1.5px solid var(--line); background:var(--surface); color:var(--ink-2); border-radius:100px; padding:7px 12px; font:inherit; font-size:13.5px; cursor:pointer;}
   .seed-chip.on{border-color:var(--accent); background:var(--accent-bg, var(--fixe-bg)); color:var(--ink); font-weight:650;}
   .seed-chip.perso{display:inline-flex; align-items:center; gap:6px; cursor:default;}
-  .seed-chip.perso button{border:0; background:transparent; color:var(--ink-muted); cursor:pointer; padding:0 2px; font-size:13px;}
+  .seed-chip.perso button{border:0; background:transparent; color:var(--ink-muted); cursor:pointer; padding:0 2px; font-size:13px; position:relative;}
+  .seed-chip.perso button::before{content:''; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%);}
+  /* 30/12/2026 : une catégorie cochée se reconnaît aussi à sa coche (pas seulement au gras), et chaque puce se touche facilement */
+  .seed-chip{min-height:44px;}
+  .seed-chip.on:not(.perso)::after{content:' ✓'; font-weight:800; color:var(--accent);}
   .seed-add{display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:6px;}
   .seed-add .seg{width:100%; display:flex;} .seed-add .seg button{flex:1 1 0;}
   .seed-add .text-input{width:100%; max-width:none;}
@@ -406,6 +410,11 @@
   .pn-lbl{flex:1 1 auto; min-width:0; font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis;}
   .pn-lbl em{display:block; font-style:normal; font-size:11.5px; font-weight:500; color:var(--ink-muted);}
   .pn-row .num-input{flex:0 0 108px; width:108px; text-align:right;}
+  .pn-row.pn-gt{padding-top:8px;}
+  .pn-row.pn-gt .pn-lbl b{font-size:15.5px;}
+  .pn-row.pn-sous{padding-left:16px; border-left:2px solid var(--line, var(--border)); margin-left:4px;}
+  .pn-aide{margin:0 0 6px; font-size:13px; color:var(--ink-2);}
+  .pn-sans{margin:-2px 0 4px; text-align:right;} .pn-sans .link-btn{font-size:13.5px; min-height:36px;}
   .rename-wrap{position:relative; display:flex; flex:1 1 auto; min-width:0;}
   .rename-wrap .text-input{padding-right:28px !important; width:100%;}
   .rename-wrap i{position:absolute; right:8px; top:50%; transform:translateY(-50%); font-style:normal; font-size:12px; opacity:.55; pointer-events:none;}
@@ -584,6 +593,8 @@
     #vMontant{grid-area:amount;} #vPlacement{grid-area:poste;} #vSource{grid-area:pay;} #vDate{grid-area:date;} #vAdd{grid-area:add;}
     .quick-add.qa-v{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
     .quick-add > *{width:100% !important; max-width:none !important;}
+    .quick-add input[type="date"]{-webkit-appearance:none; appearance:none; min-width:0 !important; max-width:100% !important; box-sizing:border-box; display:block; overflow:hidden;}
+    .quick-add input[type="date"]::-webkit-date-and-time-value{text-align:left; margin:0;}
     .reste-val{font-size:min(32px, calc((100vw - 100px) / (var(--n) * .7)));}
     .kpis{grid-template-columns:repeat(2,1fr);}
     .kpi .val{font-size:19px;}
@@ -974,6 +985,13 @@
   .add-grid > .add-mode:last-child:nth-child(3n+1){grid-column:1 / -1; flex-direction:row; aspect-ratio:auto; padding:12px; gap:10px;}
   @media (max-width:400px){ .add-mode .am-l{font-size:12px;} }
   .add-mode.on{border-color:var(--accent); background:var(--accent-bg); color:var(--accent);}
+  .add-t{font-size:13px; font-weight:650; color:var(--ink-2); margin:0 2px 6px;}
+  .add-grid + .add-t{margin-top:12px;}
+  .add-dep .add-mode{aspect-ratio:auto; min-height:76px;}
+  .add-autres{grid-template-columns:repeat(2, minmax(0,1fr));}
+  .add-autres > .add-mode, .add-autres > .add-mode:last-child:nth-child(3n+1){grid-column:auto; flex-direction:row; justify-content:flex-start; aspect-ratio:auto; min-height:48px; padding:8px 12px; gap:10px;}
+  .add-autres .am-ic{font-size:19px;}
+  @media (min-width:900px){ .add-autres{grid-template-columns:repeat(4, minmax(0,1fr));} }
   .tab-add .add-fab{display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; margin-top:-16px; border-radius:50%; background:var(--accent); color:var(--accent-ink, #fff); box-shadow:0 6px 16px rgba(0,0,0,.22); font-style:normal;}
   .tab-add .add-fab .i{width:24px; height:24px; stroke-width:2.4;}
   .tab-add.active{background:transparent !important;}
@@ -1092,7 +1110,7 @@
   /* C — corail (clair, fond pastel) */
   [data-theme="c"]{--page:#fbe9e4; --page-grad:radial-gradient(120% 60% at 0% 0%, #b9e8d6 0%, rgba(185,232,214,0) 62%), radial-gradient(90% 55% at 100% 18%, #c9dcfa 0%, rgba(201,220,250,0) 64%), radial-gradient(110% 60% at 50% 100%, #fad6c0 0%, rgba(250,214,192,0) 62%), linear-gradient(180deg, #ddf2ea 0%, #e9f0fb 50%, #f8e9df 100%);
     --card:rgba(255,255,255,.86); --surface:#fff5f1; --input:#ffffff; --line:#f1e1da; --border:#ead2c8; --ink:#2b1d24; --ink-2:#5e4650; --ink-muted:#9b8189;
-    --accent:#e0526f; --accent-ink:#fff; --accent-bg:#fde8ec; --fixe:#2a78d6; --fixe-bg:#e8f0fb; --env:#c2418f; --env-bg:#fbe6f2;
+    --accent:#c93a58; --accent-ink:#fff; --accent-bg:#fde8ec; --fixe:#2a78d6; --fixe-bg:#e8f0fb; --env:#c2418f; --env-bg:#fbe6f2;
     --hero:linear-gradient(140deg,#ff8a5b 0%,#f05a7e 60%,#c2418f 100%); --hero-shadow:0 14px 32px rgba(240,90,126,.35); --tabbar:rgba(255,255,255,.86);}
   /* D — émeraude (clair, fond vert d'eau) */
   [data-theme="d"]{--page:#e2f1e8; --page-grad:radial-gradient(120% 55% at 0% 0%, #c4ebd6 0%, rgba(196,235,214,0) 60%), radial-gradient(90% 50% at 100% 15%, #d6f0e6 0%, rgba(214,240,230,0) 60%), linear-gradient(180deg,#e0f1e7 0%,#eaf5ee 60%,#f0f6ef 100%);
@@ -1432,6 +1450,10 @@
   #postesTable tr.rang-tr td > span:first-child{flex:1 1 auto; min-width:0;}
   .rang-tr-b{display:flex; gap:6px;}
   .rang-tr-b .btn-mini{min-height:36px; font-size:14px;}
+  #postesTable tr.ouvert td.act.act-suppr{position:static; grid-column:1 / -1; grid-row:6; justify-content:flex-end; width:auto; padding:8px 0 0; margin:0; border:0;}
+  #postesTable td.act.act-suppr .btn-mini{min-height:40px; font-size:14px;}
+  .grp-dbl{color:var(--ink); line-height:1.5;}
+  .grp-dbl .btn-mini{min-height:36px; font-size:14px; margin:2px 0;}
   #postesTable tr.grp-form{margin-top:0;}
   #postesTable tr.grp-form td{display:block; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--card, #fff);}
   .grp-lbl{display:flex; flex-direction:column; gap:4px; font-size:13.5px; font-weight:600; color:var(--ink-2);}
@@ -1632,10 +1654,31 @@
   [data-theme="n"] .pm-jauge{display:none;}
   [data-theme="n"] .pm-note{margin-top:0; font-size:13px;}
   [data-theme="n"] .tab-add .add-fab{background:var(--ink); color:#fff;}
+  /* 30/12/2026 — zones à toucher d'au moins 44 px (repère Apple ; Android conseille 48 dp) pour les petits boutons.
+     Le dessin ne change pas : une zone invisible autour du bouton reçoit le doigt. */
+  :where(.i-btn, #monthPen, .sug-x, .link-btn, .fin-voir, .btn-mini, .hero-gear, .poste-plus, .cpt-chip, .seg button){position:relative;}
+  .i-btn::before, #monthPen::before, .sug-x::before, .link-btn::before, .fin-voir::before, .btn-mini::before, .hero-gear::before, .poste-plus::before, .cpt-chip::before, .seg button::before{
+    content:''; position:absolute; left:50%; top:50%; width:100%; height:100%; min-width:44px; min-height:44px; transform:translate(-50%,-50%);}
+  /* boutons en ligne (filtres, choix) et lignes à cocher : vraiment plus hauts, pour ne pas toucher le voisin */
+  .pill, .gq-b{min-height:44px;}
+  .chk-row{min-height:44px;}
+  details.sec > summary{min-height:44px; box-sizing:border-box;}
+  .btn, .add-row-btn{min-height:44px;}
+  #sortSelect, .quick-add select, .quick-add .text-input, .quick-add .num-input, .quick-add .btn, .quick-add input[type="date"]{min-height:44px;}
+  /* aide d'une carte repliable : sous le titre (un bouton dans un titre repliable est mal lu par VoiceOver / TalkBack) */
+  .empty .lent{max-width:34ch; margin:14px auto 10px; font-size:14px; color:var(--ink-2); line-height:1.5;}
+  .chk-zone{display:inline-flex; flex:0 0 auto; padding:12px; margin:-12px -6px -12px -12px; cursor:pointer;}
+  #app .chk-zone .chk{flex:0 0 20px; width:20px; min-width:20px; height:20px;}
+  /* un message passager ne bloque pas le doigt sur ce qu'il recouvre (sauf s'il a un bouton) */
+  .toast:not(:has(button, a)){pointer-events:none;}
+  .fold-aide{display:flex; justify-content:flex-start; margin:-2px 0 8px;}
+  .fold-aide .link-btn{font-size:13.5px; min-height:32px; padding:4px 0;}
 </style>
 <style>
   .prof-btn{position:absolute; top:2px; right:0; width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--ink-2); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0;}
   .prof-btn.on{color:var(--accent); border-color:var(--accent);}
+  .prof-btn::before{content:''; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%);}
+  .inst-l{margin:8px 0 4px; padding-left:18px; font-size:14px; line-height:1.5;} .inst-l li{margin-bottom:6px;}
   .prof-btn .i{width:20px; height:20px;}
   .auth-wrap{max-width:420px; margin:36px auto 0;}
   .auth-logo{width:52px; height:52px; border-radius:14px; background:var(--accent); color:#fff; font-size:28px; font-weight:750; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;}
@@ -1698,7 +1741,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "7ec0504048", BC_DATE = "30/12/2026", BC_BUILD = 1798627666;
+var BC_VERSION = "20680cabef", BC_DATE = "30/12/2026", BC_BUILD = 1798658988;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -1969,9 +2012,10 @@ function suivreFoyer(){
   foyerUnsub = fdb.doc('foyers/'+CTX.foyerId).onSnapshot(function(d){
     CTX.foyer = d.exists ? d.data() : null;
     var P = (CTX.liste||[]).find(function(x){ return x.id===CTX.foyerId; }); if(P && CTX.foyer) P.nom = CTX.foyer.nom || P.nom;
+    if(CTX.suppression) return;   /* compte en cours de suppression : on ne recharge pas au milieu */
     if(!d.exists || (CTX.foyer.membres||[]).indexOf(USER.uid)<0){ location.reload(); return; }
     if(window.requestRender) requestRender();
-  }, function(){ location.reload(); });
+  }, function(){ if(!CTX.suppression) location.reload(); });
 }
 function lancer(c){
   CTX.mode = c.mode; CTX.base = c.base || ''; CTX.foyerId = c.foyerId || null; CTX.pfId = c.pfId || c.foyerId || (c.mode==='ancien' ? 'ancien' : null);
@@ -2051,7 +2095,7 @@ function showBienvenue(){
 }
 
 function boot(){
-  if(!ok){ appEl().innerHTML = '<div class="empty"><p>Impossible de charger Firebase.<br>Vérifiez votre connexion internet, puis rouvrez l\'appli.</p></div>'; return; }
+  if(!ok){ appEl().innerHTML = '<div class="empty"><p>Impossible de charger Firebase.<br>Vérifiez votre connexion internet (Wi-Fi ou données mobiles), puis touchez « Réessayer ».</p><button type="button" class="btn btn-ghost" onclick="location.reload()">Réessayer</button></div>'; return; }
   auth.onAuthStateChanged(function(u){
     USER = u;
     window.__fbUser = u;
@@ -2210,6 +2254,12 @@ window.BC_HOOKS = {
       h += '<div class="rg-msg" id="rgFoyerMsg"></div></div>';
     }
     /* version de l'appli */
+    /* 30/12/2026 : l'appli est pour tous les téléphones : comment la poser sur l'écran d'accueil (iPhone et Android) */
+    var installee = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if(!installee) h += '<div class="card"><h3>Mettre l\'appli sur l\'écran d\'accueil</h3><p class="hint-line" style="margin-top:0;">Elle s\'ouvre alors comme une vraie appli, sans la barre du navigateur.</p>'+
+      '<ul class="inst-l"><li><b>iPhone, iPad</b> (Safari) : touchez le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l\'écran d\'accueil ».</li>'+
+      '<li><b>Android</b> (Chrome) : touchez ⋮ en haut à droite, puis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</li></ul>'+
+      '<p class="hint-line">Le nom exact des menus peut changer selon la version du téléphone.</p></div>';
     h += '<div class="card"><h3>Version de l\'appli</h3><div class="rg-row"><span>Installée sur ce téléphone</span><b>'+esc(BC_VERSION.slice(0,7))+' · '+esc(BC_DATE)+'</b></div>'+
       '<div class="tf-row" style="margin-top:8px;"><button class="btn btn-ghost btn-sm" id="majCherche">Rechercher une mise à jour</button><button class="btn btn-ghost btn-sm" id="majForce">Recharger l\'appli</button></div><div class="rg-msg" id="majMsg"></div></div>';
     /* sauvegarde */
@@ -2222,7 +2272,7 @@ window.BC_HOOKS = {
       if(estProprio() && !seul){
         h += '<p class="hint-line" style="margin-top:0;">Vous avez créé ce budget et il a d\'autres membres : retirez-les d\'abord, ou demandez-leur de partir.</p>';
       } else if(!RG.suppr){
-        h += '<p class="hint-line" style="margin-top:0;">'+(seul ? 'Supprime définitivement votre compte et tout votre budget (dépenses, comptes, historique). Pensez à télécharger une copie de secours avant.' : 'Supprime votre compte. Le budget partagé reste aux autres membres.')+'</p>'+
+        h += '<p class="hint-line" style="margin-top:0;">'+'Supprime définitivement votre compte et tous les budgets dont vous êtes le seul membre (dépenses, comptes, historique). Les budgets partagés restent aux autres membres. Pensez à télécharger une copie de secours avant.'+'</p>'+
           '<div class="tf-row" style="margin-top:10px;"><button class="btn-mini" id="rgSuppr">Supprimer mon compte…</button></div>';
       } else {
         h += '<p style="font-size:13.5px;margin:0 0 8px;">Tapez votre mot de passe pour confirmer. <b>C\'est définitif.</b></p>'+
@@ -2336,34 +2386,51 @@ window.BC_HOOKS = {
       USER.reauthenticateWithCredential(cred).then(supprimerTout).then(function(){
         try{ localStorage.removeItem(memoKey(USER)); }catch(e){}
         return USER.delete();
-      }).then(function(){ location.reload(); }).catch(function(e){ so.disabled = false; RG.supprMsg = msgErr(e); msg('rgSupprMsg', RG.supprMsg, 'ko'); });
+      }).then(function(){ location.reload(); }).catch(function(e){ so.disabled = false; RG.supprMsg = (e && e.texte) || msgErr(e); msg('rgSupprMsg', RG.supprMsg, 'ko'); });
     };
   }
 };
-function quitterFoyer(){
+function quitterFoyer(fid){
   var em = emailDe(USER);
-  return fdb.doc('foyers/'+CTX.foyerId).update({
+  return fdb.doc('foyers/'+(fid||CTX.foyerId)).update({
     membres: firebase.firestore.FieldValue.arrayRemove(USER.uid),
     emails: firebase.firestore.FieldValue.arrayRemove(em)
   }).then(function(){ return fdb.doc('users/'+USER.uid).delete().catch(function(){}); });
 }
-/* compte supprimé : seul membre -> tout le budget part avec ; sinon on quitte le budget */
-function supprimerTout(){
-  var seul = CTX.foyer && (CTX.foyer.membres||[]).length===1;
-  if(!seul) return quitterFoyer();
-  return supprimerPortefeuille().then(function(){ return fdb.doc('users/'+USER.uid).delete().catch(function(){}); });
+/* compte supprimé (30/12/2026 : tous les portefeuilles, plus seulement celui qui est ouvert) :
+   chaque portefeuille dont on est le seul membre est effacé avec tout ce qu'il contient ; ceux qu'on partage, on les quitte
+   (les autres membres les gardent). Rien n'est effacé si on a créé un portefeuille qui a encore d'autres membres. */
+function portefeuillesDuCompte(){
+  return fdb.collection('foyers').where('membres','array-contains',USER.uid).limit(50).get()
+    .then(function(qs){ return qs.docs.map(function(d){ return {id:d.id, data:d.data()}; }); });
 }
-/* efface le portefeuille ouvert (le créateur, seul membre) : ses données, ses invitations, puis sa fiche */
-function supprimerPortefeuille(){
+function supprimerTout(){
+  CTX.suppression = true;
+  return portefeuillesDuCompte().then(function(F){
+    var bloque = F.filter(function(f){ return f.data.owner===USER.uid && (f.data.membres||[]).length>1; });
+    if(bloque.length) throw {texte: 'Rien n\'a été supprimé : vous avez créé '+bloque.map(function(f){ return '« '+esc(f.data.nom||'Portefeuille')+' »'; }).join(', ')+
+      ', qui a d\'autres membres. Ouvrez-le, retirez-les d\'abord (Réglages), ou demandez-leur de partir.'};
+    var p = Promise.resolve();
+    /* ceux qu'on partage d'abord, puis ceux qu'on efface : le portefeuille ouvert en dernier */
+    F.sort(function(a, b){ return (a.id===CTX.foyerId) - (b.id===CTX.foyerId); }).forEach(function(f){
+      p = p.then(function(){ return (f.data.membres||[]).length===1 ? supprimerPortefeuille(f.id) : quitterFoyer(f.id); });
+    });
+    return p;
+  }).then(function(){ return fdb.doc('users/'+USER.uid).delete().catch(function(){}); })
+    .catch(function(e){ CTX.suppression = false; throw e; });
+}
+/* efface un portefeuille (le créateur, seul membre ; par défaut celui qui est ouvert) : ses données, ses invitations, puis sa fiche */
+function supprimerPortefeuille(fid){
   var refs = [];
-  return Promise.all(COLLS.map(function(c){ return dbw.collection(c).get().then(function(qs){ qs.docs.forEach(function(d){ refs.push(d.ref); }); }); }))
-    .then(function(){ return fdb.collection('invitations').where('foyer','==',CTX.foyerId).get().then(function(qs){ qs.docs.forEach(function(d){ refs.push(d.ref); }); }).catch(function(){}); })
+  fid = fid || CTX.foyerId;
+  return Promise.all(COLLS.map(function(c){ return fdb.collection('foyers/'+fid+'/'+c).get().then(function(qs){ qs.docs.forEach(function(d){ refs.push(d.ref); }); }); }))
+    .then(function(){ return fdb.collection('invitations').where('foyer','==',fid).get().then(function(qs){ qs.docs.forEach(function(d){ refs.push(d.ref); }); }).catch(function(){}); })
     .then(function(){
       var p = Promise.resolve();
       for(var i=0; i<refs.length; i+=400){ (function(ch){ p = p.then(function(){ var b = fdb.batch(); ch.forEach(function(r){ b.delete(r); }); return b.commit(); }); })(refs.slice(i, i+400)); }
       return p;
     })
-    .then(function(){ return fdb.doc('foyers/'+CTX.foyerId).delete(); });
+    .then(function(){ return fdb.doc('foyers/'+fid).delete(); });
 }
 })();
 </script>
@@ -2671,6 +2738,16 @@ CollSync.prototype.edit = function(id, field, value, immediate){
   if(immediate) flush(); else this.timers[id] = setTimeout(flush, 500);
   attachDerived();
 };
+/* tout ce qui attend encore d'être écrit part tout de suite (appli mise en arrière-plan) — 30/12/2026 */
+CollSync.prototype.flushAll = function(){
+  var self = this;
+  Object.keys(this.timers).forEach(function(id){
+    clearTimeout(self.timers[id]); delete self.timers[id];
+    var p = self.patch[id]; if(!p) return;
+    delete self.patch[id];
+    self.ref(id).update(p).catch(function(err){ console.error('edit '+self.name, err); erreurEnregistrement(err); });
+  });
+};
 CollSync.prototype.remove = function(id){
   clearTimeout(this.timers[id]); delete this.patch[id]; delete this.pending[id];
   this.docs = this.docs.filter(function(d){ return d.id!==id; });
@@ -2716,10 +2793,13 @@ async function initDb(){
 
   state.db.doc('config/main').onSnapshot(applyConfigSnapshot, function(err){ console.error('config', err); });
 
-  /* Téléphone remis en route : on relit tout avant la moindre saisie. */
+  /* Téléphone remis en route : on relit tout avant la moindre saisie.
+     Appli quittée (écran d'accueil, autre appli, verrouillage) : on enregistre tout de suite ce qui attendait. */
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState==='visible') refreshFromServer();
+    else toutEnregistrer();
   });
+  window.addEventListener('pagehide', toutEnregistrer);
   document.addEventListener('focusout', function(){ setTimeout(flushDeferredRender, 0); });
   var pointerTimer = null;
   document.addEventListener('pointerdown', function(){
@@ -2827,6 +2907,57 @@ function persist(immediate, fields){
   state.saveTimer = null;
   if(immediate) flushConfig(); else state.saveTimer = setTimeout(flushConfig, 500);
 }
+/* 30/12/2026 : l'appli peut être fermée d'un geste juste après une saisie. On n'attend plus la demi-seconde habituelle :
+   le champ en cours est validé, puis tout part. Le brouillon de ＋ Ajouter (pas encore ajouté) est gardé sur ce téléphone. */
+function toutEnregistrer(){
+  try{ var a = document.activeElement; if(a && a.blur && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type!=='password') a.blur(); }catch(e){}
+  try{ [deps, vers, trans].forEach(function(c){ c.flushAll(); }); }catch(e){}
+  try{
+    if(state.saveTimer || Object.keys(state.dirty||{}).length){
+      if(state.saveTimer) clearTimeout(state.saveTimer);
+      state.saveTimer = null; state.vite = true; flushConfig();
+    }
+  }catch(e){}
+  garderBrouillon();
+}
+/* 30/12/2026 : chargement anormalement long (réseau faible) : on explique et on propose « Réessayer ».
+   L'appli ne se recharge jamais toute seule : c'est la personne qui touche le bouton. */
+function surveillerChargement(){
+  setTimeout(function verif(){
+    var app = document.getElementById('app'); if(!app) return;
+    var e = app.querySelector(':scope > .empty');
+    if(state.ready && !e) return;
+    if(e && !e.querySelector('.lent') && /chargement|instant|ouverture|connexion/i.test(e.textContent)){
+      e.insertAdjacentHTML('beforeend', '<p class="lent">C\'est plus long que d\'habitude. Vérifiez votre connexion (Wi-Fi ou données mobiles), puis touchez « Réessayer ».</p>'+
+        '<button type="button" class="btn btn-ghost lent-btn">Réessayer</button>');
+      var bt = e.querySelector('.lent-btn'); if(bt) bt.onclick = function(){ location.reload(); };
+    }
+    setTimeout(verif, 4000);
+  }, 12000);
+}
+surveillerChargement();
+var BROUILLON_KEY = 'bc_brouillon';
+function garderBrouillon(){
+  try{
+    var dr = state.draft;
+    if(dr && (String(dr.label||'').trim() || String(dr.montant||'').trim()) && state.data)
+      localStorage.setItem(BROUILLON_KEY, JSON.stringify({t: Date.now(), mois: state.data.moisCle, d: dr}));
+    else if(dr) localStorage.removeItem(BROUILLON_KEY);   /* pas encore ouvert ＋ Ajouter : un brouillon gardé reste */
+  }catch(e){}
+}
+/* le brouillon revient s'il a moins de 12 heures et date du même mois ; catégorie ou compte disparus : ceux par défaut */
+function reprendreBrouillon(){
+  try{
+    var o = JSON.parse(localStorage.getItem(BROUILLON_KEY) || 'null');
+    localStorage.removeItem(BROUILLON_KEY);
+    if(!o || !o.d || Date.now() - (+o.t||0) > 12*3600*1000 || o.mois !== state.data.moisCle) return null;
+    var d = o.d, out = {date: d.date || todayISO(), label: String(d.label||''), montant: String(d.montant||''), sens: d.sens==='remb' ? 'remb' : 'dep',
+      nature: d.nature || '', posteManuel: !!d.posteManuel, chqNum: d.chqNum || '', rembPar: d.rembPar};
+    out.posteId = (state.data.lignes||[]).some(function(l){ return l.id===d.posteId; }) ? d.posteId : defaultPosteId();
+    out.compte = (state.data.comptes||[]).some(function(c){ return c.id===d.compte; }) || d.compte==='especes' ? d.compte : dernierCompte();
+    return out;
+  }catch(e){ return null; }
+}
 function stripVersements(E){
   return (E||[]).map(function(e){ var c = {}; Object.keys(e).forEach(function(k){ if(k!=='versements') c[k]=e[k]; }); return c; });
 }
@@ -2886,7 +3017,9 @@ function flushConfig(){
   var ecraser = !!state.ecraser; state.ecraser = false;
   state.writing = true;
   var ref = state.db.doc('config/main'), g = 0, fields = [];
-  var besoinLecture = !ecraser && state.base && !(typeof navigator!=='undefined' && navigator.onLine===false) &&
+  /* appli mise en arrière-plan : on écrit sans relire d'abord (le téléphone peut s'endormir pendant la relecture) */
+  var vite = !!state.vite; state.vite = false;
+  var besoinLecture = !ecraser && !vite && state.base && !(typeof navigator!=='undefined' && navigator.onLine===false) &&
     Object.keys(state.dirty).some(function(f){ return LISTES_ID.indexOf(f)>-1 && state.base[f]!==undefined; });
   /* au plus 2,5 s d'attente : sur un réseau très lent, on écrit comme avant plutôt que de retarder l'enregistrement */
   var lecture = besoinLecture ? Promise.race([
@@ -3889,7 +4022,7 @@ function pageSaisie(){
 }
 function pageDetails(){
   var d = state.data, t = totals(), nk = nextKey(d.moisCle);
-  var pp = (d.prochain||{})[nk], aPlan = !!(pp && (Object.keys(pp.lignes||{}).length || Object.keys(pp.revenus||{}).length));
+  var pp = (d.prochain||{})[nk], aPlan = planAValeur(pp);
   var L = [
     ['cocher', 'Revenus et prélèvements', function(){ return aCocherCard(t); }],
     ['depenses', 'Dépenses du mois', function(){ return renderAchatsCard('liste'); }],
@@ -3917,6 +4050,11 @@ function plier(id, cardHtml, droite){
     var prof = 1, re = /<div\b|<\/div>/g, mm;
     while((mm = re.exec(corps))){ prof += mm[0]==='</div>' ? -1 : 1; if(!prof){ corps = '<div class="fold-tools">'+corps.slice(0, mm.index)+'</div>'+corps.slice(mm.index+6); break; } }
   }
+  /* 30/12/2026 : le bouton d'aide (i) sort du titre repliable et passe en tête du contenu */
+  var aides = [];
+  titre = titre.replace(/\s*<button\b[^>]*data-aide="([^"]+)"[^>]*>[\s\S]*?<\/button>/g, function(m0, k){ aides.push(k); return ''; });
+  if(aides.length) corps = '<div class="fold-aide">'+aides.map(function(k){
+    return '<button type="button" class="link-btn'+(state.aide===k?' on':'')+'" data-aide="'+k+'" aria-expanded="'+(state.aide===k?'true':'false')+'">'+(state.aide===k ? 'Masquer l\'aide' : 'ⓘ Comment ça marche ?')+'</button>'; }).join(' ')+'</div>'+corps;
   return '<div class="card card-fold">'+sec('b-'+id, false, '<span class="fold-t">'+titre+'</span><span class="sec-amt">'+(droite||'')+'</span>', '<div class="fold-body">'+corps+'</div>')+'</div>';
 }
 
@@ -3928,8 +4066,22 @@ function planProchain(create){
   d.prochain = d.prochain || {};
   if(!d.prochain[nk] && create) d.prochain[nk] = {lignes:{}, revenus:{}};
   var p = d.prochain[nk];
-  if(p){ p.lignes = p.lignes || {}; p.revenus = p.revenus || {}; }
+  if(p){ p.lignes = p.lignes || {}; p.revenus = p.revenus || {}; p.groupes = p.groupes || {}; }
   return p || null;
+}
+/* prévu d'une catégorie principale pour le mois prochain (null = total des sous-catégories) — 30/12/2026 */
+function planGrp(rec){
+  var p = planProchain(false), v = rec && p && p.groupes ? p.groupes[rec.id] : null;
+  if(v==='somme') return null;
+  return isSet(v) ? Math.max(0, +v) : grpBudget(rec);
+}
+function planAValeur(p){ return !!p && ['lignes','revenus','groupes'].some(function(k){ return Object.keys(p[k]||{}).some(function(id){ return isSet(p[k][id]) || p[k][id]==='somme'; }); }); }
+/* les catégories du mois prochain avec leurs montants préparés (copies, jamais enregistrées) */
+function lignesPlan(){
+  var d = state.data;
+  var L = d.lignes.map(function(l){ var c = {}; Object.keys(l).forEach(function(k){ c[k] = l[k]; }); c.budget = planVal('lignes', l); return c; });
+  var G = (d.groupes||[]).map(function(g){ return {id:g.id, nom:g.nom, budget:planGrp(g), dispensable:g.dispensable}; });
+  return lignesEff(L, G);
 }
 function planVal(kind, item){
   var p = planProchain(false);
@@ -3940,7 +4092,7 @@ function prochainCard(){
   var d = state.data, nk = nextKey(d.moisCle), moisN = labelFromKey(nk), moisC = labelFromKey(d.moisCle).split(' ')[0];
   var p = planProchain(false);
   function aDesValeurs(o){ return Object.keys(o||{}).some(function(k){ return isSet(o[k]); }); }
-  var modifie = !!(p && (aDesValeurs(p.lignes) || aDesValeurs(p.revenus)));
+  var modifie = planAValeur(p);
   function row(kind, it){
     var v = planVal(kind, it), cur = +it.budget||0, diff = Math.round((v-cur)*100)/100;
     var reel = kind==='revenus' ? (+it.reel||0) : reelOf(it);
@@ -3957,7 +4109,8 @@ function prochainCard(){
   /* totaux et règle 50/30/20 */
   var rev = d.revenus.filter(function(r){ return !r.ponctuel; }).reduce(function(s,r){ return s+planVal('revenus', r); },0);
   var bes = 0, env = 0, epa = 0;
-  L.forEach(function(l){ var v = planVal('lignes', l); if(l.type==='epargne' || l.type==='invest') epa += v; else if(l.dispensable) env += v; else bes += v; });
+  /* avec un prévu pour toute une catégorie principale, ses dépenses courantes comptent pour ce prévu (comme ce mois-ci) */
+  lignesPlan().forEach(function(l){ var v = +l.budget||0; if(l.type==='epargne' || l.type==='invest') epa += v; else if(l.dispensable) env += v; else bes += v; });
   var sorties = bes+env+epa, reste = rev - sorties;
   function pc(v){ return rev>0 ? Math.round(v/rev*100)+' %' : '—'; }
   var h = '<div class="card"><h3>Préparer '+escHtml(moisN)+' '+aideBtn('prochain')+'</h3>';
@@ -3966,9 +4119,26 @@ function prochainCard(){
        '<div><span>'+(reste>=0?'Il reste':'Il manque')+'</span><b style="color:'+(reste>=0?'var(--good)':'var(--critical)')+';">'+eur(Math.abs(reste))+'</b></div></div>';
   h += '<div class="pn-regle"><span>🏠 Besoins <b style="color:'+(rev>0&&bes/rev<=0.5?'var(--good)':'var(--critical)')+';">'+pc(bes)+'</b> <i>/ 50 %</i></span><span>🎉 Envies <b style="color:'+(rev>0&&env/rev<=0.3?'var(--good)':'var(--critical)')+';">'+pc(env)+'</b> <i>/ 30 %</i></span><span>🐷 Épargne <b style="color:'+(rev>0&&epa/rev>=0.2?'var(--good)':'var(--warning)')+';">'+pc(epa)+'</b> <i>/ 20 %</i></span></div>';
   h += '<div class="pn-grp"><div class="pn-t">💶 Revenus</div>'+d.revenus.filter(function(r){ return !r.ponctuel; }).map(function(r){ return row('revenus', r); }).join('')+'</div>';
+  /* catégories principales : un prévu pour toute la catégorie (facultatif) et/ou un prévu par sous-catégorie */
+  var noms = groupesListe();
+  if(noms.length){
+    h += '<div class="pn-grp"><div class="pn-t">🗂️ Catégories principales</div>'+
+      '<p class="hint-line pn-aide">Remplissez le prévu de toute la catégorie, celui des sous-catégories, ou les deux. Avec un prévu pour toute la catégorie, celui des sous-catégories courantes est indicatif. Case vide : le montant de '+escHtml(moisC)+' est gardé.</p>';
+    noms.forEach(function(nom){
+      var rec = grpRec(d.groupes, nom), membres = L.filter(function(l){ return groupeDe(l)===nom; });
+      var cur = grpBudget(rec), pv = rec ? planGrp(rec) : null, somme = membres.reduce(function(s2, l){ return s2 + planVal('lignes', l); }, 0);
+      var pl = p && rec && p.groupes ? p.groupes[rec.id] : null, choisi = isSet(pl);
+      h += '<div class="pn-row pn-gt"><span class="pn-lbl"><b>'+escHtml(nom)+'</b><em>'+moisC+' : '+(cur!==null ? 'prévu pour toute la catégorie '+eur0(cur) : 'total des sous-catégories')+
+        (pv!==cur ? ' · <b>'+(pv===null ? 'sans prévu pour toute la catégorie' : (pv>(cur||0) ? '+' : '−')+eur0(Math.abs(pv-(cur||0))))+'</b>' : '')+'</em></span>'+
+        '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" aria-label="Prévu pour toute la catégorie '+escapeAttr(nom)+'" data-png="'+escapeAttr(nom)+'" value="'+(pv!==null ? numStr(pv) : '')+'" placeholder="'+escapeAttr(numStr(somme))+'"></div>';
+      if(cur!==null && pv!==null) h += '<div class="pn-sans"><button type="button" class="link-btn" data-pngsans="'+escapeAttr(nom)+'">Ne plus fixer de prévu pour toute la catégorie</button></div>';
+      h += membres.map(function(l){ return row('lignes', l).replace('<div class="pn-row">', '<div class="pn-row pn-sous">'); }).join('');
+    });
+    h += '</div>';
+  }
   groupes.forEach(function(g){
-    var items = L.filter(g.f); if(!items.length) return;
-    h += '<div class="pn-grp"><div class="pn-t">'+g.t+'</div>'+items.map(function(l){ return row('lignes', l); }).join('')+'</div>';
+    var items = L.filter(function(l){ return g.f(l) && !groupeDe(l); }); if(!items.length) return;
+    h += '<div class="pn-grp"><div class="pn-t">'+g.t+(noms.length && g.t.indexOf('Épargne')<0 ? ' (sans catégorie principale)' : '')+'</div>'+items.map(function(l){ return row('lignes', l); }).join('')+'</div>';
   });
   if(modifie) h += '<button class="add-row-btn" id="pnReset">↺ Reprendre les montants de '+escHtml(moisC)+'</button>';
   h += '</div>';
@@ -4058,8 +4228,9 @@ function reservoirHtml(t, reste, j, resteTxt, colR){
     (cible!=null ? '<span class="tank-ligne" style="bottom:'+Math.round(cible*100)+'%;"><em>aujourd\'hui</em></span>' : '')+'</div>';
   h += '<div class="tank-txt"><div class="reste-val" style="color:'+(reste<0?'var(--critical)':'var(--ink)')+'; --n:'+resteTxt.length+';">'+resteTxt+'</div>'+
     '<div class="tank-lbl">'+(reste<0 ? 'de plus que le prévu des dépenses courantes' : 'encore disponibles pour les dépenses courantes (courses, essence, sorties…)')+'</div>'+parJourTxt(reste, j);
-  if(et) h += '<div class="tank-note">Le trait pointillé montre où vous devriez en être aujourd\'hui. '+
-    (et==='avance' ? 'Vous êtes au-dessus : <b class="ok">bien parti</b>.' : (et==='vite' ? 'Vous êtes en dessous : <b class="ko">vous dépensez plus vite que prévu</b>.' : 'Vous êtes à peu près dessus : <b>dans le rythme</b>.'))+'</div>';
+  /* 30/12/2026 : phrase plus simple pour débuter (« au-dessus de quoi ? ») */
+  if(et) h += '<div class="tank-note">Le pointillé : ce qu\'il devrait vous rester aujourd\'hui pour tenir jusqu\'à la fin du mois. '+
+    (et==='avance' ? 'Il vous reste plus : <b class="ok">bien parti</b>.' : (et==='vite' ? 'Il vous reste moins : <b class="ko">vous dépensez plus vite que prévu</b>.' : 'Vous y êtes à peu près : <b>dans le rythme</b>.'))+'</div>';
   return h+'</div></div>';
 }
 /* Ticket : les totaux du mois écrits comme sur un ticket de caisse, avec un tampon pour le rythme */
@@ -4177,7 +4348,7 @@ function compteCard(t){
 /* ---------- mentions légales, confidentialité, conditions (29/12/2026, demande de l'utilisateur) ----------
    Textes relus avec l'utilisateur ; à faire relire par un juriste. Lisibles sans compte (lien sur l'écran de connexion
    de la version page web) et dans Réglages. Fenêtre posée sur la page (#legalPane), indépendante de render(). */
-var LEGAL_MAJ = '29 décembre 2026', LEGAL_MAIL = 'tani.lannoy73@gmail.com';
+var LEGAL_MAJ = '30 décembre 2026', LEGAL_MAIL = 'tani.lannoy73@gmail.com';
 function legalHtml(){
   var mail = '<a href="mailto:'+LEGAL_MAIL+'">'+LEGAL_MAIL+'</a>';
   return '<section id="legal-mentions"><h2>Mentions légales</h2>'+
@@ -4191,7 +4362,7 @@ function legalHtml(){
       '<li><b>Votre compte</b> : adresse e-mail, mot de passe (enregistré par Google sous une forme illisible : personne, pas même l\'éditeur, ne peut le lire), date de création et de dernière connexion.</li>'+
       '<li><b>Votre budget</b> : tout ce que vous saisissez (revenus, dépenses, catégories, comptes, épargne, montants, libellés, mois archivés).</li>'+
       '<li><b>Les budgets partagés</b> : l\'adresse e-mail des membres d\'un portefeuille et des personnes invitées.</li>'+
-      '<li><b>Sur votre appareil seulement</b> : vos préférences (style, tutoriel vu, sections ouvertes…) et une copie de votre budget pour l\'utiliser sans connexion. Elles restent dans le navigateur de votre appareil.</li></ul>'+
+      '<li><b>Sur votre appareil seulement</b> : vos préférences (style, tutoriel vu, sections ouvertes…) une copie de votre budget, pour que ce que vous notez pendant une coupure de réseau soit envoyé dès le retour de la connexion (il faut une connexion pour ouvrir l\'appli), et une dépense tapée mais pas encore ajoutée (effacée dès qu\'elle est ajoutée, sinon reprise pendant 12 heures). Elles restent dans le navigateur de votre appareil.</li></ul>'+
     '<p>L\'appli ne contient <b>ni publicité, ni mesure d\'audience, ni cookie de suivi</b>. Elle n\'a <b>aucun lien avec votre banque</b>.</p>'+
     '<h3>Pourquoi ?</h3><p>Uniquement pour faire fonctionner l\'appli : vous connecter, enregistrer et afficher votre budget, le partager avec les personnes que vous invitez. Base légale : l\'exécution du service que vous demandez en créant un compte (article 6.1.b du RGPD). Vos données ne sont <b>jamais vendues</b> ni utilisées à d\'autres fins.</p>'+
     '<h3>Qui y a accès ?</h3><ul>'+
@@ -4382,7 +4553,7 @@ function suggestions(t){
   virementsRecurrents().forEach(function(x){ out.push({k:'rec-'+cleTf(x), ton:'info', txt:'Vous avez fait <b>'+escHtml(virLabel(x.de))+' → '+escHtml(virLabel(x.vers))+'</b> ('+money(x.montant, virDev(x.de))+') les deux derniers mois.', btn:'Rendre permanent', act:'programmer:'+cleTf(x)}); });
   var sansJour = d.lignes.filter(function(l){ return l.type==='fixe' && (+l.budget||0)>0 && !isSet(l.jour); }).length +
                  d.revenus.filter(function(r){ return (+r.budget||0)>0 && !isSet(r.jour); }).length;
-  if(sansJour && (autoOn('prelev') || autoOn('revenus'))) out.push({k:'jours', ton:'info', txt:sansJour+' revenu'+(sansJour>1?'s ou prélèvements':' ou prélèvement')+' sans jour noté : avec le jour, l\'appli les coche toute seule.', btn:'Noter', act:'jours'});
+  if(sansJour && (autoOn('prelev') || autoOn('revenus'))) out.push({k:'jours', ton:'info', txt:sansJour+' revenu'+(sansJour>1?'s ou prélèvements n\'ont':' ou prélèvement n\'a')+' pas de date. Notez le jour du mois où '+(sansJour>1?'ils passent':'il passe')+' : l\'appli '+(sansJour>1?'les':'le')+' cochera toute seule ce jour-là.', btn:'Noter les jours', act:'jours'});
   var ign = sugIgnorees();
   return out.filter(function(x){ return !ign[x.k]; });
 }
@@ -4465,8 +4636,9 @@ function pageEpargne(){
     ['ep', 'Épargne', function(){ return plier('ep', placementsCard('epargne'), (function(){ var e = epTotals('epargne'); return e.hasTotal ? eur(e.total) : ''; })()); }],
     ['inv', 'Investissements', function(){ return plier('inv', placementsCard('invest'), state.data.epargnes.some(function(e){ return catOf(e)==='invest'; }) ? eur(investSum()) : ''); }],
     ['vers', 'Épargne du mois', versementsCard],
-    ['guide-ep', 'Aide : bien choisir son épargne', guideEpargneCard],
-    ['guide-inv', 'Aide : bien choisir un investissement', guideInvestCard]
+    /* 30/12/2026 : les deux aides sont repliées (on les ouvre d'un toucher) : la page est bien plus courte */
+    ['guide-ep', 'Aide : bien choisir son épargne', function(){ return plier('guide-ep', guideEpargneCard()); }],
+    ['guide-inv', 'Aide : bien choisir un investissement', function(){ return plier('guide-inv', guideInvestCard()); }]
   ]);
 }
 /* dépenses mensuelles de référence : le prévu du mois, sinon la moyenne des mois clôturés */
@@ -4568,9 +4740,10 @@ var MODES_AJOUT = [
 function modeAjout(){ return MODES_AJOUT.some(function(m){ return m[0]===state.addMode; }) ? state.addMode : 'carte'; }
 function pageAjout(){
   var t = totals(), mode = modeAjout();
-  var h = '<div class="card add-modes"><div class="add-grid">'+MODES_AJOUT.map(function(m){
-    return '<button type="button" class="add-mode'+(m[0]===mode?' on':'')+'" data-addmode="'+m[0]+'"><span class="am-ic">'+m[1]+'</span><span class="am-l">'+m[2]+'</span></button>';
-  }).join('')+'</div></div>';
+  /* 30/12/2026 : les 3 façons de payer une dépense en premier ; les autres opérations rangées dessous, plus petites */
+  function tuile(m){ return '<button type="button" class="add-mode'+(m[0]===mode?' on':'')+'" data-addmode="'+m[0]+'" aria-pressed="'+(m[0]===mode)+'"><span class="am-ic">'+m[1]+'</span><span class="am-l">'+m[2]+'</span></button>'; }
+  var h = '<div class="card add-modes"><div class="add-t">Une dépense, payée par…</div><div class="add-grid add-dep">'+MODES_AJOUT.slice(0, 3).map(tuile).join('')+'</div>'+
+    '<div class="add-t">Autre chose</div><div class="add-grid add-autres">'+MODES_AJOUT.slice(3).map(tuile).join('')+'</div></div>';
   if(mode==='virement') h += virementCard(t);
   else if(mode==='revenu') h += revenuAjoutCard();
   else if(mode==='epargne') h += epargneAjoutCard();
@@ -5201,6 +5374,9 @@ function groupeTeteHtml(nom, rows, plie){
       '<span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></span>'+
     (vrai ? '<button type="button" class="grp-edit" data-grpedit="'+escapeAttr(nom)+'" aria-expanded="'+(state.grpEdit===nom)+'" aria-label="Régler la catégorie principale '+escapeAttr(nom)+'">⋯</button>' : '')+
     (gb!==null ? '<span class="grp-info">Prévu fixé pour toute la catégorie : celui des sous-catégories courantes est indicatif.</span>' : '')+
+    (function(){ var dbl = vrai ? sousMemeNom(nom) : null; if(!dbl) return '';
+      return '<span class="grp-info grp-dbl">⚠️ « '+escHtml(nom)+' » est à la fois la catégorie principale et une de ses sous-catégories. Donnez-leur deux noms différents : '+
+        '<button type="button" class="btn-mini" data-grpdbl="'+dbl.id+'">Renommer la sous-catégorie</button> ou « ⋯ » pour renommer la catégorie principale.</span>'; })()+
     '</td></tr>';
   if(vrai && state.grpEdit===nom){
     var arme = state.grpDefaire===nom, dv = rec ? rec.dispensable : null;
@@ -5308,6 +5484,7 @@ function rangPropositions(){
     if(!groupable(l) || groupeDe(l) || non['l:'+l.id]) return;
     var D = rangMatch(l.label); if(!D) return;
     var nom = cib[D] || D, k = nom.toLowerCase();
+    if(memeNomQue(l.label, nom)) return;
     if(!idx[k]){ idx[k] = {cle:k, nom:nom, existe:!!cib[D], ids:[]}; G.push(idx[k]); }
     idx[k].ids.push(l.id);
   });
@@ -5374,6 +5551,9 @@ function rangementCard(lieu){
   return h + '</div>';
 }
 /* une catégorie qui rejoint une catégorie principale réglée en besoin / envie en prend le réglage */
+/* « Loisirs / Sorties » catégorie principale ET sous-catégorie : à éviter (30/12/2026) */
+function memeNomQue(a, b){ var x = normLib(a); return !!x && x===normLib(b); }
+function sousMemeNom(nom){ return state.data.lignes.filter(function(l){ return groupeDe(l)===nom && memeNomQue(l.label, nom); })[0] || null; }
 function rangRanger(l, nom){
   ecrireGroupe(l, nom);
   var rec = groupeDe(l) ? grpRec(state.data.groupes, groupeDe(l)) : null;
@@ -5381,6 +5561,12 @@ function rangRanger(l, nom){
 }
 function rangAppliquer(){
   var P = rangPropositions(), sel = state.rangSel || {}, noms = state.rangNoms || {}, non = [], nG = 0, nC = 0, nS = 0;
+  var double = null;
+  P.G.forEach(function(g){
+    var nom = g.existe ? g.nom : nomGroupe(noms[g.cle]!=null ? noms[g.cle] : g.nom);
+    g.ids.forEach(function(id){ var l = findItem('lignes', id); if(l && sel['l:'+id]!==false && memeNomQue(l.label, nom)) double = {l:l, nom:nom}; });
+  });
+  if(double){ toast('« '+escHtml(double.nom)+' » est déjà le nom d\'une de ses sous-catégories : choisissez un autre nom pour la catégorie principale, ou décochez « '+escHtml(double.l.label)+' ».', 'bad'); return; }
   P.G.forEach(function(g){
     var nom = g.existe ? g.nom : nomGroupe(noms[g.cle]!=null ? noms[g.cle] : g.nom);
     var pris = g.ids.filter(function(id){ if(sel['l:'+id]===false){ non.push('l:'+id); return false; } return true; });
@@ -5487,7 +5673,7 @@ function postesCard(){
         var mot = autoEp ? ('versement'+(n>1?'s':'')) : ('dépense'+(n>1?'s':''));
         html += '<td data-l="Réel" class="num"><span class="reel-auto" title="'+(autoEp?'Total versé ce mois dans vos placements':'Somme des dépenses rattachées à ce poste')+'">'+eur(reel)+'<em>'+(n? n+' '+mot : (autoEp?'aucun versement':'aucune dépense'))+'</em></span></td>';
       } else {
-        html += '<td data-l="Réel" class="num"><span class="reel-fixe"><input type="checkbox" class="chk" data-paye="'+l.id+'" '+(l.paye?'checked':'')+' title="Prélevé">'+
+        html += '<td data-l="Réel" class="num"><span class="reel-fixe"><label class="chk-zone"><input type="checkbox" class="chk" data-paye="'+l.id+'" '+(l.paye?'checked':'')+' title="Prélevé" aria-label="'+escapeAttr((l.label||'Prélèvement')+' : prélevé')+'"></label>'+
           (l.paye ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" aria-label="Réel de '+escapeAttr(l.label)+'" data-reel-for="'+l.id+'" value="'+numStr(valDev(l,'reel'))+'">' : '<span class="muted">à venir</span>')+'</span>'+
           (achatsDu(l.id).length ? '<em class="fixe-plus">+ '+eur(sumAchats(l.id))+' ('+achatsDu(l.id).length+' dépense'+(achatsDu(l.id).length>1?'s':'')+')</em>' : '')+'</td>';
       }
@@ -5601,6 +5787,7 @@ function comptesDuMode(mode){
 }
 function renderAchatsCard(partie){
   var d = state.data, mode = ['carte','especes','cheque','remb'].indexOf(state.addMode)>-1 ? state.addMode : 'carte';
+  if(!state.draft){ var rb = reprendreBrouillon(); if(rb){ state.draft = rb; setTimeout(function(){ toast('Votre saisie non terminée est revenue : « '+escHtml(rb.label||rb.montant)+' ».', 'good'); }, 50); } }
   var dr = state.draft || (state.draft = {date:todayISO(), label:'', montant:'', posteId:defaultPosteId(), compte:dernierCompte(), sens:'dep', nature:''});
   /* Remboursement : un carré à part (01/12/2026, demande de l'utilisateur) ; on choisit comment l'argent revient */
   var remb = mode==='remb';
@@ -5643,8 +5830,8 @@ function renderAchatsCard(partie){
   h += '<div class="quick-add'+(remb?' qa-remb':'')+(!remb && !avance()?' qa-sansnat':'')+'">';
   if(remb) h += '<div class="qa-sens">'+seg('rembPar',[['compte','Sur un compte'],['especes','En espèces'],['cheque','Par chèque']], rembPar)+'</div>';
   h += '<input type="date" class="text-input qa-date" id="qaDate" aria-label="Date" value="'+escapeAttr(dr.date)+'">';
-  h += '<input class="text-input qa-label" id="qaLabel" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
-  h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
+  h += '<input class="text-input qa-label" id="qaLabel" autocomplete="off" aria-label="'+(remb?'Qui vous rembourse, ou pourquoi':'Nom de la dépense')+'" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
+  h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" aria-label="'+(remb?'Montant remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':' en euros')+'" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
   h += '<select class="chip-select qa-poste" id="qaPoste" aria-label="Catégorie">'+posteOptions(dr.posteId, null, true)+'</select>';
   if(!remb && avance()) h += '<button type="button" class="nat-btn '+(natQa==='envie'?'nat-env':'nat-bes')+'" id="qaNature" title="Toucher pour changer">'+(natQa==='envie'?'🎉 Envie':'🏠 Besoin')+'</button>';
   h += '<label class="qa-cpt"><span>'+(remb?'Revient sur':(mode==='especes'?'Porte-monnaie':(mode==='cheque'?'Chèque du compte':'Carte du compte')))+'</span><select class="chip-select" id="qaCompte">'+
@@ -6855,7 +7042,7 @@ function closePanel(){
   });
   if(false && aMaj.length) h += '<li style="color:var(--warning);"><b>À faire avant :</b> mettre à jour la valeur de '+aMaj.map(function(e){ return escHtml(e.label||'(sans nom)'); }).join(', ')+' (onglet Bilan). Sinon la courbe enregistrera une valeur non actualisée.</li>';
   var planC = d.prochain && d.prochain[nextKey(d.moisCle)];
-  if(planC && [planC.lignes, planC.revenus].some(function(o){ return Object.keys(o||{}).some(function(k){ return isSet(o[k]); }); })) h += '<li>Les montants préparés pour <strong>'+escHtml(suivant)+'</strong> sera appliqué (vous pouvez le modifier juste en dessous).</li>';
+  if(planAValeur(planC)) h += '<li>Les montants préparés pour <strong>'+escHtml(suivant)+'</strong> seront appliqués (vous pouvez les modifier juste en dessous).</li>';
   h += '<li>Remis à zéro : les achats du mois et la colonne « réel » des revenus et des prélèvements. Vos lignes, vos montants prévus et vos placements sont conservés.</li>';
   var HM = horsMois(), nHM = nbHorsMois(HM);
   if(nHM){
@@ -6983,17 +7170,18 @@ function cloturerMois(key, H){
     /* nouveau mois : les dépenses et versements du mois clos restent en base,
        rangés sous leur mois ; la page affiche ceux du mois suivant (vides). */
     var nk = nextKey(d.moisCle);
-    var plan = d.prochain && d.prochain[nk];
+    var plan = d.prochain && d.prochain[nk], grpChange = false;
     if(plan){
       /* le prévisionnel est en euros : pour un compte en devise, on le convertit au taux du jour */
       d.lignes.forEach(function(l){ if(plan.lignes && isSet(plan.lignes[l.id])){ l.budget = +plan.lignes[l.id]; if(estDevise(l)) l.budgetDevise = r2(depuisEur(l.budget, l.devise)); } });
       d.revenus.forEach(function(r){ if(plan.revenus && isSet(plan.revenus[r.id])){ r.budget = +plan.revenus[r.id]; if(estDevise(r)) r.budgetDevise = r2(depuisEur(r.budget, r.devise)); } });
+      (d.groupes||[]).forEach(function(g){ var v = plan.groupes ? plan.groupes[g.id] : null; if(v==='somme'){ g.budget = null; grpChange = true; } else if(isSet(v)){ g.budget = r2(Math.max(0, +v)); grpChange = true; } });
     }
     d.moisCle = nk;
     d.monthLabel = labelFromKey(nk);
     state.confirmClose = false; state.closing = false;
     state.ecraser = true;
-    persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport']);
+    persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport'].concat(grpChange ? ['groupes'] : []));
     state.justClosed = key;
     jouer('cloture');
     toast('📦 '+escHtml(archive.label)+' clôturé'+(pdfAuto() ? (estIOS() ? ' — touchez « Enregistrer le PDF » pour garder son bilan.' : ' — son bilan en PDF se télécharge.') : '.'), 'good');
@@ -7097,8 +7285,9 @@ function doReopenMonth(m){
   state.db.collection('mois').doc(key).update({rouvert: true, rouvertLe: new Date().toISOString()}).then(function(){
     /* les montants prévus du mois en cours sont gardés pour la prochaine clôture */
     d.prochain = d.prochain || {};
-    var p = d.prochain[cur] = d.prochain[cur] || {}; p.lignes = p.lignes || {}; p.revenus = p.revenus || {};
+    var p = d.prochain[cur] = d.prochain[cur] || {}; p.lignes = p.lignes || {}; p.revenus = p.revenus || {}; p.groupes = p.groupes || {};
     d.lignes.forEach(function(l){ p.lignes[l.id] = +l.budget||0; });
+    (d.groupes||[]).forEach(function(g){ var b = grpBudget(g); p.groupes[g.id] = b===null ? 'somme' : b; });
     d.revenus.forEach(function(r){ if(!r.ponctuel) p.revenus[r.id] = +r.budget||0; });
     (d.programmes||[]).forEach(function(pg){ if(pg.dernierMois && pg.dernierMois > key) pg.dernierMois = key; });
     d.revenus = revenus; d.lignes = lignes; d.epargnes = epargnes; d.report = report; d.chequesReport = cheques;
@@ -7137,7 +7326,8 @@ function delCell(key, quoi){
 function delPosteCell(l){
   var key = 'l:'+l.id;
   var ds = deps.docs.filter(function(a){ return a.posteId===l.id; });
-  if(state.armedDelete!==key || !ds.length) return delCell(key, 'ce poste');
+  if(state.armedDelete!==key) return '<td class="act act-suppr"><button type="button" class="btn-mini" data-del="'+escapeAttr(key)+'">🗑 Supprimer la catégorie</button></td>';
+  if(!ds.length) return delCell(key, 'cette catégorie');
   var tot = ds.reduce(function(s, a){ return s + (+a.montant||0); }, 0);
   var autres = state.data.lignes.filter(function(x){ return x.id!==l.id && (x.type==='variable' || x.type==='fixe'); });
   var defaut = autres.find(function(x){ return normLib(x.label)==='autre' || normLib(x.label).indexOf('autre')===0; });
@@ -7253,11 +7443,26 @@ function wireEvents(){
       rerenderKeepFocus();
     };
   });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-png]'), function(el){
+    el.oninput = function(){
+      var nom = el.getAttribute('data-png'), avant = grpRec(state.data.groupes, nom), rec = grpRecCour(nom, true), p = planProchain(true);
+      if(!rec) return;
+      p.groupes[rec.id] = String(el.value).trim()==='' ? null : r2(Math.abs(parseAmount(el.value)));
+      persist(false, avant ? ['prochain'] : ['prochain', 'groupes']);
+      rerenderKeepFocus();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pngsans]'), function(el){
+    el.onclick = function(){
+      var rec = grpRec(state.data.groupes, el.getAttribute('data-pngsans')), p = planProchain(true); if(!rec) return;
+      p.groupes[rec.id] = 'somme'; persist(true, ['prochain']); render();
+    };
+  });
   var pnReset = document.getElementById('pnReset');
   if(pnReset) pnReset.onclick = function(){
     /* on remet chaque montant à « vide » (null) : l'enregistrement fusionne les objets, il ne les remplace pas */
     var p = planProchain(true);
-    ['lignes','revenus'].forEach(function(k){ Object.keys(p[k]).forEach(function(id){ p[k][id] = null; }); });
+    ['lignes','revenus','groupes'].forEach(function(k){ Object.keys(p[k]).forEach(function(id){ p[k][id] = null; }); });
     if(p.coach) Object.keys(p.coach).forEach(function(id){ p.coach[id] = null; });
     persist(true, ['prochain']); render();
   };
@@ -7370,6 +7575,9 @@ function wireEvents(){
     b.onclick = function(){
       state.tab = b.getAttribute('data-tab');
       state.confirmClose = false; state.ordreEdit = null; state.entree = true;
+      /* 30/12/2026 : « Mes montants prévus » se referme quand on change d'onglet (tout est déjà enregistré) ;
+         on retrouve le résumé du mois en revenant sur Mois */
+      state.remplir = false;
       var tEl = document.getElementById('toast'); if(tEl) tEl.className = 'toast';
       try{ localStorage.setItem('bc_tab', state.tab); }catch(e){}
       render();
@@ -7429,7 +7637,10 @@ function wireEvents(){
   /* nouveau poste : quand le nom est tapé (champ quitté), le petit logo est ajouté tout seul */
   Array.prototype.forEach.call(document.querySelectorAll('[data-label-for]'), function(el){
     el.onchange = function(){
-      var it = findItem('lignes', el.getAttribute('data-label-for')); if(!it || !it.logoAuto || !String(it.label||'').trim()) return;
+      var it = findItem('lignes', el.getAttribute('data-label-for')); if(!it) return;
+      /* l'avertissement « même nom que sa catégorie principale » se met à jour */
+      if((!it.logoAuto || !String(it.label||'').trim()) && document.querySelector('.grp-dbl')){ render(); return; }
+      if(!it.logoAuto || !String(it.label||'').trim()) return;
       it.label = avecLogo(it.label, it.type); it.logoAuto = null;
       persist(true, ['lignes']); render();
     };
@@ -8248,6 +8459,11 @@ function wireEvents(){
     el.onchange = function(){
       var l = findItem('lignes', el.getAttribute('data-groupe-for')); if(!l) return;
       var avant = groupesListe().length;
+      if(memeNomQue(el.value, l.label)){
+        el.value = groupeDe(l);
+        toast('Une catégorie ne peut pas être sa propre catégorie principale : choisissez un autre nom (par exemple « Loisirs » pour « Sorties »).', 'bad');
+        return;
+      }
       ecrireGroupe(l, el.value);
       var recG = groupeDe(l) ? grpRec(state.data.groupes, groupeDe(l)) : null;
       if(recG && (recG.dispensable===true || recG.dispensable===false)) l.dispensable = recG.dispensable;
@@ -8280,6 +8496,8 @@ function wireEvents(){
   if(grpRen) grpRen.onclick = function(){
     var inp = document.getElementById('grpNom'), ancien = inp.getAttribute('data-grpancien'), nv = nomGroupe(inp.value);
     if(!nv){ inp.focus(); return; }
+    var dbl = state.data.lignes.filter(function(l){ return (groupeDe(l)===ancien || groupeDe(l).toLowerCase()===nv.toLowerCase()) && memeNomQue(l.label, nv); })[0];
+    if(dbl){ inp.focus(); toast('« '+escHtml(nv)+' » est déjà le nom d\'une de ses sous-catégories : choisissez un autre nom, ou renommez d\'abord la sous-catégorie.', 'bad'); return; }
     var bIn = document.getElementById('grpBudget'), natIn = document.getElementById('grpNature');
     var bTxt = bIn ? String(bIn.value).replace(/\s/g,'').replace(',', '.') : '', bVal = bTxt==='' ? null : Math.max(0, Math.round((+bTxt||0)*100)/100);
     if(bTxt!=='' && isNaN(+bTxt)){ bIn.focus(); toast('Montant non reconnu : écrivez par exemple 300 ou 49,90.', 'bad'); return; }
@@ -8295,6 +8513,12 @@ function wireEvents(){
     state.grpEdit = null; state.grpDefaire = null; state.posteOrder = null;
     persist(true, ['lignes', 'groupes']); render();
   };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-grpdbl]'), function(el){
+    el.onclick = function(){
+      var id = el.getAttribute('data-grpdbl'); state.posteOuvert = id; render();
+      var inp = document.querySelector('[data-label-for="'+id+'"]'); if(inp){ inp.focus(); if(inp.select) inp.select(); }
+    };
+  });
   var grpDef = document.getElementById('grpDefaire');
   if(grpDef) grpDef.onclick = function(){
     var g = state.grpEdit; if(!g) return;

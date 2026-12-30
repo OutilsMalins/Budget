@@ -79,6 +79,8 @@ EXTRA_CSS = r"""
 <style>
   .prof-btn{position:absolute; top:2px; right:0; width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--ink-2); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0;}
   .prof-btn.on{color:var(--accent); border-color:var(--accent);}
+  .prof-btn::before{content:''; position:absolute; left:50%; top:50%; width:44px; height:44px; transform:translate(-50%,-50%);}
+  .inst-l{margin:8px 0 4px; padding-left:18px; font-size:14px; line-height:1.5;} .inst-l li{margin-bottom:6px;}
   .prof-btn .i{width:20px; height:20px;}
   .auth-wrap{max-width:420px; margin:36px auto 0;}
   .auth-logo{width:52px; height:52px; border-radius:14px; background:var(--accent); color:#fff; font-size:28px; font-weight:750; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;}
@@ -399,9 +401,10 @@ function suivreFoyer(){
   foyerUnsub = fdb.doc('foyers/'+CTX.foyerId).onSnapshot(function(d){
     CTX.foyer = d.exists ? d.data() : null;
     var P = (CTX.liste||[]).find(function(x){ return x.id===CTX.foyerId; }); if(P && CTX.foyer) P.nom = CTX.foyer.nom || P.nom;
+    if(CTX.suppression) return;   /* compte en cours de suppression : on ne recharge pas au milieu */
     if(!d.exists || (CTX.foyer.membres||[]).indexOf(USER.uid)<0){ location.reload(); return; }
     if(window.requestRender) requestRender();
-  }, function(){ location.reload(); });
+  }, function(){ if(!CTX.suppression) location.reload(); });
 }
 function lancer(c){
   CTX.mode = c.mode; CTX.base = c.base || ''; CTX.foyerId = c.foyerId || null; CTX.pfId = c.pfId || c.foyerId || (c.mode==='ancien' ? 'ancien' : null);
@@ -481,7 +484,7 @@ function showBienvenue(){
 }
 
 function boot(){
-  if(!ok){ appEl().innerHTML = '<div class="empty"><p>Impossible de charger Firebase.<br>Vérifiez votre connexion internet, puis rouvrez l\'appli.</p></div>'; return; }
+  if(!ok){ appEl().innerHTML = '<div class="empty"><p>Impossible de charger Firebase.<br>Vérifiez votre connexion internet (Wi-Fi ou données mobiles), puis touchez « Réessayer ».</p><button type="button" class="btn btn-ghost" onclick="location.reload()">Réessayer</button></div>'; return; }
   auth.onAuthStateChanged(function(u){
     USER = u;
     window.__fbUser = u;
@@ -640,6 +643,12 @@ window.BC_HOOKS = {
       h += '<div class="rg-msg" id="rgFoyerMsg"></div></div>';
     }
     /* version de l'appli */
+    /* 30/12/2026 : l'appli est pour tous les téléphones : comment la poser sur l'écran d'accueil (iPhone et Android) */
+    var installee = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if(!installee) h += '<div class="card"><h3>Mettre l\'appli sur l\'écran d\'accueil</h3><p class="hint-line" style="margin-top:0;">Elle s\'ouvre alors comme une vraie appli, sans la barre du navigateur.</p>'+
+      '<ul class="inst-l"><li><b>iPhone, iPad</b> (Safari) : touchez le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l\'écran d\'accueil ».</li>'+
+      '<li><b>Android</b> (Chrome) : touchez ⋮ en haut à droite, puis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».</li></ul>'+
+      '<p class="hint-line">Le nom exact des menus peut changer selon la version du téléphone.</p></div>';
     h += '<div class="card"><h3>Version de l\'appli</h3><div class="rg-row"><span>Installée sur ce téléphone</span><b>'+esc(BC_VERSION.slice(0,7))+' · '+esc(BC_DATE)+'</b></div>'+
       '<div class="tf-row" style="margin-top:8px;"><button class="btn btn-ghost btn-sm" id="majCherche">Rechercher une mise à jour</button><button class="btn btn-ghost btn-sm" id="majForce">Recharger l\'appli</button></div><div class="rg-msg" id="majMsg"></div></div>';
     /* sauvegarde */
@@ -652,7 +661,7 @@ window.BC_HOOKS = {
       if(estProprio() && !seul){
         h += '<p class="hint-line" style="margin-top:0;">Vous avez créé ce budget et il a d\'autres membres : retirez-les d\'abord, ou demandez-leur de partir.</p>';
       } else if(!RG.suppr){
-        h += '<p class="hint-line" style="margin-top:0;">'+(seul ? 'Supprime définitivement votre compte et tout votre budget (dépenses, comptes, historique). Pensez à télécharger une copie de secours avant.' : 'Supprime votre compte. Le budget partagé reste aux autres membres.')+'</p>'+
+        h += '<p class="hint-line" style="margin-top:0;">'+'Supprime définitivement votre compte et tous les budgets dont vous êtes le seul membre (dépenses, comptes, historique). Les budgets partagés restent aux autres membres. Pensez à télécharger une copie de secours avant.'+'</p>'+
           '<div class="tf-row" style="margin-top:10px;"><button class="btn-mini" id="rgSuppr">Supprimer mon compte…</button></div>';
       } else {
         h += '<p style="font-size:13.5px;margin:0 0 8px;">Tapez votre mot de passe pour confirmer. <b>C\'est définitif.</b></p>'+
@@ -766,34 +775,51 @@ window.BC_HOOKS = {
       USER.reauthenticateWithCredential(cred).then(supprimerTout).then(function(){
         try{ localStorage.removeItem(memoKey(USER)); }catch(e){}
         return USER.delete();
-      }).then(function(){ location.reload(); }).catch(function(e){ so.disabled = false; RG.supprMsg = msgErr(e); msg('rgSupprMsg', RG.supprMsg, 'ko'); });
+      }).then(function(){ location.reload(); }).catch(function(e){ so.disabled = false; RG.supprMsg = (e && e.texte) || msgErr(e); msg('rgSupprMsg', RG.supprMsg, 'ko'); });
     };
   }
 };
-function quitterFoyer(){
+function quitterFoyer(fid){
   var em = emailDe(USER);
-  return fdb.doc('foyers/'+CTX.foyerId).update({
+  return fdb.doc('foyers/'+(fid||CTX.foyerId)).update({
     membres: firebase.firestore.FieldValue.arrayRemove(USER.uid),
     emails: firebase.firestore.FieldValue.arrayRemove(em)
   }).then(function(){ return fdb.doc('users/'+USER.uid).delete().catch(function(){}); });
 }
-/* compte supprimé : seul membre -> tout le budget part avec ; sinon on quitte le budget */
-function supprimerTout(){
-  var seul = CTX.foyer && (CTX.foyer.membres||[]).length===1;
-  if(!seul) return quitterFoyer();
-  return supprimerPortefeuille().then(function(){ return fdb.doc('users/'+USER.uid).delete().catch(function(){}); });
+/* compte supprimé (30/12/2026 : tous les portefeuilles, plus seulement celui qui est ouvert) :
+   chaque portefeuille dont on est le seul membre est effacé avec tout ce qu'il contient ; ceux qu'on partage, on les quitte
+   (les autres membres les gardent). Rien n'est effacé si on a créé un portefeuille qui a encore d'autres membres. */
+function portefeuillesDuCompte(){
+  return fdb.collection('foyers').where('membres','array-contains',USER.uid).limit(50).get()
+    .then(function(qs){ return qs.docs.map(function(d){ return {id:d.id, data:d.data()}; }); });
 }
-/* efface le portefeuille ouvert (le créateur, seul membre) : ses données, ses invitations, puis sa fiche */
-function supprimerPortefeuille(){
+function supprimerTout(){
+  CTX.suppression = true;
+  return portefeuillesDuCompte().then(function(F){
+    var bloque = F.filter(function(f){ return f.data.owner===USER.uid && (f.data.membres||[]).length>1; });
+    if(bloque.length) throw {texte: 'Rien n\'a été supprimé : vous avez créé '+bloque.map(function(f){ return '« '+esc(f.data.nom||'Portefeuille')+' »'; }).join(', ')+
+      ', qui a d\'autres membres. Ouvrez-le, retirez-les d\'abord (Réglages), ou demandez-leur de partir.'};
+    var p = Promise.resolve();
+    /* ceux qu'on partage d'abord, puis ceux qu'on efface : le portefeuille ouvert en dernier */
+    F.sort(function(a, b){ return (a.id===CTX.foyerId) - (b.id===CTX.foyerId); }).forEach(function(f){
+      p = p.then(function(){ return (f.data.membres||[]).length===1 ? supprimerPortefeuille(f.id) : quitterFoyer(f.id); });
+    });
+    return p;
+  }).then(function(){ return fdb.doc('users/'+USER.uid).delete().catch(function(){}); })
+    .catch(function(e){ CTX.suppression = false; throw e; });
+}
+/* efface un portefeuille (le créateur, seul membre ; par défaut celui qui est ouvert) : ses données, ses invitations, puis sa fiche */
+function supprimerPortefeuille(fid){
   var refs = [];
-  return Promise.all(COLLS.map(function(c){ return dbw.collection(c).get().then(function(qs){ qs.docs.forEach(function(d){ refs.push(d.ref); }); }); }))
-    .then(function(){ return fdb.collection('invitations').where('foyer','==',CTX.foyerId).get().then(function(qs){ qs.docs.forEach(function(d){ refs.push(d.ref); }); }).catch(function(){}); })
+  fid = fid || CTX.foyerId;
+  return Promise.all(COLLS.map(function(c){ return fdb.collection('foyers/'+fid+'/'+c).get().then(function(qs){ qs.docs.forEach(function(d){ refs.push(d.ref); }); }); }))
+    .then(function(){ return fdb.collection('invitations').where('foyer','==',fid).get().then(function(qs){ qs.docs.forEach(function(d){ refs.push(d.ref); }); }).catch(function(){}); })
     .then(function(){
       var p = Promise.resolve();
       for(var i=0; i<refs.length; i+=400){ (function(ch){ p = p.then(function(){ var b = fdb.batch(); ch.forEach(function(r){ b.delete(r); }); return b.commit(); }); })(refs.slice(i, i+400)); }
       return p;
     })
-    .then(function(){ return fdb.doc('foyers/'+CTX.foyerId).delete(); });
+    .then(function(){ return fdb.doc('foyers/'+fid).delete(); });
 }
 })();
 </script>
