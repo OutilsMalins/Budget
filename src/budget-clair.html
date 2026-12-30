@@ -399,6 +399,11 @@
   .pn-lbl{flex:1 1 auto; min-width:0; font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis;}
   .pn-lbl em{display:block; font-style:normal; font-size:11.5px; font-weight:500; color:var(--ink-muted);}
   .pn-row .num-input{flex:0 0 108px; width:108px; text-align:right;}
+  .pn-row.pn-gt{padding-top:8px;}
+  .pn-row.pn-gt .pn-lbl b{font-size:15.5px;}
+  .pn-row.pn-sous{padding-left:16px; border-left:2px solid var(--line, var(--border)); margin-left:4px;}
+  .pn-aide{margin:0 0 6px; font-size:13px; color:var(--ink-2);}
+  .pn-sans{margin:-2px 0 4px; text-align:right;} .pn-sans .link-btn{font-size:13.5px; min-height:36px;}
   .rename-wrap{position:relative; display:flex; flex:1 1 auto; min-width:0;}
   .rename-wrap .text-input{padding-right:28px !important; width:100%;}
   .rename-wrap i{position:absolute; right:8px; top:50%; transform:translateY(-50%); font-style:normal; font-size:12px; opacity:.55; pointer-events:none;}
@@ -3157,7 +3162,7 @@ function pageSaisie(){
 }
 function pageDetails(){
   var d = state.data, t = totals(), nk = nextKey(d.moisCle);
-  var pp = (d.prochain||{})[nk], aPlan = !!(pp && (Object.keys(pp.lignes||{}).length || Object.keys(pp.revenus||{}).length));
+  var pp = (d.prochain||{})[nk], aPlan = planAValeur(pp);
   var L = [
     ['cocher', 'Revenus et prélèvements', function(){ return aCocherCard(t); }],
     ['depenses', 'Dépenses du mois', function(){ return renderAchatsCard('liste'); }],
@@ -3196,8 +3201,22 @@ function planProchain(create){
   d.prochain = d.prochain || {};
   if(!d.prochain[nk] && create) d.prochain[nk] = {lignes:{}, revenus:{}};
   var p = d.prochain[nk];
-  if(p){ p.lignes = p.lignes || {}; p.revenus = p.revenus || {}; }
+  if(p){ p.lignes = p.lignes || {}; p.revenus = p.revenus || {}; p.groupes = p.groupes || {}; }
   return p || null;
+}
+/* prévu d'une catégorie principale pour le mois prochain (null = total des sous-catégories) — 31/12/2026 */
+function planGrp(rec){
+  var p = planProchain(false), v = rec && p && p.groupes ? p.groupes[rec.id] : null;
+  if(v==='somme') return null;
+  return isSet(v) ? Math.max(0, +v) : grpBudget(rec);
+}
+function planAValeur(p){ return !!p && ['lignes','revenus','groupes'].some(function(k){ return Object.keys(p[k]||{}).some(function(id){ return isSet(p[k][id]) || p[k][id]==='somme'; }); }); }
+/* les catégories du mois prochain avec leurs montants préparés (copies, jamais enregistrées) */
+function lignesPlan(){
+  var d = state.data;
+  var L = d.lignes.map(function(l){ var c = {}; Object.keys(l).forEach(function(k){ c[k] = l[k]; }); c.budget = planVal('lignes', l); return c; });
+  var G = (d.groupes||[]).map(function(g){ return {id:g.id, nom:g.nom, budget:planGrp(g), dispensable:g.dispensable}; });
+  return lignesEff(L, G);
 }
 function planVal(kind, item){
   var p = planProchain(false);
@@ -3208,7 +3227,7 @@ function prochainCard(){
   var d = state.data, nk = nextKey(d.moisCle), moisN = labelFromKey(nk), moisC = labelFromKey(d.moisCle).split(' ')[0];
   var p = planProchain(false);
   function aDesValeurs(o){ return Object.keys(o||{}).some(function(k){ return isSet(o[k]); }); }
-  var modifie = !!(p && (aDesValeurs(p.lignes) || aDesValeurs(p.revenus)));
+  var modifie = planAValeur(p);
   function row(kind, it){
     var v = planVal(kind, it), cur = +it.budget||0, diff = Math.round((v-cur)*100)/100;
     var reel = kind==='revenus' ? (+it.reel||0) : reelOf(it);
@@ -3225,7 +3244,8 @@ function prochainCard(){
   /* totaux et règle 50/30/20 */
   var rev = d.revenus.filter(function(r){ return !r.ponctuel; }).reduce(function(s,r){ return s+planVal('revenus', r); },0);
   var bes = 0, env = 0, epa = 0;
-  L.forEach(function(l){ var v = planVal('lignes', l); if(l.type==='epargne' || l.type==='invest') epa += v; else if(l.dispensable) env += v; else bes += v; });
+  /* avec un prévu pour toute une catégorie principale, ses dépenses courantes comptent pour ce prévu (comme ce mois-ci) */
+  lignesPlan().forEach(function(l){ var v = +l.budget||0; if(l.type==='epargne' || l.type==='invest') epa += v; else if(l.dispensable) env += v; else bes += v; });
   var sorties = bes+env+epa, reste = rev - sorties;
   function pc(v){ return rev>0 ? Math.round(v/rev*100)+' %' : '—'; }
   var h = '<div class="card"><h3>Préparer '+escHtml(moisN)+' '+aideBtn('prochain')+'</h3>';
@@ -3234,9 +3254,26 @@ function prochainCard(){
        '<div><span>'+(reste>=0?'Il reste':'Il manque')+'</span><b style="color:'+(reste>=0?'var(--good)':'var(--critical)')+';">'+eur(Math.abs(reste))+'</b></div></div>';
   h += '<div class="pn-regle"><span>🏠 Besoins <b style="color:'+(rev>0&&bes/rev<=0.5?'var(--good)':'var(--critical)')+';">'+pc(bes)+'</b> <i>/ 50 %</i></span><span>🎉 Envies <b style="color:'+(rev>0&&env/rev<=0.3?'var(--good)':'var(--critical)')+';">'+pc(env)+'</b> <i>/ 30 %</i></span><span>🐷 Épargne <b style="color:'+(rev>0&&epa/rev>=0.2?'var(--good)':'var(--warning)')+';">'+pc(epa)+'</b> <i>/ 20 %</i></span></div>';
   h += '<div class="pn-grp"><div class="pn-t">💶 Revenus</div>'+d.revenus.filter(function(r){ return !r.ponctuel; }).map(function(r){ return row('revenus', r); }).join('')+'</div>';
+  /* catégories principales : un prévu pour toute la catégorie (facultatif) et/ou un prévu par sous-catégorie */
+  var noms = groupesListe();
+  if(noms.length){
+    h += '<div class="pn-grp"><div class="pn-t">🗂️ Catégories principales</div>'+
+      '<p class="hint-line pn-aide">Remplissez le prévu de toute la catégorie, celui des sous-catégories, ou les deux. Avec un prévu pour toute la catégorie, celui des sous-catégories courantes est indicatif. Case vide : le montant de '+escHtml(moisC)+' est gardé.</p>';
+    noms.forEach(function(nom){
+      var rec = grpRec(d.groupes, nom), membres = L.filter(function(l){ return groupeDe(l)===nom; });
+      var cur = grpBudget(rec), pv = rec ? planGrp(rec) : null, somme = membres.reduce(function(s2, l){ return s2 + planVal('lignes', l); }, 0);
+      var pl = p && rec && p.groupes ? p.groupes[rec.id] : null, choisi = isSet(pl);
+      h += '<div class="pn-row pn-gt"><span class="pn-lbl"><b>'+escHtml(nom)+'</b><em>'+moisC+' : '+(cur!==null ? 'prévu pour toute la catégorie '+eur0(cur) : 'total des sous-catégories')+
+        (pv!==cur ? ' · <b>'+(pv===null ? 'sans prévu pour toute la catégorie' : (pv>(cur||0) ? '+' : '−')+eur0(Math.abs(pv-(cur||0))))+'</b>' : '')+'</em></span>'+
+        '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" aria-label="Prévu pour toute la catégorie '+escapeAttr(nom)+'" data-png="'+escapeAttr(nom)+'" value="'+(pv!==null ? numStr(pv) : '')+'" placeholder="'+escapeAttr(numStr(somme))+'"></div>';
+      if(cur!==null && pv!==null) h += '<div class="pn-sans"><button type="button" class="link-btn" data-pngsans="'+escapeAttr(nom)+'">Ne plus fixer de prévu pour toute la catégorie</button></div>';
+      h += membres.map(function(l){ return row('lignes', l).replace('<div class="pn-row">', '<div class="pn-row pn-sous">'); }).join('');
+    });
+    h += '</div>';
+  }
   groupes.forEach(function(g){
-    var items = L.filter(g.f); if(!items.length) return;
-    h += '<div class="pn-grp"><div class="pn-t">'+g.t+'</div>'+items.map(function(l){ return row('lignes', l); }).join('')+'</div>';
+    var items = L.filter(function(l){ return g.f(l) && !groupeDe(l); }); if(!items.length) return;
+    h += '<div class="pn-grp"><div class="pn-t">'+g.t+(noms.length && g.t.indexOf('Épargne')<0 ? ' (sans catégorie principale)' : '')+'</div>'+items.map(function(l){ return row('lignes', l); }).join('')+'</div>';
   });
   if(modifie) h += '<button class="add-row-btn" id="pnReset">↺ Reprendre les montants de '+escHtml(moisC)+'</button>';
   h += '</div>';
@@ -6136,7 +6173,7 @@ function closePanel(){
   });
   if(false && aMaj.length) h += '<li style="color:var(--warning);"><b>À faire avant :</b> mettre à jour la valeur de '+aMaj.map(function(e){ return escHtml(e.label||'(sans nom)'); }).join(', ')+' (onglet Bilan). Sinon la courbe enregistrera une valeur non actualisée.</li>';
   var planC = d.prochain && d.prochain[nextKey(d.moisCle)];
-  if(planC && [planC.lignes, planC.revenus].some(function(o){ return Object.keys(o||{}).some(function(k){ return isSet(o[k]); }); })) h += '<li>Les montants préparés pour <strong>'+escHtml(suivant)+'</strong> sera appliqué (vous pouvez le modifier juste en dessous).</li>';
+  if(planAValeur(planC)) h += '<li>Les montants préparés pour <strong>'+escHtml(suivant)+'</strong> sera appliqué (vous pouvez le modifier juste en dessous).</li>';
   h += '<li>Remis à zéro : les achats du mois et la colonne « réel » des revenus et des prélèvements. Vos lignes, vos montants prévus et vos placements sont conservés.</li>';
   var HM = horsMois(), nHM = nbHorsMois(HM);
   if(nHM){
@@ -6264,17 +6301,18 @@ function cloturerMois(key, H){
     /* nouveau mois : les dépenses et versements du mois clos restent en base,
        rangés sous leur mois ; la page affiche ceux du mois suivant (vides). */
     var nk = nextKey(d.moisCle);
-    var plan = d.prochain && d.prochain[nk];
+    var plan = d.prochain && d.prochain[nk], grpChange = false;
     if(plan){
       /* le prévisionnel est en euros : pour un compte en devise, on le convertit au taux du jour */
       d.lignes.forEach(function(l){ if(plan.lignes && isSet(plan.lignes[l.id])){ l.budget = +plan.lignes[l.id]; if(estDevise(l)) l.budgetDevise = r2(depuisEur(l.budget, l.devise)); } });
       d.revenus.forEach(function(r){ if(plan.revenus && isSet(plan.revenus[r.id])){ r.budget = +plan.revenus[r.id]; if(estDevise(r)) r.budgetDevise = r2(depuisEur(r.budget, r.devise)); } });
+      (d.groupes||[]).forEach(function(g){ var v = plan.groupes ? plan.groupes[g.id] : null; if(v==='somme'){ g.budget = null; grpChange = true; } else if(isSet(v)){ g.budget = r2(Math.max(0, +v)); grpChange = true; } });
     }
     d.moisCle = nk;
     d.monthLabel = labelFromKey(nk);
     state.confirmClose = false; state.closing = false;
     state.ecraser = true;
-    persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport']);
+    persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport'].concat(grpChange ? ['groupes'] : []));
     state.justClosed = key;
     jouer('cloture');
     toast('📦 '+escHtml(archive.label)+' clôturé'+(pdfAuto() ? (estIOS() ? ' — touchez « Enregistrer le PDF » pour garder son bilan.' : ' — son bilan en PDF se télécharge.') : '.'), 'good');
@@ -6378,8 +6416,9 @@ function doReopenMonth(m){
   state.db.collection('mois').doc(key).update({rouvert: true, rouvertLe: new Date().toISOString()}).then(function(){
     /* les montants prévus du mois en cours sont gardés pour la prochaine clôture */
     d.prochain = d.prochain || {};
-    var p = d.prochain[cur] = d.prochain[cur] || {}; p.lignes = p.lignes || {}; p.revenus = p.revenus || {};
+    var p = d.prochain[cur] = d.prochain[cur] || {}; p.lignes = p.lignes || {}; p.revenus = p.revenus || {}; p.groupes = p.groupes || {};
     d.lignes.forEach(function(l){ p.lignes[l.id] = +l.budget||0; });
+    (d.groupes||[]).forEach(function(g){ var b = grpBudget(g); p.groupes[g.id] = b===null ? 'somme' : b; });
     d.revenus.forEach(function(r){ if(!r.ponctuel) p.revenus[r.id] = +r.budget||0; });
     (d.programmes||[]).forEach(function(pg){ if(pg.dernierMois && pg.dernierMois > key) pg.dernierMois = key; });
     d.revenus = revenus; d.lignes = lignes; d.epargnes = epargnes; d.report = report; d.chequesReport = cheques;
@@ -6535,11 +6574,26 @@ function wireEvents(){
       rerenderKeepFocus();
     };
   });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-png]'), function(el){
+    el.oninput = function(){
+      var nom = el.getAttribute('data-png'), avant = grpRec(state.data.groupes, nom), rec = grpRecCour(nom, true), p = planProchain(true);
+      if(!rec) return;
+      p.groupes[rec.id] = String(el.value).trim()==='' ? null : r2(Math.abs(parseAmount(el.value)));
+      persist(false, avant ? ['prochain'] : ['prochain', 'groupes']);
+      rerenderKeepFocus();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pngsans]'), function(el){
+    el.onclick = function(){
+      var rec = grpRec(state.data.groupes, el.getAttribute('data-pngsans')), p = planProchain(true); if(!rec) return;
+      p.groupes[rec.id] = 'somme'; persist(true, ['prochain']); render();
+    };
+  });
   var pnReset = document.getElementById('pnReset');
   if(pnReset) pnReset.onclick = function(){
     /* on remet chaque montant à « vide » (null) : l'enregistrement fusionne les objets, il ne les remplace pas */
     var p = planProchain(true);
-    ['lignes','revenus'].forEach(function(k){ Object.keys(p[k]).forEach(function(id){ p[k][id] = null; }); });
+    ['lignes','revenus','groupes'].forEach(function(k){ Object.keys(p[k]).forEach(function(id){ p[k][id] = null; }); });
     if(p.coach) Object.keys(p.coach).forEach(function(id){ p.coach[id] = null; });
     persist(true, ['prochain']); render();
   };
