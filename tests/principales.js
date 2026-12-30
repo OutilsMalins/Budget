@@ -102,13 +102,13 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   verif('le prévu de 200 € est gardé', (await D())['config/main'].groupes[0].budget === 200);
   await details();
   await p.click('[data-posteouvrir="l5"]'); await p.waitForTimeout(150);
-  await p.fill('[data-groupe-for="l5"]', 'loisirs'); await p.$eval('[data-groupe-for="l5"]', el => el.dispatchEvent(new Event('change'))); await p.waitForTimeout(400);
+  if(await p.$('[data-grpsel-for="l5"]')){ await p.selectOption('[data-grpsel-for="l5"]', '__nouveau'); await p.waitForTimeout(200); } await p.fill('[data-groupe-for="l5"]', 'loisirs'); await p.$eval('[data-groupe-for="l5"]', el => el.dispatchEvent(new Event('change'))); await p.waitForTimeout(400);
   L = (await D())['config/main'].lignes;
   verif('Courses rejoint Loisirs : elle prend « envie » et la bonne orthographe', L.find(l => l.id === 'l5').dispensable === true && L.find(l => l.id === 'l5').groupe === 'Loisirs');
   t = await T();
   verif('Courses dans l\'enveloppe : courantes prévues = 200 − 15 = 185 € (le prévu de Courses devient indicatif)', proche(t.varB, 185), t.varB);
   await details(); await p.click('[data-posteouvrir="l5"]'); await p.waitForTimeout(150);
-  await p.fill('[data-groupe-for="l5"]', ''); await p.$eval('[data-groupe-for="l5"]', el => el.dispatchEvent(new Event('change'))); await p.waitForTimeout(400);
+  await p.selectOption('[data-grpsel-for="l5"]', ''); await p.waitForTimeout(400);
   t = await T();
   verif('Courses ressort : de nouveau 185 + 400 = 585 €', proche(t.varB, 585), t.varB);
   await p.evaluate(() => { const l = state.data.lignes.find(x => x.id === 'l5'); l.dispensable = false; persist(true, ['lignes']); render(); });

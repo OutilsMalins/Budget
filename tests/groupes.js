@@ -49,7 +49,12 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
     await p.evaluate(() => { state.sec = Object.assign(state.sec || {}, {'b-postes': true}); render(); }); await p.waitForTimeout(200);
   }
   async function groupe(id, valeur){
-    if(!(await p.$('[data-groupe-for="' + id + '"]')) || !(await p.isVisible('[data-groupe-for="' + id + '"]'))){ await p.click('[data-posteouvrir="' + id + '"]'); await p.waitForTimeout(150); }
+    const champ = (await p.$('[data-grpsel-for="' + id + '"]')) ? '[data-grpsel-for="' + id + '"]' : '[data-groupe-for="' + id + '"]';
+    if(!(await p.$(champ)) || !(await p.isVisible(champ))){ await p.click('[data-posteouvrir="' + id + '"]'); await p.waitForTimeout(150); }
+    if(await p.$('[data-grpsel-for="' + id + '"]')){
+      if(valeur === ''){ await p.selectOption('[data-grpsel-for="' + id + '"]', ''); await p.waitForTimeout(400); return; }
+      await p.selectOption('[data-grpsel-for="' + id + '"]', '__nouveau'); await p.waitForTimeout(200);
+    }
     await p.fill('[data-groupe-for="' + id + '"]', valeur);
     await p.$eval('[data-groupe-for="' + id + '"]', el => el.dispatchEvent(new Event('change')));
     await p.waitForTimeout(400);
