@@ -576,6 +576,7 @@
     .quick-add{display:grid !important; grid-template-columns:minmax(0,1fr) 124px; gap:8px; grid-template-areas:"label amount" "poste nature" "date pay" "chq chq" "fav add";}
     .quick-add.qa-remb{grid-template-areas:"sens sens" "label amount" "poste poste" "date pay" "chq chq" "add add";}
     .quick-add.qa-remb #qaFav{display:none;}
+    .quick-add.qa-sansnat{grid-template-areas:"label amount" "poste poste" "date pay" "chq chq" "fav add";}
     .qa-sens{grid-area:sens;} #qaNature{grid-area:nature;}
     .quick-add .qa-actions{display:contents;}
     #qaLabel{grid-area:label;} #qaMontant{grid-area:amount;} #qaPoste{grid-area:poste;} #qaPaiement{grid-area:pay;} #qaDate{grid-area:date;} #qaFav{grid-area:fav;} #qaAdd{grid-area:add;}
@@ -901,6 +902,14 @@
   .pm-jauge{height:6px; border-radius:6px; background:var(--line); overflow:hidden; margin-top:7px;}
   .pm-jauge i{display:block; height:100%; border-radius:6px;}
   .pm-note{font-size:12.5px; color:var(--ink-muted); margin-top:4px; text-align:right;}
+  .pm-grp-btn{border:0; background:transparent; color:inherit; font-family:inherit; padding:0; margin:0; text-align:left; cursor:pointer; min-height:32px;}
+  .pm-grp-btn em{font-style:normal; font-weight:400; color:var(--ink-2); font-size:.9em;}
+  .pm-grp-btn span{color:var(--ink-2);}
+  .pm.pm-membre{margin-left:16px; padding-left:10px; border-left:2px solid var(--line); border-top-style:dashed;}
+  .pm.pm-membre .pm-nom{font-weight:500; font-size:14.5px;}
+  [data-theme="m"] .pm.pm-membre{margin-left:0; padding-left:0; border-left:0;}
+  [data-theme="m"] .pm.pm-membre .pm-jauge{border-style:dashed;}
+  [data-theme="m"] .pm-grp-btn{text-align:center;}
   .pm.over .pm-note{color:var(--critical); font-weight:600;}
   .cm-bars > div{display:grid; grid-template-columns:minmax(0,38%) minmax(0,1fr) auto; align-items:center; gap:8px; padding:5px 0; font-size:13px;}
   .cm-bars span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -1381,11 +1390,11 @@
   .legal-liens{display:flex; flex-wrap:wrap; gap:4px 16px;}
   .legal-liens .link-btn{padding:6px 0; font-size:14.5px;}
   /* groupes de catégories */
-  #postesTable tr.compact td[data-l="Groupe"]{display:none !important;}
-  #postesTable tr.ouvert td[data-l="Groupe"]{grid-column:1 / -1; grid-row:5;}
-  #postesTable tr.ouvert td[data-l="Groupe"]:empty{display:none;}
+  #postesTable tr.compact td[data-l="Catégorie principale"]{display:none !important;}
+  #postesTable tr.ouvert td[data-l="Catégorie principale"]{grid-column:1 / -1; grid-row:5;}
+  #postesTable tr.ouvert td[data-l="Catégorie principale"]:empty{display:none;}
   #postesTable tr.ouvert td.act.confirm{grid-row:6;}
-  #postesTable td[data-l="Groupe"] .grp-input{flex:1 1 auto; min-width:0; max-width:none;}
+  #postesTable td[data-l="Catégorie principale"] .grp-input{flex:1 1 auto; min-width:0; max-width:none;}
   #postesTable tr.grp-tete, #postesTable tr.grp-form{display:block; padding:0; margin:14px 0 6px; background:transparent; border:0; box-shadow:none; outline:0;}
   #postesTable tr.grp-tete td{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:8px 4px 6px; border:0; border-bottom:2px solid var(--accent);}
   #postesTable tr.grp-tete td::before, #postesTable tr.grp-form td::before{content:none;}
@@ -1397,6 +1406,32 @@
   .grp-tot b{color:var(--ink);}
   .grp-edit{flex:0 0 auto; min-width:40px; min-height:40px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--ink); font-size:18px; font-weight:700; line-height:1; cursor:pointer;}
   #postesTable tr.grp-sans td{border-bottom-color:var(--border);}
+  .grp-info{flex:1 1 100%; font-size:13px; color:var(--ink-2); padding:0 4px;}
+  #postesTable tr.grp-form .grp-lbl + .grp-lbl{margin-top:8px;}
+  #postesTable tr.grp-form .num-input, #postesTable tr.grp-form .chip-select{font-size:16px; max-width:none; width:100%; text-align:left;}
+  .rp-sous{font-style:normal; font-weight:400; color:var(--ink-2); font-size:13px;}
+  .rp-sh{display:block; flex:1 1 100%; font-size:12.5px; color:var(--ink-2);}
+  .rang-card .hint-line{color:var(--ink-2);}
+  .rang-card .rang-intro{margin:0 0 10px; font-size:14.5px; line-height:1.45; color:var(--ink-2);}
+  .rang-in{margin:10px 0 14px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--card, #fff);}
+  .rang-in h4{margin:0 0 8px; font-size:16px; color:var(--ink);}
+  .rang-g{margin:0 0 10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface);}
+  .rang-titre{margin:0 0 6px; font-size:15px; color:var(--ink);}
+  .rang-titre em{font-style:normal; font-size:13px; color:var(--ink-2);}
+  .rang-nom{margin-bottom:6px;}
+  .rang-c{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:40px; font-size:15px; color:var(--ink); cursor:pointer;}
+  .rang-c span{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;}
+  .rang-c em{font-style:normal; font-size:13px; color:var(--ink-2);}
+  .rang-g .hint-line{margin:6px 0 0; font-size:13px; color:var(--ink-2);}
+  .rang-btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;}
+  .rang-ouvrir{margin:8px 0 4px;}
+  .rang-ouvrir .btn-mini{min-height:40px; font-size:14px;}
+  #postesTable tr.rang-tr{display:block; padding:0; margin:-2px 0 10px; background:transparent; border:0; box-shadow:none; outline:0;}
+  #postesTable tr.rang-tr td{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:8px 10px; border:1px dashed var(--border); border-radius:10px; font-size:14px; color:var(--ink-2); background:var(--card, #fff);}
+  #postesTable tr.rang-tr td::before{content:none;}
+  #postesTable tr.rang-tr td > span:first-child{flex:1 1 auto; min-width:0;}
+  .rang-tr-b{display:flex; gap:6px;}
+  .rang-tr-b .btn-mini{min-height:36px; font-size:14px;}
   #postesTable tr.grp-form{margin-top:0;}
   #postesTable tr.grp-form td{display:block; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--card, #fff);}
   .grp-lbl{display:flex; flex-direction:column; gap:4px; font-size:13.5px; font-weight:600; color:var(--ink-2);}
@@ -1663,7 +1698,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "b7de89a341", BC_DATE = "29/12/2026", BC_BUILD = 1798573477;
+var BC_VERSION = "bc956ab282", BC_DATE = "30/12/2026", BC_BUILD = 1798625804;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -2556,7 +2591,7 @@ var state = {
    - le reste (revenus, postes, placements…) n'est réécrit que champ par champ,
      uniquement pour ce qui a été modifié sur cet appareil ;
    - les mises à jour venues d'ailleurs sont toujours appliquées, jamais ignorées. */
-var CONFIG_FIELDS = ['monthLabel','moisCle','revenus','lignes','epargnes','report','favoris','prochain','types','comptes','taux','auto','programmes','chequesReport'];
+var CONFIG_FIELDS = ['monthLabel','moisCle','revenus','lignes','epargnes','report','favoris','prochain','types','comptes','taux','auto','programmes','chequesReport','groupes'];
 
 function inputFocused(){
   var a = document.activeElement;
@@ -2728,6 +2763,8 @@ function normalizeData(d){
     if(typeof r.recu!=='boolean') r.recu = (+r.reel||0)>0;
   });
   d.lignes = Array.isArray(d.lignes) ? d.lignes : [];
+  /* catégories principales (30/12/2026) : facultatif ; absent dans les anciennes données */
+  d.groupes = Array.isArray(d.groupes) ? d.groupes.filter(function(g){ return g && typeof g==='object' && g.id!=null; }) : [];
   d.lignes.forEach(function(l){
     if(l.type==='fixe' || !l.paiement) l.paiement = (l.type==='fixe') ? 'carte' : (l.paiement||'carte');
     if(l.type==='fixe' && typeof l.paye!=='boolean') l.paye = (+l.reel||0)>0;
@@ -2797,7 +2834,7 @@ function stripVersements(E){
    on relit celle de la base. Si l'autre téléphone l'a changée depuis, on ne remplace que les lignes
    et les champs modifiés ici : sa case cochée ou son montant ne sont plus effacés.
    state.base[liste] = la liste telle qu'elle était en base quand on a commencé à la modifier. */
-var LISTES_ID = ['revenus','lignes','epargnes','comptes','programmes','favoris','chequesReport','types'];
+var LISTES_ID = ['revenus','lignes','epargnes','comptes','programmes','favoris','chequesReport','types','groupes'];
 function cloneJ(o){ return o===undefined ? undefined : JSON.parse(JSON.stringify(o)); }
 function valeurEcrite(f){ return (f==='epargnes') ? stripVersements(state.data.epargnes) : state.data[f]; }
 function memoriserBase(data, f){
@@ -3167,6 +3204,7 @@ function isAutoEpargne(l){
 /* Réel d'un poste : saisi pour les dépenses fixes, calculé pour les variables. */
 function reelOf(l){
   if(!l) return 0;
+  if(l.pseudo) return l.membres.reduce(function(s, m){ return s + reelOf(m); }, 0);
   if(l.type==='fixe') return (+l.reel||0) + sumAchats(l.id);   /* prélèvement + dépenses notées sur ce poste */
   if(l.type==='epargne') return isAutoEpargne(l) ? epTotals('epargne').verse : (+l.reel||0);
   if(l.type==='invest') return isAutoEpargne(l) ? epTotals('invest').verse : (+l.reel||0);
@@ -3201,7 +3239,7 @@ function totals(){
   var t = {
     revB: sumOf(d.revenus,'budget'), revR: sumOf(d.revenus,'reel'),
     fixeB: sumOf(d.lignes,'budget',function(l){return l.type==='fixe';}),
-    varB: sumOf(d.lignes,'budget',function(l){return l.type==='variable';}),
+    varB: sumOf(lesLignesEff(),'budget',function(l){return l.type==='variable';}),
     epB: sumOf(d.lignes,'budget',function(l){return l.type==='epargne';}),
     fixeR: d.lignes.filter(function(l){return l.type==='fixe';}).reduce(function(s,l){ return s+reelOf(l); },0),
     varR: d.lignes.filter(function(l){return l.type==='variable';}).reduce(function(s,l){ return s+reelOf(l); },0),
@@ -3515,7 +3553,7 @@ function joursRestants(){
 }
 /* Postes variables : ce qui est consommé par rapport au prévu. */
 function etatPostesVariables(){
-  return state.data.lignes.filter(function(l){ return l.type==='variable' && (+l.budget||0)>0; }).map(function(l){
+  return lesLignesEff().filter(function(l){ return l.type==='variable' && (+l.budget||0)>0; }).map(function(l){
     var r = reelOf(l), b = +l.budget||0;
     return {l:l, reel:r, budget:b, ratio: b>0 ? r/b : 0, reste: b-r};
   });
@@ -3567,7 +3605,7 @@ function toast(html, kind){
 }
 /* Après une nouvelle dépense : prévenir si le poste franchit 80 % ou 100 %. */
 function alerteApresAjout(posteId, montant){
-  var l = state.data.lignes.find(function(x){ return x.id===posteId; });
+  var l = versEff(lesLignesEff(), posteId);
   if(!l || l.type!=='variable' || !(+l.budget>0)) return;
   var apres = reelOf(l), avant = apres - montant, b = +l.budget;
   if(apres > b && avant <= b) toast('🔴 <b>'+escHtml(l.label)+'</b> dépasse son budget : '+eur(apres)+' sur '+eur0(b)+' (+'+eur(apres-b)+')', 'bad');
@@ -3785,7 +3823,7 @@ var REMPLIR_GROUPES = [
   ['variable', 'Dépenses courantes', 'Ce que vous comptez dépenser par mois : courses, essence, sorties…'],
   ['epargne', 'Épargne', 'Ce que vous voulez mettre de côté chaque mois.']
 ];
-function remplirLignes(){ return state.data.lignes.filter(function(l){ return l.type==='fixe' || l.type==='variable' || l.type==='epargne'; }); }
+function remplirLignes(){ return lesLignesEff().filter(function(l){ return l.type==='fixe' || l.type==='variable' || l.type==='epargne'; }); }
 function remplirBilanHtml(){
   var L = remplirLignes(), n = L.filter(function(l){ return (+l.budget||0) > 0; }).length;
   var prevu = L.reduce(function(s2, l){ return s2 + (+l.budget||0); }, 0), rev = +(totals().revB)||0, reste = rev - prevu;
@@ -3808,7 +3846,12 @@ function remplirCard(){
     var G = L.filter(function(l){ return l.type===g[0]; }); if(!G.length) return;
     h += '<h4 class="rp-g">'+g[1]+'</h4><p class="hint-line rp-gh">'+g[2]+'</p><ul class="rp-liste">';
     G.forEach(function(l){
-      var b = valDev(l, 'budget'), dv = estDevise(l) ? l.devise : '€';
+      var b = l.pseudo ? +l.budget||0 : valDev(l, 'budget'), dv = (!l.pseudo && estDevise(l)) ? l.devise : '€';
+      if(l.pseudo){ b = grpBudget(grpRec(state.data.groupes, l.groupe)) || 0;
+        h += '<li class="rp-l'+(b>0?' ok':'')+'" data-rpl="'+l.id+'"><label for="rp_'+l.id+'">'+escHtml(l.label)+' <em class="rp-sous">('+l.membres.map(function(m){ return escHtml(m.label||''); }).join(', ')+')</em></label>'+
+          '<span class="rp-in"><input id="rp_'+l.id+'" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" class="num-input" data-rp="'+l.id+'" value="'+(b>0 ? numStr(b) : '')+'" placeholder="0"><span aria-hidden="true">€</span></span>'+
+          '<span class="rp-sh">Prévu pour toute la catégorie, prélèvements compris</span></li>';
+        return; }
       h += '<li class="rp-l'+(b>0?' ok':'')+'" data-rpl="'+l.id+'"><label for="rp_'+l.id+'">'+escHtml(l.label||'(sans nom)')+'</label>'+
         '<span class="rp-in"><input id="rp_'+l.id+'" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" class="num-input" data-rp="'+l.id+'" value="'+(b>0 ? numStr(b) : '')+'" placeholder="0"><span aria-hidden="true">'+dv+'</span></span>'+
         (l.type==='fixe' ? '<label class="rp-paye"><input type="checkbox" data-rppaye="'+l.id+'" '+(l.paye?'checked':'')+'> déjà prélevé ce mois-ci</label>' : '')+'</li>';
@@ -3838,7 +3881,7 @@ function pageSaisie(){
   /* le résumé rapide (15/12/2026, demande de l'utilisateur) */
   var t = totals();
   if(state.remplir) return remplirCard();   /* une page à part, sans rien d'autre : on se concentre sur les montants */
-  return demarrageCard() + pageCartes('saisie', [
+  return demarrageCard() + (rangAMontrer() ? rangementCard('mois') : '') + pageCartes('saisie', [
     ['solde', 'Comptes et reste à dépenser', function(){ return compteCard(t); }],
     ['sugg', 'Suggestions', function(){ return suggestionsCard(t); }],
     ['postes', 'Mes postes ce mois', postesMoisCard]
@@ -3936,6 +3979,8 @@ function prochainCard(){
 function normLib(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim(); }
 function suggestionPoste(label){
   var n = normLib(label); if(n.length<3) return null;
+  var memeNom = state.data.lignes.filter(function(l){ return l.type==='variable' && normLib(l.label)===n; })[0];
+  if(memeNom) return memeNom.id;
   var mot = n.split(' ')[0];
   var vars = {}; state.data.lignes.forEach(function(l){ if(l.type==='variable') vars[l.id] = true; });
   var exact = {}, debut = {};
@@ -4066,7 +4111,7 @@ function compteCard(t){
          (pB > pM+0.1 ? ' — <b style="color:var(--warning);">plus vite que prévu</b>' : (pB < pM-0.1 ? ' — <b style="color:var(--good);">en avance</b>' : ' — dans le rythme'))+'</div></div>';
   }
   /* catégories à surveiller : dépassées (la plus grosse somme en premier), sans montant prévu, puis à 80 % */
-  var CV = state.data.lignes.filter(function(l){ return l.type==='variable'; }).map(function(l){ var r = reelOf(l), bu = +l.budget||0; return {l:l, reel:r, budget:bu, ecart:r-bu}; });
+  var CV = lesLignesEff().filter(function(l){ return l.type==='variable'; }).map(function(l){ var r = reelOf(l), bu = +l.budget||0; return {l:l, reel:r, budget:bu, ecart:r-bu}; });
   var alertes = CV.filter(function(x){ return x.budget>0 ? x.reel >= x.budget*0.8 : x.reel>0.004; })
     .sort(function(a,b){ return (b.ecart>0.004?1:0)-(a.ecart>0.004?1:0) || b.ecart-a.ecart; });
   if(alertes.length){
@@ -4330,7 +4375,7 @@ function suggestions(t){
     var prop = Math.floor(Math.max(0, fin - Math.max(0, t.totalDebut))/10)*10;
     /* même calcul que « Fin de mois avec tout le prévu » ; on dit d'où vient le chiffre, et on signale
        les catégories déjà dépassées (sinon le message vert semblait contredire le reste en rouge) */
-    var depasses = d.lignes.filter(function(l){ return l.type==='variable' && reelOf(l) > (+l.budget||0) + 0.5; }).length;
+    var depasses = lesLignesEff().filter(function(l){ return l.type==='variable' && reelOf(l) > (+l.budget||0) + 0.5; }).length;
     if(prop >= 50) out.push({k:'surplus', ton: depasses ? 'info' : 'good', txt:'Même en dépensant tout ce qui reste de prévu, vous finiriez le mois avec <b>'+eur0(prop)+'</b> de plus qu\'au début (voir « Fin de mois avec tout le prévu »).'+
       (depasses ? ' Attention : '+depasses+' catégorie'+(depasses>1?'s ont':' a')+' déjà dépassé '+(depasses>1?'leur':'son')+' prévu.' : ''), btn:'Mettre de côté', act:'verser:'+prop});
   }
@@ -4602,19 +4647,53 @@ function epargneAjoutCard(){
 function postesMoisCard(){
   var P = etatPostesVariables();
   /* une catégorie sans montant prévu mais avec des dépenses est montrée aussi (sinon on ne voit pas où part l'argent) */
-  state.data.lignes.forEach(function(l){ if(l.type==='variable' && !((+l.budget||0)>0)){ var r = reelOf(l); if(r>0.004) P.push({l:l, reel:r, budget:0, ratio:9, reste:-r}); } });
+  lesLignesEff().forEach(function(l){ if(l.type==='variable' && !((+l.budget||0)>0)){ var r = reelOf(l); if(r>0.004) P.push({l:l, reel:r, budget:0, ratio:9, reste:-r}); } });
   if(!P.length) return '';
+  /* catégorie principale avec un prévu : une ligne (son enveloppe) ; le détail montre chaque sous-catégorie */
+  P = P.map(function(x){
+    if(!x.l.pseudo) return x;
+    var M = x.l.membres.map(function(m){ var r = reelOf(m), b = +m.budget||0; return {l:m, reel:r, budget:b, ratio: b>0 ? r/b : (r>0 ? 9 : 0), indic:true}; })
+      .filter(function(m){ return m.reel>0.004 || m.budget>0; });
+    return {grp:x.l.label, reel:x.reel, budget:x.budget, ratio: x.budget>0 ? x.reel/x.budget : 9, membres:M, enveloppe:true};
+  });
   /* phase 3 : une ligne par catégorie (dépensé / prévu), une jauge, et une note : ce qui reste, ou le dépassement */
-  var h = '<div class="card"><h3>Mes postes ce mois</h3><ul class="pm-liste">'+P.sort(function(a,b){ return b.ratio-a.ratio; }).map(function(x){
-    var over = x.reel > x.budget + 0.004, cls = over ? 'over' : (x.ratio>=0.8 ? 'presque' : '');
-    var col = over ? 'var(--critical)' : (x.ratio>=0.8 ? 'var(--warning)' : 'var(--accent)');
-    var note = !(x.budget>0) ? 'rien de prévu' : (over ? 'dépassé de '+eur(x.reel-x.budget) : 'reste '+eur(x.budget-x.reel));
-    var eau = x.budget>0 ? Math.max(0, Math.min(100, Math.round((1-x.reel/x.budget)*100))) : 0;
-    return '<li class="pm '+cls+'" style="--niv:'+eau+'%;"><div class="pm-l1"><span class="pm-nom">'+escHtml(x.l.label)+'</span><span class="pm-mt"><b>'+eur(x.reel)+'</b><em> / '+eur(x.budget)+'</em></span></div>'+
-      '<div class="pm-jauge" aria-hidden="true"><i style="width:'+Math.max(2, Math.min(100, Math.round(x.ratio*100)))+'%;background:'+col+';"></i></div>'+
-      '<div class="pm-note">'+note+'</div></li>';
+  /* groupes (30/12/2026) : les catégories d'un même groupe sont réunies en une ligne (total), dépliable */
+  var G = {}, items = [];
+  P.forEach(function(x){
+    if(x.enveloppe){ items.push(x); return; }
+    var g = groupeDe(x.l);
+    if(!g){ items.push(x); return; }
+    var k = g.toLowerCase();
+    if(!G[k]){ G[k] = {grp:g, reel:0, budget:0, membres:[]}; items.push(G[k]); }
+    G[k].reel += x.reel; G[k].budget += x.budget; G[k].membres.push(x);
+  });
+  items.forEach(function(x){
+    if(!x.grp || x.enveloppe){ if(x.enveloppe) x.membres.sort(function(a,b){ return b.reel-a.reel; }); return; }
+    if(x.membres.length===1){ var m = x.membres[0]; x.grp = null; x.l = m.l; x.ratio = m.ratio; return; }
+    x.ratio = x.budget>0 ? x.reel/x.budget : 9;
+    x.membres.sort(function(a,b){ return b.ratio-a.ratio; });
+  });
+  var ouv = pmGrpOuverts();
+  var h = '<div class="card"><h3>Mes postes ce mois</h3><ul class="pm-liste">'+items.sort(function(a,b){ return b.ratio-a.ratio; }).map(function(x){
+    if(!x.grp) return pmLigne(x, '');
+    var o = !!ouv[x.grp.toLowerCase()];
+    return pmLigne(x, o ? ' pm-grp ouvert' : ' pm-grp', o) + (o ? x.membres.map(function(m){ return pmLigne(m, ' pm-membre'); }).join('') : '');
   }).join('')+'</ul></div>';
   return h;
+}
+function pmGrpOuverts(){ try{ return JSON.parse(localStorage.getItem('bc_pm_grp')||'{}') || {}; }catch(e){ return {}; } }
+function pmLigne(x, plus, ouvert){
+    var over = x.reel > x.budget + 0.004, cls = (over ? 'over' : (x.ratio>=0.8 ? 'presque' : '')) + (plus||''), col;
+    col = over ? 'var(--critical)' : (x.ratio>=0.8 ? 'var(--warning)' : 'var(--accent)');
+    var note = !(x.budget>0) ? (x.indic ? '' : 'rien de prévu') : (over ? 'dépassé de '+eur(x.reel-x.budget) : 'reste '+eur(x.budget-x.reel));
+    if(x.indic && !(x.budget>0)){ over = false; cls = (plus||''); col = 'var(--accent)'; }
+    var eau = x.budget>0 ? Math.max(0, Math.min(100, Math.round((1-x.reel/x.budget)*100))) : 0;
+    var nom = x.grp
+      ? '<button type="button" class="pm-nom pm-grp-btn" data-pmgrp="'+escapeAttr(x.grp)+'" aria-expanded="'+(!!ouvert)+'" title="'+(ouvert?'Replier':'Voir le détail')+'">'+escHtml(x.grp)+' <em>('+x.membres.length+')</em> <span aria-hidden="true">'+(ouvert?'▾':'▸')+'</span></button>'
+      : '<span class="pm-nom">'+escHtml(x.l.label)+'</span>';
+    return '<li class="pm '+cls+'" style="--niv:'+eau+'%;"><div class="pm-l1">'+nom+'<span class="pm-mt"><b>'+eur(x.reel)+'</b>'+(x.indic && !(x.budget>0) ? '' : '<em> / '+eur(x.budget)+'</em>')+'</span></div>'+
+      '<div class="pm-jauge" aria-hidden="true"><i style="width:'+Math.max(2, Math.min(100, Math.round((x.indic && !(x.budget>0) ? 0 : x.ratio)*100)))+'%;background:'+col+';"></i></div>'+
+      '<div class="pm-note">'+note+'</div></li>';
 }
 /* ================= COMPTES (cartes de l'onglet Mois) ================= */
 /* « ep:<id> » = un placement (livret, PEA…) ; sinon un compte */
@@ -4863,7 +4942,7 @@ function finsDeMois(t){
     }
   });
   o.finMois = o.total - o.prelev - o.cheques - o.prog + o.revenus;
-  o.variables = d.lignes.filter(function(l){ return l.type==='variable'; })
+  o.variables = lesLignesEff().filter(function(l){ return l.type==='variable'; })
     .reduce(function(s,l){ return s + Math.max(0, (+l.budget||0) - reelOf(l)); }, 0);
   function verse(type){
     var tot = epTotals(type);
@@ -4938,13 +5017,13 @@ function prelevementsCard(){
 
 /* ================= PAGE 2 — BILAN ================= */
 function groupesBilanHtml(T){
-  var h = '<table class="grp-bilan"><thead><tr><th>Groupe</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Reste</th></tr></thead><tbody>';
+  var h = '<table class="grp-bilan"><thead><tr><th>Catégorie principale</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Reste</th></tr></thead><tbody>';
   T.forEach(function(g){ var ec = g.b - g.r; h += '<tr><td>'+escHtml(g.nom)+' <em>('+g.n+')</em></td><td class="num">'+eur(g.b)+'</td><td class="num">'+eur(g.r)+'</td><td class="num"><span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></td></tr>'; });
   return h + '</tbody></table>';
 }
 function groupesBilanCard(){
-  var T = totauxGroupes(state.data.lignes, reelOf);
-  return '<div class="card"><h3>Par groupe</h3><p class="hint-line" style="margin:0 0 8px;">Total des catégories de chaque groupe, ce mois-ci (prélèvements et dépenses courantes).</p>'+groupesBilanHtml(T)+'</div>';
+  var T = totauxGroupes(state.data.lignes, reelOf, state.data.groupes);
+  return '<div class="card"><h3>Par catégorie principale</h3><p class="hint-line" style="margin:0 0 8px;">Total de chaque catégorie principale ce mois-ci (prélèvements et dépenses courantes de ses sous-catégories).</p>'+groupesBilanHtml(T)+'</div>';
 }
 function pageBilan(){
   return pdfMoisCard() + pageCartes('bilan', [
@@ -4952,7 +5031,7 @@ function pageBilan(){
     ['coach', 'Analyser mon budget', coachCard],
     ['bilan', 'Bilan du mois', function(){ return plier('bilan', bilanCard()); }],
     ['repart', 'Où va l\'argent', function(){ return plier('repart', repartitionCard()); }],
-    ['groupes', 'Par groupe', function(){ return groupesListe().length ? plier('groupes', groupesBilanCard()) : ''; }],
+    ['groupes', 'Par catégorie principale', function(){ return groupesListe().length ? plier('groupes', groupesBilanCard()) : ''; }],
     ['pareto', 'Pareto', function(){ return avance() ? plier('pareto', paretoCard()) : ''; }],
     ['hist', 'Historique des mois', function(){ return plier('hist', renderHistoryCard()); }]
   ]);
@@ -4974,7 +5053,7 @@ function repartitionCard(){
   function ligne(lbl, pred, extraR){ return {lbl:lbl, b:somme(pred,false), r:somme(pred,true)+(extraR||0)}; }
   /* variables : prévu selon le poste, réel selon la nature de chaque dépense */
   function varLigne(nat){
-    var b = d.lignes.filter(function(l){ return l.type==='variable' && (nat==='envie') === !!l.dispensable; }).reduce(function(s,l){ return s+(+l.budget||0); },0);
+    var b = lesLignesEff().filter(function(l){ return l.type==='variable' && (nat==='envie') === !!l.dispensable; }).reduce(function(s,l){ return s+(+l.budget||0); },0);
     var r = (d.achats||[]).filter(function(a){
       var l = a.posteId && d.lignes.find(function(x){ return x.id===a.posteId; });
       return !(l && l.type==='fixe') && natureDe(a)===nat;
@@ -5094,7 +5173,7 @@ function groupeCanon(v){
   return ex || g;
 }
 /* totaux par groupe : [{nom, b (prévu), r (réel), n}] ; reelFn(l) donne le réel d'une catégorie */
-function totauxGroupes(L, reelFn){
+function totauxGroupes(L, reelFn, G){
   var idx = {}, out = [];
   (L||[]).forEach(function(l){
     var g = groupeDe(l); if(!g) return;
@@ -5102,32 +5181,233 @@ function totauxGroupes(L, reelFn){
     if(!idx[k]){ idx[k] = {nom:g, b:0, r:0, n:0}; out.push(idx[k]); }
     idx[k].b += +l.budget||0; idx[k].r += +reelFn(l)||0; idx[k].n++;
   });
+  out.forEach(function(x){ var b = grpBudget(grpRec(G, x.nom)); if(b!==null){ x.b = b; x.fixe = true; } });
   return out.sort(function(a,b){ return a.nom.localeCompare(b.nom,'fr',{sensitivity:'base', numeric:true}); });
 }
 function ecrireGroupe(l, v){ var g = groupeCanon(v); if(g) l.groupe = g; else delete l.groupe; }
 function groupeTeteHtml(nom, rows, plie){
+  var vrai = !!nom, rec = vrai ? grpRec(state.data.groupes, nom) : null, gb = grpBudget(rec);
+  /* catégorie avec un prévu : totaux sur toutes ses sous-catégories (le prévu ne dépend pas du filtre) */
+  var base = gb!==null ? state.data.lignes.filter(function(l){ return groupeDe(l)===nom; }) : rows;
   var b = 0, r = 0;
-  rows.forEach(function(l){ b += +l.budget||0; r += reelOf(l); });
-  var ec = b - r, vrai = !!nom;
+  base.forEach(function(l){ b += +l.budget||0; r += reelOf(l); });
+  if(gb!==null) b = gb;
+  var ec = b - r, nat = rec && (rec.dispensable===true || rec.dispensable===false) ? (rec.dispensable ? '🎉 Envie' : '🏠 Besoin') : '';
   var h = '<tr class="grp-tete'+(vrai?'':' grp-sans')+'"><td>'+
     '<button type="button" class="grp-plier" data-grpplier="'+escapeAttr(nom||'')+'" aria-expanded="'+(!plie)+'">'+
-      '<span class="grp-fl" aria-hidden="true">'+(plie?'▸':'▾')+'</span><b>'+escHtml(vrai ? nom : 'Sans groupe')+'</b>'+
-      '<em>'+rows.length+' catégorie'+(rows.length>1?'s':'')+'</em></button>'+
+      '<span class="grp-fl" aria-hidden="true">'+(plie?'▸':'▾')+'</span><b>'+escHtml(vrai ? nom : 'Autres catégories')+'</b>'+
+      '<em>'+(vrai ? rows.length+' sous-catégorie'+(rows.length>1?'s':'') : rows.length+' catégorie'+(rows.length>1?'s':''))+(nat ? ' · '+nat : '')+'</em></button>'+
     '<span class="grp-tot"><span>Prévu <b>'+eur(b)+'</b></span><span>Réel <b>'+eur(r)+'</b></span>'+
       '<span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></span>'+
-    (vrai ? '<button type="button" class="grp-edit" data-grpedit="'+escapeAttr(nom)+'" aria-expanded="'+(state.grpEdit===nom)+'" aria-label="Renommer ou défaire le groupe '+escapeAttr(nom)+'">⋯</button>' : '')+
+    (vrai ? '<button type="button" class="grp-edit" data-grpedit="'+escapeAttr(nom)+'" aria-expanded="'+(state.grpEdit===nom)+'" aria-label="Régler la catégorie principale '+escapeAttr(nom)+'">⋯</button>' : '')+
+    (gb!==null ? '<span class="grp-info">Prévu fixé pour toute la catégorie : celui des sous-catégories courantes est indicatif.</span>' : '')+
     '</td></tr>';
   if(vrai && state.grpEdit===nom){
-    var arme = state.grpDefaire===nom;
+    var arme = state.grpDefaire===nom, dv = rec ? rec.dispensable : null;
     h += '<tr class="grp-form"><td>'+
-      '<label class="grp-lbl">Nom du groupe<input class="text-input" id="grpNom" maxlength="40" value="'+escapeAttr(nom)+'" data-grpancien="'+escapeAttr(nom)+'"></label>'+
-      '<div class="grp-btns"><button type="button" class="btn-mini" id="grpRenommer">Renommer</button>'+
-      '<button type="button" class="btn-mini'+(arme?' danger':'')+'" id="grpDefaire">'+(arme ? 'Confirmer : défaire le groupe' : 'Défaire le groupe')+'</button>'+
+      '<label class="grp-lbl">Nom de la catégorie principale<input class="text-input" id="grpNom" maxlength="40" value="'+escapeAttr(nom)+'" data-grpancien="'+escapeAttr(nom)+'"></label>'+
+      '<label class="grp-lbl">Prévu pour toute la catégorie (€ par mois)<input class="num-input" id="grpBudget" type="text" inputmode="decimal" autocomplete="off" value="'+(gb!==null ? numStr(gb) : '')+'" placeholder="Vide = total des sous-catégories"></label>'+
+      '<label class="grp-lbl">Besoin ou envie<select class="chip-select" id="grpNature">'+
+        '<option value=""'+(dv!==true && dv!==false ? ' selected' : '')+'>Au choix de chaque sous-catégorie</option>'+
+        '<option value="besoin"'+(dv===false ? ' selected' : '')+'>🏠 Besoin pour toutes</option>'+
+        '<option value="envie"'+(dv===true ? ' selected' : '')+'>🎉 Envie pour toutes</option></select></label>'+
+      '<div class="grp-btns"><button type="button" class="btn-mini" id="grpRenommer">Enregistrer</button>'+
+      '<button type="button" class="btn-mini'+(arme?' danger':'')+'" id="grpDefaire">'+(arme ? 'Confirmer : retirer la catégorie principale' : 'Retirer la catégorie principale')+'</button>'+
       '<button type="button" class="btn-mini" id="grpFermer">Fermer</button></div>'+
-      '<p class="hint-line">Défaire le groupe garde les catégories et leurs dépenses : elles redeviennent simplement « sans groupe ».</p>'+
+      '<p class="hint-line">Retirer garde les sous-catégories et leurs dépenses : elles redeviennent des catégories normales.</p>'+
       '</td></tr>';
   }
   return h;
+}
+/* ---------- catégories principales et leur prévu (30/12/2026) ----------
+   state.data.groupes = [{id, nom, budget, dispensable}] : budget null = somme des sous-catégories (comme avant) ;
+   dispensable null = chaque sous-catégorie garde son réglage. Lien : l.groupe (le nom).
+   Quand une catégorie principale a un prévu, ses dépenses courantes forment UNE enveloppe :
+   prévu de l'enveloppe = prévu de la catégorie − prélèvements qu'elle contient ; le prévu des sous-catégories
+   courantes devient indicatif. lignesEff() remplace ces sous-catégories par une ligne calculée (pseudo),
+   jamais enregistrée, utilisée par tous les calculs (reste à dépenser, alertes, analyses, bilan, PDF). */
+function grpCle(v){ return nomGroupe(v).toLowerCase(); }
+function grpRec(G, nom){ var k = grpCle(nom); if(!k) return null; return (G||[]).filter(function(g){ return g && grpCle(g.nom)===k; })[0] || null; }
+function grpRecCour(nom, creer){
+  var d = state.data; if(!Array.isArray(d.groupes)) d.groupes = [];
+  var r = grpRec(d.groupes, nom);
+  if(!r && creer && nomGroupe(nom)){ r = {id: nextId(d.groupes, 'g'), nom: nomGroupe(nom), budget: null, dispensable: null}; d.groupes.push(r); }
+  return r;
+}
+function grpBudget(r){ return (r && r.budget!==null && isSet(r.budget)) ? Math.max(0, +r.budget) : null; }
+function lignesEff(L, G){
+  L = L || [];
+  if(!G || !G.length) return L;
+  var out = [], ps = {};
+  L.forEach(function(l){
+    var g = groupeDe(l), r = g ? grpRec(G, g) : null, b = grpBudget(r);
+    if(b===null || l.type!=='variable'){ out.push(l); return; }
+    var k = grpCle(g);
+    if(!ps[k]){
+      var fixB = L.filter(function(x){ return x.type==='fixe' && grpCle(groupeDe(x))===k; }).reduce(function(s2, x){ return s2 + (+x.budget||0); }, 0);
+      ps[k] = {id:'g:'+r.id, label:r.nom, type:'variable', budget: Math.max(0, Math.round((b - fixB)*100)/100), groupe:r.nom, pseudo:true, membres:[], dispR: r.dispensable};
+      out.push(ps[k]);
+    }
+    ps[k].membres.push(l);
+  });
+  Object.keys(ps).forEach(function(k){ var x = ps[k];
+    x.dispensable = (x.dispR===true || x.dispR===false) ? x.dispR : x.membres.every(function(m){ return !!m.dispensable; }); });
+  return out;
+}
+function lesLignesEff(){ return lignesEff(state.data.lignes, state.data.groupes); }
+/* l'enveloppe (pseudo) qui contient une sous-catégorie, ou null */
+function enveloppeDe(LE, l){ return l ? (LE.filter(function(x){ return x.pseudo && x.membres.indexOf(l)>-1; })[0] || null) : null; }
+function dansLigne(l, posteId){ return l.pseudo ? l.membres.some(function(m){ return m.id===posteId; }) : l.id===posteId; }
+function versEff(LE, posteId){ return LE.filter(function(l){ return dansLigne(l, posteId); })[0] || null; }
+function reelArch(reel, l){ return l.pseudo ? l.membres.reduce(function(s2, m){ return s2 + (reel[m.id]||0); }, 0) : (reel[l.id]||0); }
+function completerReel(reel, LE){ LE.forEach(function(l){ if(l.pseudo) reel[l.id] = reelArch(reel, l); }); return reel; }
+/* ---------- proposer un rangement en catégories principales (30/12/2026) ----------
+   Une liste de mots intégrée à l'appli : l'analyse se fait sur l'appareil, rien n'est envoyé ailleurs.
+   Ce ne sont que des propositions (un nom absent de la liste n'est pas reconnu, et la liste peut se tromper) :
+   rien ne change sans « Appliquer ». Aucune nouvelle donnée Firebase : on remplit l.groupe comme à la main. */
+var RANG_DICO = [
+  ['Logement', ['logement','loyer','maison','appartement','appart','habitation','syndic','charges locatives','charges','copropriete','credit immobilier','pret immobilier','taxe fonciere','taxe d habitation','assurance habitation','assurance maison','electricite','edf','engie','totalenergies','energie','ekwateur','octopus','gaz','chauffage','fioul','granules','bois de chauffage','eau','veolia','suez','travaux','bricolage','renovation','castorama','leroy merlin','brico','jardin','jardinage','meuble','meubles','ikea','conforama','canape','matelas','literie','electromenager','deco','decoration']],
+  ['Voiture et transports', ['voiture','auto','garage','pneu','pneus','vidange','controle technique','credit auto','credit voiture','leasing','loa','lld','essence','carburant','gasoil','gazole','diesel','plein','peage','peages','autoroute','parking','stationnement','assurance auto','assurance voiture','transport','transports','train','sncf','tgv','bus','metro','navigo','tram','taxi','uber','moto','scooter','velo','permis','lavage voiture','deplacement','deplacements','covoiturage','blablacar']],
+  ['Abonnements', ['abonnement','abonnements','abo','abos','netflix','disney','canal','prime video','amazon prime','streaming','deezer','spotify','apple music','youtube','icloud','google one','abonnement cloud','internet','box','fibre','adsl','telephone','portable','mobile','forfait','bouygues','orange','sfr','free','sosh','red by sfr','b and you','salle de sport','basic fit','fitness park','abonnement sport','playstation plus','game pass','presse','journal','magazine','tv','television']],
+  ['Assurances et banque', ['assurance','assurances','maif','macif','matmut','axa','allianz','groupama','mutuelle','prevoyance','banque','frais bancaire','frais bancaires','frais de banque','agios','carte bancaire','credit','credits','pret','prets','emprunt','remboursement credit']],
+  ['Impôts et taxes', ['impot','impots','impot sur le revenu','taxe','taxes','tresor public','amende','amendes','redevance']],
+  ['Vie courante', ['vie courante','quotidien','courses','supermarche','alimentation','nourriture','epicerie','marche','leclerc','carrefour','auchan','lidl','aldi','intermarche','super u','monoprix','franprix','picard','boulangerie','boucherie','hygiene','produits menagers','menage','pressing','laverie','vetement','vetements','habit','habits','habillement','chaussure','chaussures','kiabi','zara','tabac','cigarette','cigarettes','vape']],
+  ['Santé', ['sante','pharmacie','medicament','medicaments','medecin','docteur','dentiste','psy','psychologue','kine','osteo','osteopathe','ophtalmo','hopital','opticien','lunettes','lentilles','analyses','laboratoire']],
+  ['Loisirs et plaisirs', ['loisir','loisirs','plaisir','plaisirs','sortie','sorties','restaurant','restaurants','resto','restos','restau','fast food','mcdo','mcdonald','burger','kfc','pizza','uber eats','deliveroo','cafe','starbucks','bar','bars','apero','soiree','cinema','concert','spectacle','theatre','musee','jeux video','jeu video','jeux','playstation','xbox','nintendo','steam','hobby','sport','piscine','foot','tennis','yoga','vacances','voyage','voyages','avion','hotel','airbnb','sejour','week end','coiffeur','coiffure','beaute','esthetique','barbier','ongles','onglerie','manucure','maquillage','parfum','livre','livres','librairie','fnac','shopping','cadeau','cadeaux','noel','anniversaire','pmu','loto','fdj','paris sportifs','betclic','winamax']],
+  ['Enfants', ['enfant','enfants','bebe','creche','nounou','garde d enfant','garderie','periscolaire','centre aere','jouet','jouets','couches','ecole','scolarite','cantine','fournitures scolaires','argent de poche','babysitting','baby sitting']],
+  ['Animaux', ['animal','animaux','chien','chiens','chat','chats','veterinaire','veto','croquettes','toilettage','litiere']]
+];
+var RANG_FOURRE = ['divers','autre','autres','imprevu','imprevus','depenses diverses','autres depenses','divers et imprevus','divers imprevus','autre depense'];
+var RANG_N = null;
+function rangMatch(label){
+  if(!RANG_N) RANG_N = RANG_DICO.map(function(g){ return [g[0], g[1].map(normLib).filter(Boolean)]; });
+  var n = ' '+normLib(label)+' ', best = '', bl = 0;
+  if(n.trim().length<2) return '';
+  RANG_N.forEach(function(g){ g[1].forEach(function(m){
+    if(m.length<=bl) return;
+    /* mot entier ; un mot de 4 lettres ou plus peut aussi commencer un mot du nom (« jouet » trouve « jouets ») */
+    if(n.indexOf(' '+m+' ')>-1 || (m.length>=4 && n.indexOf(' '+m)>-1)){ best = g[0]; bl = m.length; }
+  }); });
+  return best;
+}
+function rangLire(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function rangNon(){ try{ var o = JSON.parse(rangLire('bc_rang_non')||'{}'); return (o && typeof o==='object') ? o : {}; }catch(e){ return {}; } }
+function rangNonAjouter(cles){ var o = rangNon(); cles.forEach(function(k){ o[k] = 1; }); try{ localStorage.setItem('bc_rang_non', JSON.stringify(o)); }catch(e){} }
+/* nom de la liste → catégorie principale déjà créée qui lui correspond (par son nom ou par ses sous-catégories) */
+function rangCibles(){
+  var votes = {}, out = {};
+  state.data.lignes.forEach(function(l){
+    var g = groupeDe(l); if(!g) return;
+    [[rangMatch(g), 3], [rangMatch(l.label), 1]].forEach(function(x){ if(!x[0]) return; var v = votes[x[0]] = votes[x[0]] || {}; v[g] = (v[g]||0) + x[1]; });
+  });
+  Object.keys(votes).forEach(function(D){ var best = '', bn = 0; Object.keys(votes[D]).forEach(function(g){ if(votes[D][g]>bn){ bn = votes[D][g]; best = g; } }); out[D] = best; });
+  return out;
+}
+function rangPropositions(){
+  var d = state.data, non = rangNon(), cib = rangCibles(), idx = {}, G = [];
+  d.lignes.forEach(function(l){
+    if(!groupable(l) || groupeDe(l) || non['l:'+l.id]) return;
+    var D = rangMatch(l.label); if(!D) return;
+    var nom = cib[D] || D, k = nom.toLowerCase();
+    if(!idx[k]){ idx[k] = {cle:k, nom:nom, existe:!!cib[D], ids:[]}; G.push(idx[k]); }
+    idx[k].ids.push(l.id);
+  });
+  /* une nouvelle catégorie principale pour une seule catégorie n'apporte rien */
+  G = G.filter(function(g){ return g.existe || g.ids.length>=2; });
+  /* nouvelles sous-catégories : la même dépense revient souvent dans une catégorie « fourre-tout » (Divers, Autre…) */
+  var S = [], fourre = {}, noms = {}, cpt = {};
+  d.lignes.forEach(function(l){ var m = normLib(l.label); noms[m] = 1; if(l.type==='variable' && RANG_FOURRE.indexOf(m)>-1) fourre[l.id] = l; });
+  if(Object.keys(fourre).length){
+    var voir = function(a){
+      if(!a || !fourre[a.posteId] || !((+a.montant||0)>0)) return;
+      var m = normLib(a.label); if(m.length<3 || noms[m] || RANG_FOURRE.indexOf(m)>-1) return;
+      var k = a.posteId+'|'+m, c = cpt[k] = cpt[k] || {posteId:a.posteId, cle:m, label:String(a.label||'').replace(/\s+/g,' ').trim(), n:0};
+      c.n++;
+    };
+    deps.docs.forEach(voir);
+    (state.history||[]).slice(0, 3).forEach(function(m){ ((m.snapshot||{}).achats||[]).forEach(voir); });
+    S = Object.keys(cpt).map(function(k){ return cpt[k]; })
+      .filter(function(c){ return c.n>=3 && !non['s:'+c.posteId+':'+c.cle]; })
+      .sort(function(a, b){ return b.n - a.n; }).slice(0, 4);
+  }
+  return {G:G, S:S};
+}
+/* sur l'écran Mois : après le premier mois clôturé, s'il y a de quoi ranger (et si on ne l'a pas écarté) */
+function rangAMontrer(){
+  if(!state.data || !(state.history||[]).length || rangLire('bc_rang_jamais')==='1' || rangLire('bc_rang_plus_tard')===state.data.moisCle) return false;
+  var libres = state.data.lignes.filter(function(l){ return groupable(l) && !groupeDe(l); }).length;
+  var P = rangPropositions();
+  return (libres>=6 && P.G.length>0) || P.S.length>0;
+}
+function rangementCard(lieu){
+  var P = rangPropositions(), sel = state.rangSel || {}, noms = state.rangNoms || {}, mois = lieu==='mois';
+  var h = '<div class="'+(mois ? 'card ' : '')+'rang-card'+(mois ? '' : ' rang-in')+'" id="rangCard">'+(mois ? '<h3>✨ Ranger mes catégories</h3>' : '<h4>✨ Proposition de rangement</h4>');
+  if(!P.G.length && !P.S.length){
+    return h + '<p class="hint-line">Pas de proposition pour l\'instant : l\'appli ne reconnaît pas d\'autre nom de catégorie à ranger. Vous pouvez toujours choisir la catégorie principale d\'une catégorie avec son « ⋯ ».</p>'+
+      '<div class="rang-btns"><button type="button" class="btn btn-ghost" id="rangFermer">Fermer</button></div></div>';
+  }
+  h += '<p class="rang-intro">Vos catégories peuvent être rangées dans des catégories principales : elles deviennent des sous-catégories et gardent leurs dépenses. '+
+    'Ces propositions viennent d\'une liste de mots, elles peuvent se tromper : décochez ce qui ne va pas. Rien ne change tant que vous n\'appuyez pas sur « Appliquer ».</p>';
+  P.G.forEach(function(g){
+    var nm = noms[g.cle]!=null ? noms[g.cle] : g.nom;
+    h += '<div class="rang-g" role="group" aria-label="'+escapeAttr(g.nom)+'">'+
+      (g.existe ? '<p class="rang-titre"><b>'+escHtml(g.nom)+'</b> <em>catégorie principale déjà créée</em></p>'
+                : '<label class="grp-lbl rang-nom">Nouvelle catégorie principale<input class="text-input" maxlength="40" data-rangnom="'+escapeAttr(g.cle)+'" value="'+escapeAttr(nm)+'"></label>');
+    g.ids.forEach(function(id){
+      var l = findItem('lignes', id); if(!l) return;
+      h += '<label class="rang-c"><input type="checkbox" class="chk" data-rangsel="l:'+id+'"'+(sel['l:'+id]===false ? '' : ' checked')+'><span>'+escHtml(l.label||'(sans nom)')+'</span><em>'+(l.type==='fixe' ? 'prélèvement' : 'courante')+'</em></label>';
+    });
+    h += '</div>';
+  });
+  if(P.S.length){
+    h += '<div class="rang-g" role="group" aria-label="Nouvelles sous-catégories"><p class="rang-titre"><b>Nouvelles sous-catégories</b> <em>d\'après vos dépenses</em></p>';
+    P.S.forEach(function(x){
+      var k = 's:'+x.posteId+':'+x.cle, src = findItem('lignes', x.posteId);
+      h += '<label class="rang-c"><input type="checkbox" class="chk" data-rangsel="'+escapeAttr(k)+'"'+(sel[k]===false ? '' : ' checked')+'><span>Créer « '+escHtml(x.label)+' »</span>'+
+        '<em>'+x.n+' dépenses « '+escHtml(x.label)+' » dans « '+escHtml(src ? src.label : '')+' » ces derniers mois</em></label>';
+    });
+    h += '<p class="hint-line">Les dépenses de ce mois y sont déplacées ; celles des mois clôturés ne changent pas.</p></div>';
+  }
+  h += '<div class="rang-btns"><button type="button" class="btn btn-primary" id="rangAppliquer">Appliquer</button>'+
+    (mois ? '<button type="button" class="btn btn-ghost" id="rangPlusTard">Pas maintenant</button><button type="button" class="btn btn-ghost" id="rangJamais">Ne plus proposer</button>'
+          : '<button type="button" class="btn btn-ghost" id="rangFermer">Fermer</button>')+'</div>';
+  if(mois) h += '<p class="hint-line">Vous pourrez aussi demander un rangement à tout moment : Détails → Catégories → « Proposer un rangement ».</p>';
+  return h + '</div>';
+}
+/* une catégorie qui rejoint une catégorie principale réglée en besoin / envie en prend le réglage */
+function rangRanger(l, nom){
+  ecrireGroupe(l, nom);
+  var rec = groupeDe(l) ? grpRec(state.data.groupes, groupeDe(l)) : null;
+  if(rec && (rec.dispensable===true || rec.dispensable===false)) l.dispensable = rec.dispensable;
+}
+function rangAppliquer(){
+  var P = rangPropositions(), sel = state.rangSel || {}, noms = state.rangNoms || {}, non = [], nG = 0, nC = 0, nS = 0;
+  P.G.forEach(function(g){
+    var nom = g.existe ? g.nom : nomGroupe(noms[g.cle]!=null ? noms[g.cle] : g.nom);
+    var pris = g.ids.filter(function(id){ if(sel['l:'+id]===false){ non.push('l:'+id); return false; } return true; });
+    if(!nom || !pris.length) return;
+    pris.forEach(function(id){ var l = findItem('lignes', id); if(l){ rangRanger(l, nom); nC++; } });
+    nG++;
+  });
+  P.S.forEach(function(x){
+    var k = 's:'+x.posteId+':'+x.cle;
+    if(sel[k]===false){ non.push(k); return; }
+    var src = findItem('lignes', x.posteId); if(!src) return;
+    var id = nextId(state.data.lignes, 'l'), lab = x.label.charAt(0).toUpperCase()+x.label.slice(1);
+    var nl = {id:id, label:avecLogo(lab, 'variable'), type:'variable', paiement:src.paiement||'carte', budget:0, reel:0, dispensable:!!src.dispensable};
+    if(groupeDe(src)) nl.groupe = groupeDe(src);
+    state.data.lignes.push(nl);
+    deps.docs.filter(function(a){ return a.posteId===x.posteId && normLib(a.label)===x.cle; }).forEach(function(a){ deps.edit(a.id, 'posteId', id, true); });
+    nS++;
+  });
+  if(non.length) rangNonAjouter(non);
+  if(!nC && !nS){ toast('Rien à appliquer : tout est décoché.'); return; }
+  try{ localStorage.setItem('bc_rang_plus_tard', state.data.moisCle); }catch(e){}
+  if(nG){ state.sortMode = 'groupe'; try{ localStorage.setItem('bc_sort', 'groupe'); }catch(e){} }
+  state.rangSel = {}; state.rangNoms = {}; state.rangOuvert = false; state.posteOrder = null;
+  persist(true, ['lignes']); render();
+  toast('✅ Rangement fait'+(nC ? ' : '+nC+' catégorie'+(nC>1?'s':'')+' dans '+nG+' catégorie'+(nG>1?'s':'')+' principale'+(nG>1?'s':'') : '')+
+    (nS ? (nC ? ', ' : ' : ')+nS+' nouvelle'+(nS>1?'s':'')+' sous-catégorie'+(nS>1?'s':'') : '')+'. Tout se modifie dans Détails → Catégories.', 'good');
 }
 function grpPlies(){ try{ return JSON.parse(localStorage.getItem('bc_grp_plies')||'{}') || {}; }catch(e){ return {}; } }
 function postesRows(list){
@@ -5148,7 +5428,7 @@ function postesCard(){
   var nEp = L.filter(function(l){return l.type==='epargne';}).length;
   var nInv = L.filter(function(l){return l.type==='invest';}).length;
   var html = '<div class="card"><h3>Catégories <span class="count">('+L.length+')</span> '+aideBtn('postes')+'</h3>';
-  html += aideTxt('postes', '🗂️ <b>Groupes</b> : touchez « ⋯ » d\'une catégorie et donnez-lui un groupe (ex. « Abonnements » pour Netflix et Amazon Prime). Avec « Trier : Par groupe », chaque groupe affiche son total.<br>✏️ <b>Touchez le nom d\'un poste pour le renommer</b> (ex. « Loisirs / Sorties ») : le nouveau nom s\'applique partout, dépenses passées comprises.<br>Deux réglages indépendants : <b>Prélèvement</b> (même montant chaque mois) ou <b>Courante</b> (ça dépend du mois), et <b>🏠 Besoin</b> (indispensable : loyer, courses…) ou <b>🎉 Envie</b> (on pourrait s\'en passer : abonnements, loisirs…). Touchez Besoin/Envie pour changer.');
+  html += aideTxt('postes', '🗂️ <b>Catégories principales</b> (facultatif) : touchez « ⋯ » d\'une catégorie et écrivez sa catégorie principale (ex. « Loisirs » pour Ongles, Coiffeur, Sorties). Avec « Trier : Par catégorie principale », chacune affiche son total ; son « ⋯ » permet de fixer un prévu pour toute la catégorie et de la régler en besoin ou envie.<br>✏️ <b>Touchez le nom d\'un poste pour le renommer</b> (ex. « Loisirs / Sorties ») : le nouveau nom s\'applique partout, dépenses passées comprises.<br>Deux réglages indépendants : <b>Prélèvement</b> (même montant chaque mois) ou <b>Courante</b> (ça dépend du mois), et <b>🏠 Besoin</b> (indispensable : loyer, courses…) ou <b>🎉 Envie</b> (on pourrait s\'en passer : abonnements, loisirs…). Touchez Besoin/Envie pour changer.');
   html += '<div class="filters">';
   html += pill('filter','all','Tous ('+L.length+')', state.filter);
   html += pill('filter','fixe','<span class="dot" style="background:var(--fixe);"></span>Prélèvements ('+nFixe+')', state.filter);
@@ -5158,18 +5438,19 @@ function postesCard(){
   if(nEp) html += pill('filter','epargne','<span class="dot" style="background:var(--k-lep);"></span>Épargne ('+nEp+')', state.filter);
   if(nInv) html += pill('filter','invest','<span class="dot" style="background:var(--k-bourse);"></span>Investissement ('+nInv+')', state.filter);
   html += '<label class="sort-wrap">Trier :<select class="sort-select" id="sortSelect">'+
-    [['type','Par type'],['groupe','Par groupe'],['nom','Nom (A → Z)'],['budget','Prévu décroissant'],['reel','Réel décroissant'],['reste','Reste le plus faible'],['libre','Ordre de saisie']]
+    [['type','Par type'],['groupe','Par catégorie principale'],['nom','Nom (A → Z)'],['budget','Prévu décroissant'],['reel','Réel décroissant'],['reste','Reste le plus faible'],['libre','Ordre de saisie']]
       .map(function(o){ return '<option value="'+o[0]+'" '+(state.sortMode===o[0]?'selected':'')+'>'+o[1]+'</option>'; }).join('')+
     '</select></label>';
   html += '</div>';
+  if(L.some(groupable)) html += state.rangOuvert ? rangementCard('details') : '<div class="rang-ouvrir"><button type="button" class="btn-mini" id="rangOuvrir">✨ Proposer un rangement</button></div>';
 
   var rows = postesRows(L.filter(function(l){ return state.filter==='all' || l.type===state.filter || (state.filter==='dispensable' && (l.type==='fixe' || l.type==='variable') && l.dispensable); }));
 
   if(!rows.length){
     html += '<div class="empty" style="padding:24px;"><div class="em">🗂️</div><p>Aucun poste ici.</p></div>';
   } else {
-    html += '<div class="lignes-wrap"><table class="rows" id="postesTable"><thead><tr><th>Type</th><th>Poste</th><th>Nature</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Reste</th><th>Consommé</th><th>Groupe</th><th></th></tr></thead><tbody>';
-    var parGrp = state.sortMode==='groupe', plies = parGrp ? grpPlies() : {}, grpCour = null;
+    html += '<div class="lignes-wrap"><table class="rows" id="postesTable"><thead><tr><th>Type</th><th>Poste</th><th>Nature</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Reste</th><th>Consommé</th><th>Catégorie principale</th><th></th></tr></thead><tbody>';
+    var parGrp = state.sortMode==='groupe', plies = parGrp ? grpPlies() : {}, grpCour = null, LEt = lesLignesEff(), cibR = rangCibles(), nonR = rangNon();
     rows.forEach(function(l){
       if(parGrp){
         var gN = groupeDe(l);
@@ -5182,6 +5463,9 @@ function postesCard(){
       }
       var reel = reelOf(l), bud = +l.budget||0, ec = bud-reel;
       var ratio = bud>0 ? reel/bud : (reel>0?1:0);
+      /* sous-catégorie courante d'une catégorie principale qui a un prévu : sans prévu propre, pas de « reste » */
+      var env = l.type==='variable' ? enveloppeDe(LEt, l) : null, indic = !!env && !(bud>0);
+      if(indic) ratio = env.budget>0 ? reel/env.budget : 0;
       /* une dépense fixe payée comme prévu n'a rien d'alarmant : seul un vrai
          dépassement passe au rouge. */
       var col = (l.type==='fixe')
@@ -5208,11 +5492,14 @@ function postesCard(){
           (l.paye ? '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" aria-label="Réel de '+escapeAttr(l.label)+'" data-reel-for="'+l.id+'" value="'+numStr(valDev(l,'reel'))+'">' : '<span class="muted">à venir</span>')+'</span>'+
           (achatsDu(l.id).length ? '<em class="fixe-plus">+ '+eur(sumAchats(l.id))+' ('+achatsDu(l.id).length+' dépense'+(achatsDu(l.id).length>1?'s':'')+')</em>' : '')+'</td>';
       }
-      html += '<td data-l="Reste" class="num"><span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span></td>';
+      html += '<td data-l="Reste" class="num">'+(indic ? '<span class="muted" title="Le prévu est celui de la catégorie principale">—</span>' : '<span class="ecart-tag '+(ec>=0?'good':'bad')+'">'+sign(ec)+'</span>')+'</td>';
       html += '<td data-l="Consommé">'+(l.type==='fixe' && comptesActifs().length>1 ? '<select class="chip-select cpt-sel" data-lcompte="'+l.id+'" title="Prélevé sur">'+compteOptions(cptFixe(l))+'</select>' : '')+'<div class="mini-bar" title="'+Math.round(ratio*100)+' % du prévu"><i style="width:'+Math.min(100,Math.round(ratio*100))+'%; background:'+col+';"></i></div></td>';
-      html += '<td data-l="Groupe">'+(groupable(l) ? '<input class="text-input grp-input" list="grpListe" maxlength="40" autocomplete="off" data-groupe-for="'+l.id+'" value="'+escapeAttr(groupeDe(l))+'" placeholder="Aucun (ex. Abonnements)" aria-label="Groupe de '+escapeAttr(l.label)+'">' : '')+'</td>';
+      html += '<td data-l="Catégorie principale">'+(groupable(l) ? '<input class="text-input grp-input" list="grpListe" maxlength="40" autocomplete="off" data-groupe-for="'+l.id+'" value="'+escapeAttr(groupeDe(l))+'" placeholder="Aucune (ex. Loisirs)" aria-label="Catégorie principale de '+escapeAttr(l.label)+'">' : '')+'</td>';
       html += delPosteCell(l);
       html += '</tr>';
+      var cR = (groupable(l) && !groupeDe(l) && !nonR['l:'+l.id]) ? cibR[rangMatch(l.label)] : '';
+      if(cR) html += '<tr class="rang-tr"><td><span>💡 Ranger « '+escHtml(l.label)+' » dans « '+escHtml(cR)+' » ?</span>'+
+        '<span class="rang-tr-b"><button type="button" class="btn-mini" data-rangoui="'+l.id+'">Oui</button><button type="button" class="btn-mini" data-rangnon="'+l.id+'">Non merci</button></span></td></tr>';
     });
     html += '</tbody></table></div>';
     html += '<datalist id="grpListe">'+groupesListe().map(function(g){ return '<option value="'+escapeAttr(g)+'"></option>'; }).join('')+'</datalist>';
@@ -5354,13 +5641,13 @@ function renderAchatsCard(partie){
   h += '</div>';
 
   /* saisie rapide */
-  h += '<div class="quick-add'+(remb?' qa-remb':'')+'">';
+  h += '<div class="quick-add'+(remb?' qa-remb':'')+(!remb && !avance()?' qa-sansnat':'')+'">';
   if(remb) h += '<div class="qa-sens">'+seg('rembPar',[['compte','Sur un compte'],['especes','En espèces'],['cheque','Par chèque']], rembPar)+'</div>';
   h += '<input type="date" class="text-input qa-date" id="qaDate" aria-label="Date" value="'+escapeAttr(dr.date)+'">';
   h += '<input class="text-input qa-label" id="qaLabel" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
   h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
   h += '<select class="chip-select qa-poste" id="qaPoste" aria-label="Catégorie">'+posteOptions(dr.posteId, null, true)+'</select>';
-  if(!remb) h += '<button type="button" class="nat-btn '+(natQa==='envie'?'nat-env':'nat-bes')+'" id="qaNature" title="Toucher pour changer">'+(natQa==='envie'?'🎉 Envie':'🏠 Besoin')+'</button>';
+  if(!remb && avance()) h += '<button type="button" class="nat-btn '+(natQa==='envie'?'nat-env':'nat-bes')+'" id="qaNature" title="Toucher pour changer">'+(natQa==='envie'?'🎉 Envie':'🏠 Besoin')+'</button>';
   h += '<label class="qa-cpt"><span>'+(remb?'Revient sur':(mode==='especes'?'Porte-monnaie':(mode==='cheque'?'Chèque du compte':'Carte du compte')))+'</span><select class="chip-select" id="qaCompte">'+
        okCpt.map(function(c){ return '<option value="'+escapeAttr(c.id)+'" '+(c.id===dr.compte?'selected':'')+'>'+escHtml(c.label||'(sans nom)')+((c.devise||'EUR')!=='EUR'?' ('+c.devise+')':'')+'</option>'; }).join('')+'</select></label>';
   if(dr.cheque) h += '<label class="qa-chq"><span>'+(remb?'Chèque reçu n°':'Chèque n°')+'</span><input type="text" inputmode="numeric" autocomplete="off" class="text-input" id="qaChqNum" value="'+escapeAttr(dr.chqNum||'')+'" placeholder="facultatif"></label>';
@@ -5417,7 +5704,7 @@ function renderAchatsCard(partie){
         h += '<select class="chip-select" data-asens="'+a.id+'"><option value="dep" '+(estRemb?'':'selected')+'>🧾 Dépense</option><option value="remb" '+(estRemb?'selected':'')+'>↩️ Remboursement</option></select>';
         h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input de-amt" data-amontant="'+a.id+'" value="'+numStr(Math.abs(estDevise(a) ? +a.montantDevise||0 : +a.montant||0))+'"'+(estDevise(a)?' title="Montant en '+a.devise+'"':'')+'>';
         h += '<select class="chip-select de-poste'+((!a.posteId||orphan)?' chip-warn':'')+'" data-aposte="'+a.id+'">'+posteOptions(orphan?'':a.posteId)+'</select>';
-        h += estRemb ? '<span></span>' : '<select class="chip-select '+(natA==='envie'?'nat-env':'nat-bes')+'" data-anature="'+a.id+'"><option value="besoin" '+(natA==='besoin'?'selected':'')+'>🏠 Besoin</option><option value="envie" '+(natA==='envie'?'selected':'')+'>🎉 Envie</option></select>';
+        h += (estRemb || !avance()) ? '<span></span>' : '<select class="chip-select '+(natA==='envie'?'nat-env':'nat-bes')+'" data-anature="'+a.id+'"><option value="besoin" '+(natA==='besoin'?'selected':'')+'>🏠 Besoin</option><option value="envie" '+(natA==='envie'?'selected':'')+'>🎉 Envie</option></select>';
         h += '<select class="chip-select de-pay" data-acompte="'+a.id+'" title="Compte">'+compteOptions(cptDep(a))+'</select>';
         h += '<input type="date" class="text-input date-input de-date" data-adate="'+a.id+'" value="'+escapeAttr(a.date||'')+'">';
         if(cptDep(a)!=='especes') h += '<div class="de-chq"><label><input type="checkbox" class="chk" data-achq="'+a.id+'"'+(a.cheque?' checked':'')+'> Chèque</label>'+
@@ -5711,14 +5998,17 @@ function detailMoisHtml(m){
     {t:'🐷 Épargne et investissement', f:function(l){ return l.type==='epargne' || l.type==='invest'; }}
   ];
   h += '<h3>Par catégorie</h3><table><tr><th>Catégorie</th><th class="n">Prévu</th><th class="n">Réel</th><th class="n">Écart</th></tr>';
+  var LEd = lignesEff(L, S.groupes);
   G.forEach(function(g){
     var items = L.filter(g.f); if(!items.length) return;
-    var tb = 0, tr = 0, lignes = '';
+    var tb = LEd.filter(g.f).reduce(function(s2, l){ return s2 + (+l.budget||0); }, 0), tr = 0, lignes = '';
     items.forEach(function(l){
-      var b = +l.budget||0, r = reel[l.id]||0; tb += b; tr += r;
+      var b = +l.budget||0, r = reel[l.id]||0; tr += r;
       if(!b && !r) return;
+      /* sous-catégorie d'une catégorie principale qui a un prévu : son prévu est indicatif, pas d'écart */
+      var ind = !b && !!enveloppeDe(LEd, l);
       var ec = (l.type==='epargne' || l.type==='invest') ? r-b : b-r;
-      lignes += '<tr><td>'+escHtml(l.label||'')+(l.dispensable?' <span class="env">envie</span>':'')+'</td><td class="n">'+eur(b)+'</td><td class="n">'+eur(r)+'</td><td class="n '+(ec>=-0.005?'ok':'ko')+'">'+(ec>=0?'+':'−')+eur(Math.abs(ec))+'</td></tr>';
+      lignes += '<tr><td>'+escHtml(l.label||'')+(l.dispensable?' <span class="env">envie</span>':'')+'</td><td class="n">'+(ind ? '—' : eur(b))+'</td><td class="n">'+eur(r)+'</td><td class="n '+(ind||ec>=-0.005?'ok':'ko')+'">'+(ind ? '' : (ec>=0?'+':'−')+eur(Math.abs(ec)))+'</td></tr>';
     });
     h += '<tr class="grp"><td>'+g.t+'</td><td class="n">'+eur(tb)+'</td><td class="n">'+eur(tr)+'</td><td></td></tr>' + lignes;
   });
@@ -5760,7 +6050,7 @@ function bilanLignes(){
   var FD = d.lignes.filter(function(l){ return l.type==='fixe' && l.dispensable; });
   if(FD.length && t.fixeDispB>0) out.push({ic:'✂️', txt:'Abonnements et fixes « envie » : <b>'+eur(t.fixeDispB)+'</b> par mois, soit '+eur0(t.fixeDispB*12)+' par an ('+FD.map(function(l){ return escHtml(l.label); }).join(', ')+'). C\'est ce que vous économiseriez en les résiliant.'});
   /* dépassements */
-  var over = d.lignes.filter(function(l){ return l.type!=='epargne' && l.type!=='invest' && (+l.budget||0)>0 && reelOf(l) > (+l.budget)+0.5; })
+  var over = lesLignesEff().filter(function(l){ return l.type!=='epargne' && l.type!=='invest' && (+l.budget||0)>0 && reelOf(l) > (+l.budget)+0.5; })
     .map(function(l){ return {l:l, ex: reelOf(l)-(+l.budget)}; }).sort(function(a,b){ return b.ex-a.ex; });
   if(over.length) out.push({ic:'🔴', txt:'Poste'+(over.length>1?'s':'')+' en dépassement : '+over.slice(0,4).map(function(o){ return '<b>'+escHtml(o.l.label)+'</b> (+'+eur(o.ex)+')'; }).join(', ')+'.'});
   else if(t.depR>0) out.push({ic:'👏', txt:'Aucun poste ne dépasse son budget.'});
@@ -5801,7 +6091,8 @@ function bilanFromArchive(m){
   var dd = depP-dep;
   out.push({ic: dd>=0?'✅':'⚠️', txt:'Dépenses : <b>'+eur(dep)+'</b> pour '+eur0(depP)+' prévus — '+(dd>=0? eur(dd)+' de moins que prévu.' : eur(-dd)+' de plus que prévu.')});
   var reel = reelParPosteArchive(m);
-  var over = (S.lignes||[]).filter(function(l){ return l.type!=='epargne' && l.type!=='invest' && (+l.budget||0)>0 && (reel[l.id]||0) > (+l.budget)+0.5; })
+  var LEa = lignesEff(S.lignes||[], S.groupes); completerReel(reel, LEa);
+  var over = LEa.filter(function(l){ return l.type!=='epargne' && l.type!=='invest' && (+l.budget||0)>0 && (reel[l.id]||0) > (+l.budget)+0.5; })
     .map(function(l){ return {l:l, ex:(reel[l.id]||0)-(+l.budget)}; }).sort(function(a,b){ return b.ex-a.ex; });
   if(over.length) out.push({ic:'🔴', txt:'Poste'+(over.length>1?'s':'')+' en dépassement : '+over.slice(0,4).map(function(o){ return '<b>'+escHtml(o.l.label)+'</b> (+'+eur(o.ex)+')'; }).join(', ')+'.'});
   else if(dep>0) out.push({ic:'👏', txt:'Aucun poste ne dépasse son budget.'});
@@ -5903,16 +6194,17 @@ function donneesMois(m){
   function posteDe(a){ return L.find(function(x){ return x.id===a.posteId; }); }
   function nat(a){ if(a.nature==='besoin' || a.nature==='envie') return a.nature; var l = posteDe(a); return (l && l.dispensable) ? 'envie' : 'besoin'; }
   var D = {label: m.label||m.id, T: T, revenus: (S.revenus||[]).map(function(r){ return {label:r.label, b:+r.budget||0, r:+r.reel||0}; }), groupes: [], ratio: null, details: [],
-    parGroupe: totauxGroupes(L, function(l){ return reel[l.id]||0; })};
+    parGroupe: totauxGroupes(L, function(l){ return reel[l.id]||0; }, S.groupes)};
+  var LEp = lignesEff(L, S.groupes);
   [['Prélèvements', function(l){ return l.type==='fixe'; }], ['Dépenses courantes', function(l){ return l.type==='variable'; }], ['Épargne et investissement', function(l){ return l.type==='epargne' || l.type==='invest'; }]]
   .forEach(function(g){
     var items = L.filter(g[1]); if(!items.length) return;
-    var G = {t:g[0], b:0, r:0, items:[]};
+    var G = {t:g[0], b:LEp.filter(g[1]).reduce(function(s2, l){ return s2 + (+l.budget||0); }, 0), r:0, items:[]};
     items.forEach(function(l){
-      var b = +l.budget||0, r = reel[l.id]||0; G.b += b; G.r += r;
+      var b = +l.budget||0, r = reel[l.id]||0; G.r += r;
       if(!b && !r) return;
-      var ep = (l.type==='epargne' || l.type==='invest');
-      G.items.push({label:l.label, envie:!!l.dispensable, b:b, r:r, ec: ep ? r-b : b-r});
+      var ep = (l.type==='epargne' || l.type==='invest'), ind = !b && !!enveloppeDe(LEp, l);
+      G.items.push({label:l.label, envie:!!l.dispensable, b:b, r:r, ec: ind ? null : (ep ? r-b : b-r), ind: ind});
     });
     D.groupes.push(G);
   });
@@ -5998,14 +6290,14 @@ function bilanPdf(mois){
       var st = {fontStyle:'bold', fillColor:GRIS};
       cb.push([{content:pdfTxt(G.t), styles:st}, {content:e(G.b), styles:st}, {content:e(G.r), styles:st}, {content:'', styles:st}]);
       G.items.forEach(function(it){
-        cb.push(['   '+pdfTxt(it.label)+(it.envie?'  (envie)':''), e(it.b), e(it.r),
-          {content:(it.ec>=0?'+':'-')+e(Math.abs(it.ec)), styles:{textColor: it.ec>=-0.005 ? VERT : ROUGE}}]);
+        cb.push(['   '+pdfTxt(it.label)+(it.envie?'  (envie)':''), it.ind ? '-' : e(it.b), e(it.r),
+          it.ind ? '' : {content:(it.ec>=0?'+':'-')+e(Math.abs(it.ec)), styles:{textColor: it.ec>=-0.005 ? VERT : ROUGE}}]);
       });
     });
     table(['Catégorie','Prévu','Réel','Écart'], cb, {1:NUM, 2:NUM, 3:NUM});
     if(D.parGroupe.length){
-      titre('Par groupe');
-      table(['Groupe','Prévu','Réel','Écart'], D.parGroupe.map(function(g){ var ec = g.b - g.r;
+      titre('Par catégorie principale');
+      table(['Catégorie principale','Prévu','Réel','Écart'], D.parGroupe.map(function(g){ var ec = g.b - g.r;
         return [pdfTxt(g.nom+' ('+g.n+')'), e(g.b), e(g.r), {content:(ec>=0?'+':'-')+e(Math.abs(ec)), styles:{textColor: ec>=-0.005 ? VERT : ROUGE}}]; }), {1:NUM, 2:NUM, 3:NUM});
     }
     if(D.ratio){
@@ -6075,11 +6367,11 @@ function moisNom(M){ return String(M.label||M.id||'').split(' ')[0].toLowerCase(
 function coachMoisCourant(){
   var d = state.data, t = totals(), reel = {};
   d.lignes.forEach(function(l){ reel[l.id] = reelOf(l); });
-  return {id:d.moisCle, label:d.monthLabel, lignes:d.lignes, achats:d.achats||[], reel:reel, revR:t.revR, ep:t.epR+t.invR};
+  return {id:d.moisCle, label:d.monthLabel, lignes:d.lignes, groupes:d.groupes||[], achats:d.achats||[], reel:reel, revR:t.revR, ep:t.epR+t.invR};
 }
 function coachMoisArchive(m){
   var S = m.snapshot||{}, T = m.totals||{};
-  return {id:m.id, label:m.label||m.id, lignes:S.lignes||[], achats:S.achats||[], reel:reelParPosteArchive(m), revR:+T.revenus||0,
+  return {id:m.id, label:m.label||m.id, lignes:S.lignes||[], groupes:S.groupes||[], achats:S.achats||[], reel:reelParPosteArchive(m), revR:+T.revenus||0,
           ep:(+T.epargneVerse||0)+(+T.investVerse||0), T:T};
 }
 /* un mois « exploitable » : assez de dépenses rangées dans des postes */
@@ -6110,7 +6402,7 @@ function coachAnalyse(m){
   var parMois = n===1 ? '' : ' par mois';
 
   /* prévisionnel de référence */
-  var L = cur.lignes;
+  var L = lignesEff(cur.lignes, cur.groupes);
   function bud(pred){ return L.filter(pred).reduce(function(s,l){ return s+(+l.budget||0); },0); }
   var revP = courant ? totals().revB : (+(cur.T||{}).revenusPrevu||0);
   var epP = bud(function(l){ return l.type==='epargne' || l.type==='invest'; });
@@ -6168,9 +6460,10 @@ function coachAnalyse(m){
       var parPoste = {};
       liste.forEach(function(x){ if(x.a.posteId) parPoste[x.a.posteId] = (parPoste[x.a.posteId]||0) + (+x.a.montant); });
       var top = Object.keys(parPoste).sort(function(a,b){ return parPoste[b]-parPoste[a]; })[0];
-      var lp = top && parPoste[top] >= somme*0.6 && L.find(function(l){ return l.id===top && l.type==='variable'; });
+      var lp = top && parPoste[top] >= somme*0.6 && L.find(function(l){ return dansLigne(l, top) && l.type==='variable'; });
       var act = null;
-      if(courant && lp){ var o = {}; o[lp.id] = Math.max(0, pv(lp) - gain); act = {lignes:o, ep:Math.min(gain, pv(lp))}; }
+      /* enveloppe d'une catégorie principale : pas de bouton « appliquer » (le prévu se règle sur la catégorie) */
+      if(courant && lp && !lp.pseudo){ var o = {}; o[lp.id] = Math.max(0, pv(lp) - gain); act = {lignes:o, ep:Math.min(gain, pv(lp))}; }
       R.pistes.push({id:'th:'+T.id, ic:T.ic, t:T.t, gain:gain, poste: lp ? lp.label : '',
         txt:'<b>'+eur0(moy)+'</b> '+base+' ('+liste.length+' dépense'+(liste.length>1?'s':'')+' : '+ex.map(escHtml).join(', ')+(Object.keys(parLib).length>3?'…':'')+'), soit environ '+eur0(moy*12)+' par an. '+T.conseil+
           ' Objectif proposé : <b>'+eur0(Math.max(0, moy-gain))+' par mois</b>.',
@@ -6180,18 +6473,18 @@ function coachAnalyse(m){
     /* 2d. les autres envies, poste par poste */
     L.filter(function(l){ return l.type==='variable'; }).forEach(function(l){
       /* si, ce mois-ci, vous avez marqué les dépenses de ce poste « besoin », on respecte ce choix */
-      var marques = (cur.achats||[]).filter(function(a){ return a.posteId===l.id && (a.nature==='besoin' || a.nature==='envie'); });
+      var marques = (cur.achats||[]).filter(function(a){ return dansLigne(l, a.posteId) && (a.nature==='besoin' || a.nature==='envie'); });
       if(marques.length && marques.every(function(a){ return a.nature==='besoin'; })) return;
       var s = 0, c = 0;
       refs.forEach(function(M){ M.achats.forEach(function(a){
-        if(a.posteId!==l.id || estPris(a) || (+a.montant||0)<=0 || natureIn(M,a)!=='envie') return;
+        if(!dansLigne(l, a.posteId) || estPris(a) || (+a.montant||0)<=0 || natureIn(M,a)!=='envie') return;
         s += +a.montant; c++;
       }); });
       var moy = s/n;
       if(moy < 40) return;
       var gain = Math.max(5, arr5(moy*0.2)), cible = arr5(moy-gain), p = pv(l);
       var act = null;
-      if(courant && p > cible){ var o = {}; o[l.id] = cible; act = {lignes:o, ep:p-cible}; }
+      if(courant && p > cible && !l.pseudo){ var o = {}; o[l.id] = cible; act = {lignes:o, ep:p-cible}; }
       var mIc = String(l.label||'').match(/^[^A-Za-zÀ-ÿ0-9]+/), ic = mIc ? mIc[0].trim() : '';
       R.pistes.push({id:'po:'+l.id, ic:ic||'🎉', t:String(l.label||'').slice(mIc?mIc[0].length:0), gain:gain,
         txt:'<b>'+eur0(moy)+'</b> d\'envies '+base+' ('+c+' dépense'+(c>1?'s':'')+(pris.length?', hors pistes ci-dessus':'')+'). En visant <b>'+eur0(cible)+' par mois</b> (−20 %), vous gardez l\'essentiel du plaisir.'+
@@ -6213,7 +6506,7 @@ function coachAnalyse(m){
   /* gros achats ponctuels du mois */
   var gros = cur.achats.filter(function(a){
     if((+a.montant||0) < 150) return false;
-    var l = a.posteId && L.find(function(x){ return x.id===a.posteId; });
+    var l = a.posteId && cur.lignes.find(function(x){ return x.id===a.posteId; });
     return !(l && /aliment|course/i.test(l.label||''));
   }).sort(function(a,b){ return b.montant-a.montant; });
   if(gros.length) R.alertes.push({ic:'💥', txt:'Gros achat'+(gros.length>1?'s':'')+' ponctuel'+(gros.length>1?'s':'')+' en '+moisNom(cur)+' : '+gros.slice(0,3).map(function(a){ return escHtml(String(a.label||'').trim())+' '+eur0(+a.montant); }).join(', ')+
@@ -6221,7 +6514,7 @@ function coachAnalyse(m){
   /* prévu nettement plus bas que la réalité (postes « besoin ») */
   if(n){
     L.filter(function(l){ return l.type==='variable' && !l.dispensable; }).forEach(function(l){
-      var moy = refs.reduce(function(s,M){ return s+(M.reel[l.id]||0); },0)/n, p = pv(l);
+      var moy = refs.reduce(function(s,M){ return s+reelArch(M.reel, l); },0)/n, p = pv(l);
       if(moy > p*1.15 + 20) R.alertes.push({ic:'📏', txt:'<b>'+escHtml(l.label)+'</b> : '+eur0(p)+' prévus'+(courant?' pour '+R.moisSuivant:'')+', mais '+eur0(moy)+' dépensés '+base+'. Si ce n\'était pas exceptionnel, un prévu plus réaliste évite les mauvaises surprises.'});
     });
   }
@@ -6350,7 +6643,7 @@ function anaPoint(){
   }
   /* postes variables */
   var pmr = j.etat==='courant' ? (j.ecoules+1)/j.total : 1;
-  var P = d.lignes.filter(function(l){ return l.type==='variable' && ((+l.budget||0)>0 || reelOf(l)>0); }).map(function(l){
+  var P = lesLignesEff().filter(function(l){ return l.type==='variable' && ((+l.budget||0)>0 || reelOf(l)>0); }).map(function(l){
     var r = reelOf(l), b = +l.budget||0, ratio = b>0 ? r/b : (r>0 ? 9 : 0);
     var etat = r > b+0.5 ? 'ko' : (ratio>=0.5 && ratio > pmr+0.25 ? 'vite' : 'ok');
     return {l:l, r:r, b:b, ratio:ratio, etat:etat};
@@ -6662,7 +6955,7 @@ function cloturerMois(key, H){
       epargneVerse: epTotals('epargne').verse, investVerse: epTotals('invest').verse, epargneGain: et.hasGain ? et.gain : null
     },
     bilan: bilanLignes(),
-    snapshot: { revenus: d.revenus, lignes: d.lignes, epargnes: stripVersements(d.epargnes), achats: deps.docs, versements: vers.docs, transferts: trans.docs, report: d.report, comptes: comptesAll(), taux: d.taux || {}, chequesReport: d.chequesReport || [] }
+    snapshot: { revenus: d.revenus, lignes: d.lignes, groupes: d.groupes || [], epargnes: stripVersements(d.epargnes), achats: deps.docs, versements: vers.docs, transferts: trans.docs, report: d.report, comptes: comptesAll(), taux: d.taux || {}, chequesReport: d.chequesReport || [] }
   };
   state.db.collection('mois').doc(key).set(archive).then(function(){
     d.report = {}; Object.keys(t.soldes).forEach(function(id){ d.report[id] = r2(t.soldes[id].solde); });
@@ -6810,10 +7103,11 @@ function doReopenMonth(m){
     d.revenus.forEach(function(r){ if(!r.ponctuel) p.revenus[r.id] = +r.budget||0; });
     (d.programmes||[]).forEach(function(pg){ if(pg.dernierMois && pg.dernierMois > key) pg.dernierMois = key; });
     d.revenus = revenus; d.lignes = lignes; d.epargnes = epargnes; d.report = report; d.chequesReport = cheques;
+    if(Array.isArray(S.groupes)) d.groupes = copie(S.groupes);
     d.moisCle = key; d.monthLabel = m.label || labelFromKey(key);
     state.confirmRouvrir = null; state.justClosed = null;
     state.ecraser = true;
-    persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport','prochain','programmes']);
+    persist(true, ['report','revenus','lignes','epargnes','monthLabel','moisCle','chequesReport','prochain','programmes'].concat(Array.isArray(S.groupes) ? ['groupes'] : []));
     ensureMonthSubscriptions(); attachDerived(); render(); window.scrollTo(0,0);
     toast('↩︎ '+escHtml(d.monthLabel)+' est rouvert. Corrigez ce qu\'il faut, puis clôturez-le à nouveau.', 'good');
   }).catch(function(err){ console.error('rouvrir', err); toast('Impossible de rouvrir le mois (connexion ?). Rien n\'a été modifié.', 'bad'); });
@@ -7542,7 +7836,16 @@ function wireEvents(){
   var rpMaj = function(){ var bz = document.getElementById('remplirBilan'); if(bz) bz.innerHTML = remplirBilanHtml(); };
   Array.prototype.forEach.call(document.querySelectorAll('[data-rp]'), function(el){
     el.oninput = function(){
-      var l = findItem('lignes', el.getAttribute('data-rp')); if(!l) return;
+      var idRp = el.getAttribute('data-rp');
+      if(idRp.indexOf('g:')===0){
+        var recR = (state.data.groupes||[]).filter(function(g){ return 'g:'+g.id===idRp; })[0]; if(!recR) return;
+        var vR = String(el.value).trim()==='' ? null : r2(Math.abs(parseAmount(el.value)));
+        recR.budget = vR;
+        var liR = el.closest('.rp-l'); if(liR) liR.classList.toggle('ok', (vR||0) > 0);
+        persist(false, ['groupes']); rpMaj();
+        return;
+      }
+      var l = findItem('lignes', idRp); if(!l) return;
       var v = Math.abs(parseAmount(el.value));
       var fait = demGarderSolde(function(){
         if(estDevise(l)) setValDev(l, 'budget', v); else l.budget = r2(v);
@@ -7931,12 +8234,24 @@ function wireEvents(){
       var nb = document.querySelector('[data-posteouvrir="'+id+'"]'); if(nb) nb.focus();
     };
   });
+  /* écran Mois : déplier un groupe */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pmgrp]'), function(b){
+    b.onclick = function(){
+      var g = b.getAttribute('data-pmgrp'), k = g.toLowerCase(), O = pmGrpOuverts();
+      if(O[k]) delete O[k]; else O[k] = 1;
+      try{ localStorage.setItem('bc_pm_grp', JSON.stringify(O)); }catch(e){}
+      render();
+      var nb = Array.prototype.filter.call(document.querySelectorAll('[data-pmgrp]'), function(x){ return x.getAttribute('data-pmgrp')===g; })[0]; if(nb) nb.focus();
+    };
+  });
   /* groupes de catégories */
   Array.prototype.forEach.call(document.querySelectorAll('[data-groupe-for]'), function(el){
     el.onchange = function(){
       var l = findItem('lignes', el.getAttribute('data-groupe-for')); if(!l) return;
       var avant = groupesListe().length;
       ecrireGroupe(l, el.value);
+      var recG = groupeDe(l) ? grpRec(state.data.groupes, groupeDe(l)) : null;
+      if(recG && (recG.dispensable===true || recG.dispensable===false)) l.dispensable = recG.dispensable;
       /* premier groupe créé : on passe au tri « Par groupe » pour qu'il se voie tout de suite */
       if(!avant && groupeDe(l)){ state.sortMode = 'groupe'; try{ localStorage.setItem('bc_sort', 'groupe'); }catch(e){} }
       state.posteOrder = null;
@@ -7966,22 +8281,59 @@ function wireEvents(){
   if(grpRen) grpRen.onclick = function(){
     var inp = document.getElementById('grpNom'), ancien = inp.getAttribute('data-grpancien'), nv = nomGroupe(inp.value);
     if(!nv){ inp.focus(); return; }
-    /* nom d'un autre groupe existant : les deux groupes sont réunis sous ce nom */
+    var bIn = document.getElementById('grpBudget'), natIn = document.getElementById('grpNature');
+    var bTxt = bIn ? String(bIn.value).replace(/\s/g,'').replace(',', '.') : '', bVal = bTxt==='' ? null : Math.max(0, Math.round((+bTxt||0)*100)/100);
+    if(bTxt!=='' && isNaN(+bTxt)){ bIn.focus(); toast('Montant non reconnu : écrivez par exemple 300 ou 49,90.', 'bad'); return; }
+    var nat = natIn ? natIn.value : '', dv = nat==='envie' ? true : (nat==='besoin' ? false : null);
+    /* nom d'une autre catégorie principale existante : les deux sont réunies sous ce nom */
     var autre = groupesListe().filter(function(x){ return x.toLowerCase()===nv.toLowerCase() && x!==ancien; })[0];
     if(autre) nv = autre;
-    state.data.lignes.forEach(function(l){ if(groupeDe(l)===ancien) l.groupe = nv; });
+    var rec = grpRecCour(ancien, bVal!==null || dv!==null);
+    if(autre){ var r2 = grpRecCour(autre, false); if(rec && r2 && r2!==rec){ if(bVal===null && grpBudget(r2)!==null) bVal = grpBudget(r2); state.data.groupes = state.data.groupes.filter(function(x){ return x!==r2; }); } }
+    if(rec){ rec.nom = nv; rec.budget = bVal; rec.dispensable = dv; }
+    state.data.lignes.forEach(function(l){ if(groupeDe(l)===ancien || groupeDe(l)===nv){ l.groupe = nv; if(dv!==null) l.dispensable = dv; } });
     var P = grpPlies(); if(P[ancien.toLowerCase()]){ delete P[ancien.toLowerCase()]; P[nv.toLowerCase()] = 1; try{ localStorage.setItem('bc_grp_plies', JSON.stringify(P)); }catch(e){} }
     state.grpEdit = null; state.grpDefaire = null; state.posteOrder = null;
-    persist(true, ['lignes']); render();
+    persist(true, ['lignes', 'groupes']); render();
   };
   var grpDef = document.getElementById('grpDefaire');
   if(grpDef) grpDef.onclick = function(){
     var g = state.grpEdit; if(!g) return;
     if(state.grpDefaire!==g){ state.grpDefaire = g; render(); var x = document.getElementById('grpDefaire'); if(x) x.focus(); return; }
     state.data.lignes.forEach(function(l){ if(groupeDe(l)===g) delete l.groupe; });
+    var rec = grpRec(state.data.groupes, g);
+    if(rec) state.data.groupes = state.data.groupes.filter(function(x){ return x!==rec; });
     state.grpEdit = null; state.grpDefaire = null; state.posteOrder = null;
-    persist(true, ['lignes']); render();
+    persist(true, rec ? ['lignes', 'groupes'] : ['lignes']); render();
   };
+  /* proposer un rangement (30/12/2026) */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rangsel]'), function(el){
+    el.onchange = function(){ state.rangSel = state.rangSel || {}; state.rangSel[el.getAttribute('data-rangsel')] = el.checked; };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rangnom]'), function(el){
+    el.oninput = function(){ state.rangNoms = state.rangNoms || {}; state.rangNoms[el.getAttribute('data-rangnom')] = el.value; };
+  });
+  var rgOk = document.getElementById('rangAppliquer'); if(rgOk) rgOk.onclick = rangAppliquer;
+  var rgTard = document.getElementById('rangPlusTard');
+  if(rgTard) rgTard.onclick = function(){ try{ localStorage.setItem('bc_rang_plus_tard', state.data.moisCle); }catch(e){} render(); toast('D\'accord : la proposition reviendra le mois prochain.'); };
+  var rgJamais = document.getElementById('rangJamais');
+  if(rgJamais) rgJamais.onclick = function(){ try{ localStorage.setItem('bc_rang_jamais', '1'); }catch(e){} render(); toast('Plus de proposition sur l\'écran Mois. Vous pouvez en demander une dans Détails → Catégories.'); };
+  var rgOuv = document.getElementById('rangOuvrir');
+  if(rgOuv) rgOuv.onclick = function(){ state.rangOuvert = true; state.rangSel = {}; state.rangNoms = {}; render(); var c = document.getElementById('rangCard'); if(c && c.scrollIntoView) c.scrollIntoView({block:'nearest'}); };
+  var rgFer = document.getElementById('rangFermer');
+  if(rgFer) rgFer.onclick = function(){ state.rangOuvert = false; render(); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rangoui]'), function(el){
+    el.onclick = function(){
+      var l = findItem('lignes', el.getAttribute('data-rangoui')); if(!l) return;
+      var cible = rangCibles()[rangMatch(l.label)]; if(!cible) return;
+      rangRanger(l, cible); state.posteOrder = null;
+      persist(true, ['lignes']); render();
+      toast('« '+escHtml(l.label)+' » est rangée dans « '+escHtml(groupeDe(l))+' ».', 'good');
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rangnon]'), function(el){
+    el.onclick = function(){ rangNonAjouter(['l:'+el.getAttribute('data-rangnon')]); render(); };
+  });
   var addBtn = document.getElementById('addRowBtn');
   if(addBtn) addBtn.onclick = function(){
     var id = nextId(state.data.lignes,'l');

@@ -1411,6 +1411,27 @@
   #postesTable tr.grp-form .num-input, #postesTable tr.grp-form .chip-select{font-size:16px; max-width:none; width:100%; text-align:left;}
   .rp-sous{font-style:normal; font-weight:400; color:var(--ink-2); font-size:13px;}
   .rp-sh{display:block; flex:1 1 100%; font-size:12.5px; color:var(--ink-2);}
+  .rang-card .hint-line{color:var(--ink-2);}
+  .rang-card .rang-intro{margin:0 0 10px; font-size:14.5px; line-height:1.45; color:var(--ink-2);}
+  .rang-in{margin:10px 0 14px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--card, #fff);}
+  .rang-in h4{margin:0 0 8px; font-size:16px; color:var(--ink);}
+  .rang-g{margin:0 0 10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface);}
+  .rang-titre{margin:0 0 6px; font-size:15px; color:var(--ink);}
+  .rang-titre em{font-style:normal; font-size:13px; color:var(--ink-2);}
+  .rang-nom{margin-bottom:6px;}
+  .rang-c{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:40px; font-size:15px; color:var(--ink); cursor:pointer;}
+  .rang-c span{flex:1 1 auto; min-width:0; overflow-wrap:anywhere;}
+  .rang-c em{font-style:normal; font-size:13px; color:var(--ink-2);}
+  .rang-g .hint-line{margin:6px 0 0; font-size:13px; color:var(--ink-2);}
+  .rang-btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;}
+  .rang-ouvrir{margin:8px 0 4px;}
+  .rang-ouvrir .btn-mini{min-height:40px; font-size:14px;}
+  #postesTable tr.rang-tr{display:block; padding:0; margin:-2px 0 10px; background:transparent; border:0; box-shadow:none; outline:0;}
+  #postesTable tr.rang-tr td{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:8px 10px; border:1px dashed var(--border); border-radius:10px; font-size:14px; color:var(--ink-2); background:var(--card, #fff);}
+  #postesTable tr.rang-tr td::before{content:none;}
+  #postesTable tr.rang-tr td > span:first-child{flex:1 1 auto; min-width:0;}
+  .rang-tr-b{display:flex; gap:6px;}
+  .rang-tr-b .btn-mini{min-height:36px; font-size:14px;}
   #postesTable tr.grp-form{margin-top:0;}
   #postesTable tr.grp-form td{display:block; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--card, #fff);}
   .grp-lbl{display:flex; flex-direction:column; gap:4px; font-size:13.5px; font-weight:600; color:var(--ink-2);}
@@ -1677,7 +1698,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "0ec6d6e2c1", BC_DATE = "30/12/2026", BC_BUILD = 1798623768;
+var BC_VERSION = "bc956ab282", BC_DATE = "30/12/2026", BC_BUILD = 1798625804;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -3860,7 +3881,7 @@ function pageSaisie(){
   /* le résumé rapide (15/12/2026, demande de l'utilisateur) */
   var t = totals();
   if(state.remplir) return remplirCard();   /* une page à part, sans rien d'autre : on se concentre sur les montants */
-  return demarrageCard() + pageCartes('saisie', [
+  return demarrageCard() + (rangAMontrer() ? rangementCard('mois') : '') + pageCartes('saisie', [
     ['solde', 'Comptes et reste à dépenser', function(){ return compteCard(t); }],
     ['sugg', 'Suggestions', function(){ return suggestionsCard(t); }],
     ['postes', 'Mes postes ce mois', postesMoisCard]
@@ -3958,6 +3979,8 @@ function prochainCard(){
 function normLib(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim(); }
 function suggestionPoste(label){
   var n = normLib(label); if(n.length<3) return null;
+  var memeNom = state.data.lignes.filter(function(l){ return l.type==='variable' && normLib(l.label)===n; })[0];
+  if(memeNom) return memeNom.id;
   var mot = n.split(' ')[0];
   var vars = {}; state.data.lignes.forEach(function(l){ if(l.type==='variable') vars[l.id] = true; });
   var exact = {}, debut = {};
@@ -5238,6 +5261,154 @@ function dansLigne(l, posteId){ return l.pseudo ? l.membres.some(function(m){ re
 function versEff(LE, posteId){ return LE.filter(function(l){ return dansLigne(l, posteId); })[0] || null; }
 function reelArch(reel, l){ return l.pseudo ? l.membres.reduce(function(s2, m){ return s2 + (reel[m.id]||0); }, 0) : (reel[l.id]||0); }
 function completerReel(reel, LE){ LE.forEach(function(l){ if(l.pseudo) reel[l.id] = reelArch(reel, l); }); return reel; }
+/* ---------- proposer un rangement en catégories principales (30/12/2026) ----------
+   Une liste de mots intégrée à l'appli : l'analyse se fait sur l'appareil, rien n'est envoyé ailleurs.
+   Ce ne sont que des propositions (un nom absent de la liste n'est pas reconnu, et la liste peut se tromper) :
+   rien ne change sans « Appliquer ». Aucune nouvelle donnée Firebase : on remplit l.groupe comme à la main. */
+var RANG_DICO = [
+  ['Logement', ['logement','loyer','maison','appartement','appart','habitation','syndic','charges locatives','charges','copropriete','credit immobilier','pret immobilier','taxe fonciere','taxe d habitation','assurance habitation','assurance maison','electricite','edf','engie','totalenergies','energie','ekwateur','octopus','gaz','chauffage','fioul','granules','bois de chauffage','eau','veolia','suez','travaux','bricolage','renovation','castorama','leroy merlin','brico','jardin','jardinage','meuble','meubles','ikea','conforama','canape','matelas','literie','electromenager','deco','decoration']],
+  ['Voiture et transports', ['voiture','auto','garage','pneu','pneus','vidange','controle technique','credit auto','credit voiture','leasing','loa','lld','essence','carburant','gasoil','gazole','diesel','plein','peage','peages','autoroute','parking','stationnement','assurance auto','assurance voiture','transport','transports','train','sncf','tgv','bus','metro','navigo','tram','taxi','uber','moto','scooter','velo','permis','lavage voiture','deplacement','deplacements','covoiturage','blablacar']],
+  ['Abonnements', ['abonnement','abonnements','abo','abos','netflix','disney','canal','prime video','amazon prime','streaming','deezer','spotify','apple music','youtube','icloud','google one','abonnement cloud','internet','box','fibre','adsl','telephone','portable','mobile','forfait','bouygues','orange','sfr','free','sosh','red by sfr','b and you','salle de sport','basic fit','fitness park','abonnement sport','playstation plus','game pass','presse','journal','magazine','tv','television']],
+  ['Assurances et banque', ['assurance','assurances','maif','macif','matmut','axa','allianz','groupama','mutuelle','prevoyance','banque','frais bancaire','frais bancaires','frais de banque','agios','carte bancaire','credit','credits','pret','prets','emprunt','remboursement credit']],
+  ['Impôts et taxes', ['impot','impots','impot sur le revenu','taxe','taxes','tresor public','amende','amendes','redevance']],
+  ['Vie courante', ['vie courante','quotidien','courses','supermarche','alimentation','nourriture','epicerie','marche','leclerc','carrefour','auchan','lidl','aldi','intermarche','super u','monoprix','franprix','picard','boulangerie','boucherie','hygiene','produits menagers','menage','pressing','laverie','vetement','vetements','habit','habits','habillement','chaussure','chaussures','kiabi','zara','tabac','cigarette','cigarettes','vape']],
+  ['Santé', ['sante','pharmacie','medicament','medicaments','medecin','docteur','dentiste','psy','psychologue','kine','osteo','osteopathe','ophtalmo','hopital','opticien','lunettes','lentilles','analyses','laboratoire']],
+  ['Loisirs et plaisirs', ['loisir','loisirs','plaisir','plaisirs','sortie','sorties','restaurant','restaurants','resto','restos','restau','fast food','mcdo','mcdonald','burger','kfc','pizza','uber eats','deliveroo','cafe','starbucks','bar','bars','apero','soiree','cinema','concert','spectacle','theatre','musee','jeux video','jeu video','jeux','playstation','xbox','nintendo','steam','hobby','sport','piscine','foot','tennis','yoga','vacances','voyage','voyages','avion','hotel','airbnb','sejour','week end','coiffeur','coiffure','beaute','esthetique','barbier','ongles','onglerie','manucure','maquillage','parfum','livre','livres','librairie','fnac','shopping','cadeau','cadeaux','noel','anniversaire','pmu','loto','fdj','paris sportifs','betclic','winamax']],
+  ['Enfants', ['enfant','enfants','bebe','creche','nounou','garde d enfant','garderie','periscolaire','centre aere','jouet','jouets','couches','ecole','scolarite','cantine','fournitures scolaires','argent de poche','babysitting','baby sitting']],
+  ['Animaux', ['animal','animaux','chien','chiens','chat','chats','veterinaire','veto','croquettes','toilettage','litiere']]
+];
+var RANG_FOURRE = ['divers','autre','autres','imprevu','imprevus','depenses diverses','autres depenses','divers et imprevus','divers imprevus','autre depense'];
+var RANG_N = null;
+function rangMatch(label){
+  if(!RANG_N) RANG_N = RANG_DICO.map(function(g){ return [g[0], g[1].map(normLib).filter(Boolean)]; });
+  var n = ' '+normLib(label)+' ', best = '', bl = 0;
+  if(n.trim().length<2) return '';
+  RANG_N.forEach(function(g){ g[1].forEach(function(m){
+    if(m.length<=bl) return;
+    /* mot entier ; un mot de 4 lettres ou plus peut aussi commencer un mot du nom (« jouet » trouve « jouets ») */
+    if(n.indexOf(' '+m+' ')>-1 || (m.length>=4 && n.indexOf(' '+m)>-1)){ best = g[0]; bl = m.length; }
+  }); });
+  return best;
+}
+function rangLire(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function rangNon(){ try{ var o = JSON.parse(rangLire('bc_rang_non')||'{}'); return (o && typeof o==='object') ? o : {}; }catch(e){ return {}; } }
+function rangNonAjouter(cles){ var o = rangNon(); cles.forEach(function(k){ o[k] = 1; }); try{ localStorage.setItem('bc_rang_non', JSON.stringify(o)); }catch(e){} }
+/* nom de la liste → catégorie principale déjà créée qui lui correspond (par son nom ou par ses sous-catégories) */
+function rangCibles(){
+  var votes = {}, out = {};
+  state.data.lignes.forEach(function(l){
+    var g = groupeDe(l); if(!g) return;
+    [[rangMatch(g), 3], [rangMatch(l.label), 1]].forEach(function(x){ if(!x[0]) return; var v = votes[x[0]] = votes[x[0]] || {}; v[g] = (v[g]||0) + x[1]; });
+  });
+  Object.keys(votes).forEach(function(D){ var best = '', bn = 0; Object.keys(votes[D]).forEach(function(g){ if(votes[D][g]>bn){ bn = votes[D][g]; best = g; } }); out[D] = best; });
+  return out;
+}
+function rangPropositions(){
+  var d = state.data, non = rangNon(), cib = rangCibles(), idx = {}, G = [];
+  d.lignes.forEach(function(l){
+    if(!groupable(l) || groupeDe(l) || non['l:'+l.id]) return;
+    var D = rangMatch(l.label); if(!D) return;
+    var nom = cib[D] || D, k = nom.toLowerCase();
+    if(!idx[k]){ idx[k] = {cle:k, nom:nom, existe:!!cib[D], ids:[]}; G.push(idx[k]); }
+    idx[k].ids.push(l.id);
+  });
+  /* une nouvelle catégorie principale pour une seule catégorie n'apporte rien */
+  G = G.filter(function(g){ return g.existe || g.ids.length>=2; });
+  /* nouvelles sous-catégories : la même dépense revient souvent dans une catégorie « fourre-tout » (Divers, Autre…) */
+  var S = [], fourre = {}, noms = {}, cpt = {};
+  d.lignes.forEach(function(l){ var m = normLib(l.label); noms[m] = 1; if(l.type==='variable' && RANG_FOURRE.indexOf(m)>-1) fourre[l.id] = l; });
+  if(Object.keys(fourre).length){
+    var voir = function(a){
+      if(!a || !fourre[a.posteId] || !((+a.montant||0)>0)) return;
+      var m = normLib(a.label); if(m.length<3 || noms[m] || RANG_FOURRE.indexOf(m)>-1) return;
+      var k = a.posteId+'|'+m, c = cpt[k] = cpt[k] || {posteId:a.posteId, cle:m, label:String(a.label||'').replace(/\s+/g,' ').trim(), n:0};
+      c.n++;
+    };
+    deps.docs.forEach(voir);
+    (state.history||[]).slice(0, 3).forEach(function(m){ ((m.snapshot||{}).achats||[]).forEach(voir); });
+    S = Object.keys(cpt).map(function(k){ return cpt[k]; })
+      .filter(function(c){ return c.n>=3 && !non['s:'+c.posteId+':'+c.cle]; })
+      .sort(function(a, b){ return b.n - a.n; }).slice(0, 4);
+  }
+  return {G:G, S:S};
+}
+/* sur l'écran Mois : après le premier mois clôturé, s'il y a de quoi ranger (et si on ne l'a pas écarté) */
+function rangAMontrer(){
+  if(!state.data || !(state.history||[]).length || rangLire('bc_rang_jamais')==='1' || rangLire('bc_rang_plus_tard')===state.data.moisCle) return false;
+  var libres = state.data.lignes.filter(function(l){ return groupable(l) && !groupeDe(l); }).length;
+  var P = rangPropositions();
+  return (libres>=6 && P.G.length>0) || P.S.length>0;
+}
+function rangementCard(lieu){
+  var P = rangPropositions(), sel = state.rangSel || {}, noms = state.rangNoms || {}, mois = lieu==='mois';
+  var h = '<div class="'+(mois ? 'card ' : '')+'rang-card'+(mois ? '' : ' rang-in')+'" id="rangCard">'+(mois ? '<h3>✨ Ranger mes catégories</h3>' : '<h4>✨ Proposition de rangement</h4>');
+  if(!P.G.length && !P.S.length){
+    return h + '<p class="hint-line">Pas de proposition pour l\'instant : l\'appli ne reconnaît pas d\'autre nom de catégorie à ranger. Vous pouvez toujours choisir la catégorie principale d\'une catégorie avec son « ⋯ ».</p>'+
+      '<div class="rang-btns"><button type="button" class="btn btn-ghost" id="rangFermer">Fermer</button></div></div>';
+  }
+  h += '<p class="rang-intro">Vos catégories peuvent être rangées dans des catégories principales : elles deviennent des sous-catégories et gardent leurs dépenses. '+
+    'Ces propositions viennent d\'une liste de mots, elles peuvent se tromper : décochez ce qui ne va pas. Rien ne change tant que vous n\'appuyez pas sur « Appliquer ».</p>';
+  P.G.forEach(function(g){
+    var nm = noms[g.cle]!=null ? noms[g.cle] : g.nom;
+    h += '<div class="rang-g" role="group" aria-label="'+escapeAttr(g.nom)+'">'+
+      (g.existe ? '<p class="rang-titre"><b>'+escHtml(g.nom)+'</b> <em>catégorie principale déjà créée</em></p>'
+                : '<label class="grp-lbl rang-nom">Nouvelle catégorie principale<input class="text-input" maxlength="40" data-rangnom="'+escapeAttr(g.cle)+'" value="'+escapeAttr(nm)+'"></label>');
+    g.ids.forEach(function(id){
+      var l = findItem('lignes', id); if(!l) return;
+      h += '<label class="rang-c"><input type="checkbox" class="chk" data-rangsel="l:'+id+'"'+(sel['l:'+id]===false ? '' : ' checked')+'><span>'+escHtml(l.label||'(sans nom)')+'</span><em>'+(l.type==='fixe' ? 'prélèvement' : 'courante')+'</em></label>';
+    });
+    h += '</div>';
+  });
+  if(P.S.length){
+    h += '<div class="rang-g" role="group" aria-label="Nouvelles sous-catégories"><p class="rang-titre"><b>Nouvelles sous-catégories</b> <em>d\'après vos dépenses</em></p>';
+    P.S.forEach(function(x){
+      var k = 's:'+x.posteId+':'+x.cle, src = findItem('lignes', x.posteId);
+      h += '<label class="rang-c"><input type="checkbox" class="chk" data-rangsel="'+escapeAttr(k)+'"'+(sel[k]===false ? '' : ' checked')+'><span>Créer « '+escHtml(x.label)+' »</span>'+
+        '<em>'+x.n+' dépenses « '+escHtml(x.label)+' » dans « '+escHtml(src ? src.label : '')+' » ces derniers mois</em></label>';
+    });
+    h += '<p class="hint-line">Les dépenses de ce mois y sont déplacées ; celles des mois clôturés ne changent pas.</p></div>';
+  }
+  h += '<div class="rang-btns"><button type="button" class="btn btn-primary" id="rangAppliquer">Appliquer</button>'+
+    (mois ? '<button type="button" class="btn btn-ghost" id="rangPlusTard">Pas maintenant</button><button type="button" class="btn btn-ghost" id="rangJamais">Ne plus proposer</button>'
+          : '<button type="button" class="btn btn-ghost" id="rangFermer">Fermer</button>')+'</div>';
+  if(mois) h += '<p class="hint-line">Vous pourrez aussi demander un rangement à tout moment : Détails → Catégories → « Proposer un rangement ».</p>';
+  return h + '</div>';
+}
+/* une catégorie qui rejoint une catégorie principale réglée en besoin / envie en prend le réglage */
+function rangRanger(l, nom){
+  ecrireGroupe(l, nom);
+  var rec = groupeDe(l) ? grpRec(state.data.groupes, groupeDe(l)) : null;
+  if(rec && (rec.dispensable===true || rec.dispensable===false)) l.dispensable = rec.dispensable;
+}
+function rangAppliquer(){
+  var P = rangPropositions(), sel = state.rangSel || {}, noms = state.rangNoms || {}, non = [], nG = 0, nC = 0, nS = 0;
+  P.G.forEach(function(g){
+    var nom = g.existe ? g.nom : nomGroupe(noms[g.cle]!=null ? noms[g.cle] : g.nom);
+    var pris = g.ids.filter(function(id){ if(sel['l:'+id]===false){ non.push('l:'+id); return false; } return true; });
+    if(!nom || !pris.length) return;
+    pris.forEach(function(id){ var l = findItem('lignes', id); if(l){ rangRanger(l, nom); nC++; } });
+    nG++;
+  });
+  P.S.forEach(function(x){
+    var k = 's:'+x.posteId+':'+x.cle;
+    if(sel[k]===false){ non.push(k); return; }
+    var src = findItem('lignes', x.posteId); if(!src) return;
+    var id = nextId(state.data.lignes, 'l'), lab = x.label.charAt(0).toUpperCase()+x.label.slice(1);
+    var nl = {id:id, label:avecLogo(lab, 'variable'), type:'variable', paiement:src.paiement||'carte', budget:0, reel:0, dispensable:!!src.dispensable};
+    if(groupeDe(src)) nl.groupe = groupeDe(src);
+    state.data.lignes.push(nl);
+    deps.docs.filter(function(a){ return a.posteId===x.posteId && normLib(a.label)===x.cle; }).forEach(function(a){ deps.edit(a.id, 'posteId', id, true); });
+    nS++;
+  });
+  if(non.length) rangNonAjouter(non);
+  if(!nC && !nS){ toast('Rien à appliquer : tout est décoché.'); return; }
+  try{ localStorage.setItem('bc_rang_plus_tard', state.data.moisCle); }catch(e){}
+  if(nG){ state.sortMode = 'groupe'; try{ localStorage.setItem('bc_sort', 'groupe'); }catch(e){} }
+  state.rangSel = {}; state.rangNoms = {}; state.rangOuvert = false; state.posteOrder = null;
+  persist(true, ['lignes']); render();
+  toast('✅ Rangement fait'+(nC ? ' : '+nC+' catégorie'+(nC>1?'s':'')+' dans '+nG+' catégorie'+(nG>1?'s':'')+' principale'+(nG>1?'s':'') : '')+
+    (nS ? (nC ? ', ' : ' : ')+nS+' nouvelle'+(nS>1?'s':'')+' sous-catégorie'+(nS>1?'s':'') : '')+'. Tout se modifie dans Détails → Catégories.', 'good');
+}
 function grpPlies(){ try{ return JSON.parse(localStorage.getItem('bc_grp_plies')||'{}') || {}; }catch(e){ return {}; } }
 function postesRows(list){
   var a = document.activeElement;
@@ -5271,6 +5442,7 @@ function postesCard(){
       .map(function(o){ return '<option value="'+o[0]+'" '+(state.sortMode===o[0]?'selected':'')+'>'+o[1]+'</option>'; }).join('')+
     '</select></label>';
   html += '</div>';
+  if(L.some(groupable)) html += state.rangOuvert ? rangementCard('details') : '<div class="rang-ouvrir"><button type="button" class="btn-mini" id="rangOuvrir">✨ Proposer un rangement</button></div>';
 
   var rows = postesRows(L.filter(function(l){ return state.filter==='all' || l.type===state.filter || (state.filter==='dispensable' && (l.type==='fixe' || l.type==='variable') && l.dispensable); }));
 
@@ -5278,7 +5450,7 @@ function postesCard(){
     html += '<div class="empty" style="padding:24px;"><div class="em">🗂️</div><p>Aucun poste ici.</p></div>';
   } else {
     html += '<div class="lignes-wrap"><table class="rows" id="postesTable"><thead><tr><th>Type</th><th>Poste</th><th>Nature</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Reste</th><th>Consommé</th><th>Catégorie principale</th><th></th></tr></thead><tbody>';
-    var parGrp = state.sortMode==='groupe', plies = parGrp ? grpPlies() : {}, grpCour = null, LEt = lesLignesEff();
+    var parGrp = state.sortMode==='groupe', plies = parGrp ? grpPlies() : {}, grpCour = null, LEt = lesLignesEff(), cibR = rangCibles(), nonR = rangNon();
     rows.forEach(function(l){
       if(parGrp){
         var gN = groupeDe(l);
@@ -5325,6 +5497,9 @@ function postesCard(){
       html += '<td data-l="Catégorie principale">'+(groupable(l) ? '<input class="text-input grp-input" list="grpListe" maxlength="40" autocomplete="off" data-groupe-for="'+l.id+'" value="'+escapeAttr(groupeDe(l))+'" placeholder="Aucune (ex. Loisirs)" aria-label="Catégorie principale de '+escapeAttr(l.label)+'">' : '')+'</td>';
       html += delPosteCell(l);
       html += '</tr>';
+      var cR = (groupable(l) && !groupeDe(l) && !nonR['l:'+l.id]) ? cibR[rangMatch(l.label)] : '';
+      if(cR) html += '<tr class="rang-tr"><td><span>💡 Ranger « '+escHtml(l.label)+' » dans « '+escHtml(cR)+' » ?</span>'+
+        '<span class="rang-tr-b"><button type="button" class="btn-mini" data-rangoui="'+l.id+'">Oui</button><button type="button" class="btn-mini" data-rangnon="'+l.id+'">Non merci</button></span></td></tr>';
     });
     html += '</tbody></table></div>';
     html += '<datalist id="grpListe">'+groupesListe().map(function(g){ return '<option value="'+escapeAttr(g)+'"></option>'; }).join('')+'</datalist>';
@@ -8131,6 +8306,34 @@ function wireEvents(){
     state.grpEdit = null; state.grpDefaire = null; state.posteOrder = null;
     persist(true, rec ? ['lignes', 'groupes'] : ['lignes']); render();
   };
+  /* proposer un rangement (30/12/2026) */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rangsel]'), function(el){
+    el.onchange = function(){ state.rangSel = state.rangSel || {}; state.rangSel[el.getAttribute('data-rangsel')] = el.checked; };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rangnom]'), function(el){
+    el.oninput = function(){ state.rangNoms = state.rangNoms || {}; state.rangNoms[el.getAttribute('data-rangnom')] = el.value; };
+  });
+  var rgOk = document.getElementById('rangAppliquer'); if(rgOk) rgOk.onclick = rangAppliquer;
+  var rgTard = document.getElementById('rangPlusTard');
+  if(rgTard) rgTard.onclick = function(){ try{ localStorage.setItem('bc_rang_plus_tard', state.data.moisCle); }catch(e){} render(); toast('D\'accord : la proposition reviendra le mois prochain.'); };
+  var rgJamais = document.getElementById('rangJamais');
+  if(rgJamais) rgJamais.onclick = function(){ try{ localStorage.setItem('bc_rang_jamais', '1'); }catch(e){} render(); toast('Plus de proposition sur l\'écran Mois. Vous pouvez en demander une dans Détails → Catégories.'); };
+  var rgOuv = document.getElementById('rangOuvrir');
+  if(rgOuv) rgOuv.onclick = function(){ state.rangOuvert = true; state.rangSel = {}; state.rangNoms = {}; render(); var c = document.getElementById('rangCard'); if(c && c.scrollIntoView) c.scrollIntoView({block:'nearest'}); };
+  var rgFer = document.getElementById('rangFermer');
+  if(rgFer) rgFer.onclick = function(){ state.rangOuvert = false; render(); };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rangoui]'), function(el){
+    el.onclick = function(){
+      var l = findItem('lignes', el.getAttribute('data-rangoui')); if(!l) return;
+      var cible = rangCibles()[rangMatch(l.label)]; if(!cible) return;
+      rangRanger(l, cible); state.posteOrder = null;
+      persist(true, ['lignes']); render();
+      toast('« '+escHtml(l.label)+' » est rangée dans « '+escHtml(groupeDe(l))+' ».', 'good');
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rangnon]'), function(el){
+    el.onclick = function(){ rangNonAjouter(['l:'+el.getAttribute('data-rangnon')]); render(); };
+  });
   var addBtn = document.getElementById('addRowBtn');
   if(addBtn) addBtn.onclick = function(){
     var id = nextId(state.data.lignes,'l');
