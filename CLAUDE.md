@@ -55,7 +55,7 @@
 - **Mise à jour des téléphones** : toujours le bandeau, chaque personne appuie elle-même ; jamais de rechargement automatique.
 - **Ne pas retirer le tri et les filtres** des catégories (onglet Détails).
 - **Catégories principales** : quand l'une a un prévu, ses sous-catégories courantes forment une enveloppe (prévu − prélèvements qu'elle contient) et leur prévu devient indicatif ; tous les calculs passent par `lignesEff()` (lignes calculées jamais enregistrées). Besoin / envie se règle par catégorie principale ; le choix par dépense est dans les fonctions avancées.
-- **Propositions de rangement** : une liste de mots intégrée (`RANG_DICO`), calculée sur l'appareil ; jamais d'IA en ligne ni d'envoi de données ; rien ne change sans « Appliquer » ; dire honnêtement qu'un nom absent de la liste n'est pas reconnu.
+- **Propositions de rangement** : une liste de mots intégrée (`RANG_DICO`), calculée sur l'appareil ; jamais d'IA en ligne ni d'envoi de données ; rien ne change sans « Appliquer » ; dire honnêtement qu'un nom absent de la liste n'est pas reconnu. La santé est rangée dans « Vie courante » (choix de l'utilisateur).
 - Limites à dire honnêtement : pas de lien avec la banque ; pas de test possible sur un vrai iPhone ; je ne vois pas les écrans Firebase ou GitHub de l'utilisateur.
 
 ## Où on en est
