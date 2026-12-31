@@ -75,12 +75,32 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   const vH = await p.$$eval('#qaRembDe option', x => (x.find(o => /Dr Martin/.test(o.textContent)) || {}).value);
   await p.selectOption('#qaRembDe', vH); await p.waitForTimeout(300);
   verif('choisir « Dr Martin » (novembre) met la catégorie Pharmacie', (await p.$eval('#qaPoste', e => e.value)) === 'l6');
-  verif('… et écrit « Dépense du 20/11 » dans les détails (modifiable)', (await p.inputValue('#qaLabel')) === 'Dépense du 20/11');
-  await p.fill('#qaLabel', 'Mutuelle pour le Dr Martin'); await p.fill('#qaMontant', '35'); await p.click('#qaAdd'); await p.waitForTimeout(400);
+  verif('… sans rien écrire dans les détails', (await p.inputValue('#qaLabel')) === '');
+  await p.fill('#qaLabel', 'Mutuelle'); await p.fill('#qaMontant', '35'); await p.click('#qaAdd'); await p.waitForTimeout(400);
   docs = await p.evaluate(() => JSON.parse(JSON.stringify(window.__store.docs)));
   nv = Object.keys(docs).filter(k => k.startsWith('depenses/')).map(k => docs[k]).find(a => a.montant === -35);
-  verif('le remboursement est enregistré dans Pharmacie, avec les détails tapés, sans nouveau champ', !!nv && nv.posteId === 'l6' && nv.label === 'Mutuelle pour le Dr Martin' && !('rembDe' in nv), JSON.stringify(nv));
+  verif('le remboursement est enregistré dans Pharmacie, lié à la dépense de novembre', !!nv && nv.posteId === 'l6' && nv.label === 'Mutuelle' && nv.rembDe && nv.rembDe.id === 'h1' && nv.rembDe.mois === '2026-11', JSON.stringify(nv));
   verif('le choix est remis à zéro pour la saisie suivante', (await p.$eval('#qaRembDe', e => e.value)) === '');
+  /* lien vers une dépense de ce mois : « remboursé » et « reste à votre charge » */
+  const vC = await p.$$eval('#qaRembDe option', x => (x.find(o => /Manucure/.test(o.textContent)) || {}).value);
+  await p.selectOption('#qaRembDe', vC); await p.fill('#qaMontant', '15'); await p.click('#qaAdd'); await p.waitForTimeout(400);
+  await p.evaluate(() => { state.tab = 'details'; render(); }); await p.waitForTimeout(300);
+  const tx = await p.$$eval('.dep-lbl', x => x.map(e => e.textContent));
+  verif('liste : la dépense affiche « remboursé 15,00 € »', tx.some(t => /^Ongles.*remboursé 15,00.*Manucure/.test(t.replace(/[\u202f\u00a0]/g, ' '))), tx.join(' ; '));
+  verif('liste : le remboursement dit de quelle dépense il vient', tx.some(t => /Remboursement de la dépense du 20\/11 \(Dr Martin\)/.test(t)) && tx.some(t => /Remboursement de la dépense du 03\/12 \(Manucure\)/.test(t)), tx.join(' ; '));
+  await p.evaluate(() => { state.depOpen = 'a1'; render(); }); await p.waitForTimeout(200);
+  verif('dépense ouverte : « Reste à votre charge : 30,00 € »', /Reste à votre charge : 30,00/.test((await p.$eval('.de-rembinfo', e => e.textContent)).replace(/[\u202f\u00a0]/g, ' ')));
+  /* changer ou retirer le lien d'un remboursement déjà noté */
+  const idR = Object.keys(docs).filter(k => k.startsWith('depenses/')).find(k => docs[k].montant === -35).slice(9);
+  await p.evaluate(id => { state.depOpen = id; render(); }, idR); await p.waitForTimeout(200);
+  verif('remboursement ouvert : « De quelle dépense ? » montre la dépense liée', (await p.$eval('[data-arembde]', e => e.value)) === 'h:2026-11:h1');
+  await p.selectOption('[data-arembde]', ''); await p.waitForTimeout(400);
+  docs = await p.evaluate(() => JSON.parse(JSON.stringify(window.__store.docs)));
+  verif('« aucune » retire le lien (null), le reste ne change pas', docs['depenses/' + idR].rembDe === null && docs['depenses/' + idR].montant === -35 && docs['depenses/' + idR].posteId === 'l6');
+  await p.selectOption('[data-arembde]', 'c:a2'); await p.waitForTimeout(400);
+  docs = await p.evaluate(() => JSON.parse(JSON.stringify(window.__store.docs)));
+  verif('lier à « Coiffeur » : lien et catégorie suivent', docs['depenses/' + idR].rembDe.id === 'a2' && docs['depenses/' + idR].posteId === 'l4', JSON.stringify(docs['depenses/' + idR]));
+  await p.evaluate(() => { state.tab = 'ajout'; render(); }); await p.waitForTimeout(200);
   /* doublon possible sans détails */
   await p.evaluate(() => { state.addMode = 'carte'; state.draft = null; render(); }); await p.waitForTimeout(200);
   for(let i = 0; i < 2; i++){ await p.selectOption('#qaPoste', 'l5'); await p.fill('#qaMontant', '8,50'); await p.click('#qaAdd'); await p.waitForTimeout(300); }
