@@ -839,7 +839,9 @@ ICONES = ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable
 MANIFESTE = {
     'name': 'Budget (essai)' if ESSAI else 'Budget',
     'short_name': 'Budget essai' if ESSAI else 'Budget',
-    'lang': 'fr', 'start_url': './', 'scope': './', 'id': './',
+    # id = le dossier de l'appli, écrit en entier : Chrome lit un id relatif à partir de la RACINE du site
+    # (« ./ » donnait https://outilsmalins.github.io/, le même id que l'appli des factures → Chrome les confondait).
+    'lang': 'fr', 'start_url': './', 'scope': './', 'id': '/Budget/essai/' if ESSAI else '/Budget/',
     'display': 'standalone', 'background_color': '#e7eafc', 'theme_color': '#2a78d6',
     'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},
               {'src': 'icon-512.png', 'sizes': '512x512', 'type': 'image/png'},
