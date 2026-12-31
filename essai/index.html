@@ -1843,7 +1843,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "03052f4879", BC_DATE = "31/12/2026", BC_BUILD = 1798718898;
+var BC_VERSION = "0364c1afe9", BC_DATE = "31/12/2026", BC_BUILD = 1798735488;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -5208,14 +5208,17 @@ function epargneAjoutCard(){
   if(!E.length) return '<div class="card"><h3>Épargne</h3><p class="hint-line" style="margin-top:0;">Ajoutez d\'abord un livret ou un placement dans l\'onglet Épargne.</p></div>';
   var dv = state.draftVersement || (state.draftVersement = {date:todayISO(), montant:'', epId:E[0].id, source:'compte'});
   var h = '<div class="card"><h3>Versement d\'épargne '+aideBtn('epajout')+'</h3>';
-  h += aideTxt('epajout', 'L\'argent passe d\'un compte vers un livret ou un placement. Pour reprendre de l\'argent de l\'épargne vers un compte, utilisez « Virement ».');
+  h += aideTxt('epajout', 'L\'argent passe d\'un compte vers un livret ou un placement. Intérêts reçus sur un livret : choisissez « 💰 Intérêts de la banque » dans « Depuis ». Pour reprendre de l\'argent de l\'épargne vers un compte, utilisez « Virement ».');
   h += '<div class="quick-add qa-v">';
   h += '<input type="date" class="text-input qa-date" id="vDate" value="'+escapeAttr(dv.date)+'">';
   h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="vMontant" value="'+escapeAttr(dv.montant)+'" placeholder="Montant">';
   h += '<select class="chip-select" id="vPlacement">'+placementOptions(dv.epId)+'</select>';
-  h += '<label class="qa-cpt"><span>Depuis</span><select class="chip-select" id="vSource">'+compteOptions(cptOk(dv.source))+'</select></label>';
+  var vInt = dv.source==='__interets__';
+  h += '<label class="qa-cpt"><span>Depuis</span><select class="chip-select" id="vSource">'+compteOptions(vInt ? '' : cptOk(dv.source))+'<option value="__interets__"'+(vInt?' selected':'')+'>💰 Intérêts de la banque</option></select></label>';
   h += '<button class="btn btn-primary" id="vAdd">Ajouter</button>';
-  h += '</div></div>';
+  h += '</div>';
+  if(vInt) h += '<p class="hint-line">Les intérêts s\'ajoutent au solde du livret. Ils ne sortent d\'aucun compte et ne comptent pas dans « Versé ce mois ».</p>';
+  h += '</div>';
   return h;
 }
 /* ---------- onglet Mois : pour voir où on en est ---------- */
@@ -6531,6 +6534,8 @@ function placementsCard(cat){
         if((+e.objectif||0) > 0) h += '<label><span>Objectif pour</span><select class="chip-select" data-eobjdate="'+e.id+'">'+objDateOptions(e.objectifDate||'')+'</select></label>';
         h += '<label><span>Type</span><select class="chip-select" data-ekind="'+e.id+'">'+kindOptions(e.kind, cat)+'</select></label>';
         h += '<div class="pl-info"><span>'+(inv?'Investi ce mois':'Versé ce mois')+'</span><b>'+(verse>=0?'':'−')+eur(Math.abs(verse))+'</b></div>';
+        var gn = inv ? null : epGain(e);
+        if(gn!=null && Math.abs(gn) > 0.004) h += '<div class="pl-info"><span>Intérêts et corrections ce mois</span><b>'+(gn>=0?'+':'−')+eur(Math.abs(gn))+'</b></div>';
         if(dernier && isSet(inv ? dernier.investi : dernier.valeur)) h += '<div class="pl-info"><span>Fin '+escHtml(moisCourt(dernier.mois))+'</span><b>'+eur(+(inv ? dernier.investi : dernier.valeur))+'</b></div>';
         h += '<div class="pl-act"><button class="btn-mini" data-del="'+key+'">🗑 Supprimer</button><button class="btn-mini btn-ok" data-epopen="'+e.id+'">OK</button></div>';
         h += '</div>';
@@ -8285,13 +8290,28 @@ function wireEvents(){
     var el = document.getElementById(id);
     if(el) el[el.tagName==='SELECT'?'onchange':'oninput'] = function(){ dv[key] = el.value; };
   }
-  bindV('vDate','date'); bindV('vMontant','montant'); bindV('vPlacement','epId'); bindV('vSource','source');
+  bindV('vDate','date'); bindV('vMontant','montant'); bindV('vPlacement','epId');
+  var vSrcEl = document.getElementById('vSource');
+  if(vSrcEl) vSrcEl.onchange = function(){ var a = (dv.source==='__interets__') !== (vSrcEl.value==='__interets__'); dv.source = vSrcEl.value; if(a) render(); };
   function addVersement(){
     var montant = parseAmount(dv.montant);
     var ep = state.data.epargnes.find(function(e){ return e.id===dv.epId; }) || state.data.epargnes[0];
     if(!montant || !ep){
       var mEl = document.getElementById('vMontant');
       if(mEl){ mEl.focus(); mEl.classList.add('field-error'); }
+      return;
+    }
+    if(dv.source==='__interets__'){
+      /* intérêts (31/12/2026) : même mécanisme que « corriger le solde » (finOverride), aucun nouveau champ ;
+         ils ne sortent d'aucun compte et ne sont pas un versement */
+      if(montant < 0){ toast('Les intérêts se notent avec un montant positif.', 'bad'); return; }
+      if(catOf(ep)==='invest'){ toast('Pour un investissement, notez plutôt sa valeur dans l\'onglet Épargne. Les intérêts se notent ici sur un livret.', 'bad'); return; }
+      var avant = epFin(ep) || 0;
+      ep.finOverride = Math.round((avant + montant)*100)/100; ep.verseAuMoment = epVerse(ep); ep.valeurDate = todayISO();
+      persist(true, ['epargnes']);
+      state.draftVersement = {date: dv.date||todayISO(), montant:'', epId: ep.id, source: '__interets__'};
+      render();
+      toast('💰 '+eur(montant)+' d\'intérêts ajoutés à « '+escHtml(ep.label||'Sans nom')+' ». Solde : '+eur(epFin(ep))+'.', 'good');
       return;
     }
     var src = cptOk(dv.source), dvs = devDe(src), ov = {date: dv.date||todayISO(), epId: ep.id, montant: montant, source: src};
