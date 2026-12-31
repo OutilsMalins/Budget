@@ -1410,11 +1410,37 @@
   #postesTable td[data-l="Ranger dans"] .grp-sel{flex:1 1 100%; min-width:0; max-width:100%; min-height:44px; font-size:16px;}
   #postesTable .grp-nouv{display:flex; flex:1 1 100%; gap:6px; align-items:center; min-width:0;}
   #postesTable .grp-nouv .grp-input, #postesTable td[data-l="Ranger dans"] .grp-input{min-height:44px; font-size:16px;}
-  #postesTable tr.grp-ajout-tr{display:block; padding:0; margin:-2px 0 12px; background:transparent; border:0; box-shadow:none; outline:0;}
-  #postesTable tr.grp-ajout-tr td{display:block; padding:0; border:0;}
-  #postesTable tr.grp-ajout-tr td::before{content:none;}
   .cat-haut{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:10px 0 4px;}
-  .cat-aide{margin:4px 0 10px;}
+  /* « Mes catégories » (31/12/2026) */
+  .mc-entree{display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; min-height:56px; margin:0 0 14px; padding:12px 16px; text-align:left;
+    background:var(--card); color:var(--ink); border:1.5px solid var(--accent); border-radius:14px; font:inherit; cursor:pointer;}
+  .mc-entree-t{font-weight:700; font-size:17px; color:var(--accent);}
+  .mc-entree-s{font-size:14px; color:var(--ink-muted);}
+  .mescat .mc-top{display:flex; align-items:center; gap:12px; margin-bottom:6px;}
+  .mescat .mc-top h2{margin:0; font-size:22px;}
+  .mescat .mc-retour{min-height:44px; padding:0 14px;}
+  .mc-g{border:1px solid var(--line); border-radius:12px; margin:14px 0; overflow:hidden; background:var(--surface);}
+  .mc-gh{display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid var(--line); background:var(--card);}
+  .mc-gh .text-input, .mc-s .text-input, .mc-form .text-input{flex:1 1 auto; min-width:0; min-height:44px; font-size:16px;}
+  .mc-gh .text-input{font-weight:700;}
+  .mc-gh-sans{font-weight:700; color:var(--ink); padding:10px 4px; flex:1;}
+  .mescat .hint-line{color:var(--ink);}
+  .mc-s{display:flex; align-items:center; gap:6px; padding:8px 8px 8px 18px; border-bottom:1px solid var(--line);}
+  .mc-s .mc-nomw{display:flex; flex:1 1 auto; min-width:0;}
+  .mc-s .mc-nomw .text-input{width:100%;}
+  .mc-dep{min-height:44px; font-size:16px; max-width:100%; border:1px solid var(--border); border-radius:10px; background:var(--card); color:var(--ink); padding:0 6px;}
+  .mc-s .mc-dep{flex:0 0 auto; width:118px; font-size:16px;}
+  .mc-s .mc-del, .mc-gh .mc-del{flex:0 0 auto;}
+  .mc-gh .text-input{width:auto;}
+  .mc-tag{font-size:14px; color:var(--ink);}
+  .mc-del{min-width:44px; min-height:44px; border:1px solid var(--border); border-radius:10px; background:var(--card); color:var(--critical); font-size:18px; cursor:pointer;}
+  .mc-conf, .mc-form{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; background:var(--card); border-bottom:1px solid var(--line);}
+  .mc-conf span{flex:1 1 100%;}
+  .mc-conf .btn-mini, .mc-form .btn-mini, .mc-form .btn{min-height:44px; min-width:56px;}
+  .mc-form label{flex:1 1 100%; font-size:15px; color:var(--ink);}
+  .mc-ajout{display:block; min-height:44px; margin:2px 0; padding:0 22px; background:none; border:0; color:var(--ink); font:inherit; font-weight:700; cursor:pointer; text-align:left; text-decoration:underline; text-underline-offset:3px;}
+  .mc-nouv-grp{width:100%; min-height:48px; margin-top:4px;}
+  .mc-note{margin-top:12px;}
   .pm-gerer{margin-top:8px; font-size:14px;}
   #postesTable tr.grp-tete, #postesTable tr.grp-form{display:block; padding:0; margin:14px 0 6px; background:transparent; border:0; box-shadow:none; outline:0;}
   #postesTable tr.grp-tete td{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:8px 4px 6px; border:0; border-bottom:2px solid var(--accent);}
@@ -2251,8 +2277,11 @@ function garderBrouillon(){
 function reprendreBrouillon(){
   try{
     var o = JSON.parse(localStorage.getItem(BROUILLON_KEY) || 'null');
+    if(!o) return null;
+    /* 31/12/2026 : budget pas encore chargé (ou d'un autre mois) : on garde le brouillon pour plus tard au lieu de le jeter */
+    if(o.d && Date.now() - (+o.t||0) <= 12*3600*1000 && (!state.data || o.mois !== state.data.moisCle)) return null;
     localStorage.removeItem(BROUILLON_KEY);
-    if(!o || !o.d || Date.now() - (+o.t||0) > 12*3600*1000 || o.mois !== state.data.moisCle) return null;
+    if(!o.d || Date.now() - (+o.t||0) > 12*3600*1000) return null;
     var d = o.d, out = {date: d.date || todayISO(), label: String(d.label||''), montant: String(d.montant||''), sens: d.sens==='remb' ? 'remb' : 'dep',
       nature: d.nature || '', posteManuel: !!d.posteManuel, chqNum: d.chqNum || '', rembPar: d.rembPar};
     out.posteId = (state.data.lignes||[]).some(function(l){ return l.id===d.posteId; }) ? d.posteId : defaultPosteId();
@@ -3360,6 +3389,8 @@ function pageSaisie(){
   ]);
 }
 function pageDetails(){
+  /* 31/12/2026 : un seul endroit pour ajouter, renommer, déplacer et supprimer les catégories */
+  if(state.mesCat) return mesCategoriesHtml();
   var d = state.data, t = totals(), nk = nextKey(d.moisCle);
   var pp = (d.prochain||{})[nk], aPlan = planAValeur(pp);
   var L = [
@@ -3375,7 +3406,7 @@ function pageDetails(){
   /* prévisionnel du mois prochain : toujours disponible ici (21/12/2026 : « commencer dès que j'en ai envie »),
      et toujours proposé au moment de clôturer */
   L.push(['prochain', 'Préparer le mois prochain', function(){ return plier('prochain', prochainCard(), aPlan ? 'commencé' : ''); }]);
-  return pageCartes('details', L);
+  return '<button type="button" class="mc-entree" id="mcOuvrir"><span class="mc-entree-t">🗂️ Mes catégories</span><span class="mc-entree-s">Ajouter, renommer, déplacer ou supprimer</span></button>' + pageCartes('details', L);
 }
 /* Transforme une carte « <div class="card"><h3>titre</h3>contenu</div> » en carte repliable :
    on ne voit que le titre et le total ; la flèche déroule le contenu. */
@@ -3783,7 +3814,7 @@ function allerVers(k){
   if(k==='salaire'){ onglet('details'); state.sec.cocherRev = true; render(); voir('[data-cw="cocher"]'); return; }
   if(k==='corriger'){ onglet('details'); state.sec.deplist = true; state.payFilter = 'all'; state.depQ = ''; render(); voir('[data-cw="depenses"]'); return; }
   if(k==='compte' || k==='solde'){ onglet('details'); state.sec['b-cpts'] = true; if(k==='solde') state.cptOpen = 'compte'; render(); voir(k==='solde' ? '[data-cptopen="compte"]' : '[data-cw="cpts"]', k==='solde'); return; }
-  if(k==='categories'){ onglet('details'); state.sec['b-postes'] = true; state.filter = 'all'; render(); voir('[data-cw="postes"]'); return; }
+  if(k==='categories'){ onglet('details'); state.mesCat = true; state.mcAjout = null; state.mcSuppr = null; state.mcNouvPour = null; render(); window.scrollTo(0,0); return; }
   if(k==='ranger'){ onglet('details'); state.sec['b-postes'] = true; state.rangOuvert = true; state.rangSel = {}; state.rangNoms = {}; render(); voir(document.getElementById('rangCard') ? '#rangCard' : '[data-cw="postes"]'); return; }
   if(k==='prochain'){ onglet('details'); state.sec['b-prochain'] = true; render(); voir('[data-cw="prochain"]'); return; }
   if(k==='objectif'){ onglet('epargne'); if(!objectifsListe().length) state.objForm = objFormNeuf(); render(); voir('#objCard'); return; }
@@ -3809,7 +3840,7 @@ function aideCfQuestions(){
     ['salaire', 'Cocher mon salaire et mes prélèvements', 'Détails → Revenus et prélèvements : cochez un revenu quand il arrive, un prélèvement quand il passe. Si vous notez le jour du mois, l\'appli les coche toute seule ce jour-là (Réglages → Automatismes).', 'Y aller'],
     ['compte', 'Ajouter un compte (autre banque, espèces, compte en francs suisses…)', 'Détails → Mes comptes → « + Ajouter un compte ». Chaque compte a son solde et sa devise.', 'Mes comptes'],
     ['objectif', 'Épargner pour un projet', 'Épargne → Mon objectif : le montant et la date. L\'appli divise ce qu\'il manque par le nombre de mois et affiche le montant à mettre de côté chaque mois.', 'Mon objectif'],
-    ['categories', 'Ajouter, renommer ou déplacer une catégorie', 'Détails → Catégories : « ＋ Ajouter une catégorie » en haut de la liste. Pour la renommer, touchez son nom. Pour la mettre dans une catégorie principale, ou la changer de catégorie principale : « ⋯ » puis « Ranger dans ». Avec « Trier : Par catégorie principale », chaque catégorie principale a « ＋ Ajouter ici », et son « ⋯ » permet de la renommer.', 'Gérer mes catégories'],
+    ['categories', 'Ajouter, renommer, déplacer ou supprimer une catégorie', 'Tout se fait dans Détails → « 🗂️ Mes catégories » (le bouton tout en haut) : ajouter une catégorie principale ou une sous-catégorie, renommer (touchez le nom), déplacer vers une autre catégorie principale, ou supprimer (🗑).', 'Gérer mes catégories'],
     ['ranger', 'Ranger mes catégories', 'Détails → Catégories → « Proposer un rangement » : l\'appli propose des catégories principales (Logement, Voiture…). Rien ne change sans « Appliquer ». Vous pouvez aussi choisir la catégorie principale dans la fiche d\'une catégorie (⋯).', 'Ranger'],
     ['prochain', 'Préparer le mois prochain', 'Détails → Préparer le mois prochain : changez les montants prévus sans toucher au mois en cours. Ils s\'appliqueront à la clôture.', 'Préparer'],
     ['cloturer', 'Terminer le mois', 'À la fin du mois : Bilan → « Clôturer ». Le mois est rangé dans l\'historique et le suivant démarre avec vos montants prévus et vos soldes. Une erreur ? Le dernier mois clôturé peut être rouvert (Bilan → Historique des mois).', 'Aller au Bilan']
@@ -5208,6 +5239,75 @@ function rangAppliquer(){
     (nS ? (nC ? ', ' : ' : ')+nS+' nouvelle'+(nS>1?'s':'')+' sous-catégorie'+(nS>1?'s':'') : '')+'. Tout se modifie dans Détails → Catégories.', 'good');
 }
 function grpPlies(){ try{ return JSON.parse(localStorage.getItem('bc_grp_plies')||'{}') || {}; }catch(e){ return {}; } }
+/* ===== « Mes catégories » (31/12/2026) : un seul endroit pour ajouter, renommer, déplacer et supprimer =====
+   Même donnée qu'avant : lignes[].groupe (nom de la catégorie principale) et groupes[] (prévu, besoin/envie). */
+function mcMemeGroupe(a, b){ return String(a||'').toLowerCase()===String(b||'').toLowerCase(); }
+function mcLigneHtml(l, G){
+  var key = 'l:'+l.id, nom = l.label || 'Sans nom', cur = groupeDe(l), h = '';
+  h += '<div class="mc-s" data-mcrow="'+escapeAttr(l.id)+'"><span class="mc-nomw"><input class="text-input" data-mclabel="'+escapeAttr(l.id)+'" value="'+escapeAttr(l.label||'')+'" placeholder="Nom de la catégorie" aria-label="Nom de la catégorie (touchez pour renommer)"></span>';
+  if(groupable(l)){
+    h += '<select class="mc-dep" data-mcdep="'+escapeAttr(l.id)+'" aria-label="Déplacer « '+escapeAttr(nom)+' » vers"><option value="" selected>Déplacer…</option>'+
+      G.filter(function(g){ return !mcMemeGroupe(g, cur); }).map(function(g){ return '<option value="'+escapeAttr(g)+'">Vers « '+escHtml(g)+' »</option>'; }).join('')+
+      (cur ? '<option value="__aucune__">Vers « Sans catégorie principale »</option>' : '')+
+      '<option value="__nouveau__">＋ Nouvelle catégorie principale</option></select>';
+  } else {
+    h += '<span class="mc-tag">'+(l.type==='invest' ? 'Investissement' : 'Épargne')+'</span>';
+  }
+  h += '<button type="button" class="mc-del" data-del="'+escapeAttr(key)+'" aria-label="Supprimer « '+escapeAttr(nom)+' »">🗑</button></div>';
+  if(state.armedDelete===key){
+    var ds = deps.docs.filter(function(a){ return a.posteId===l.id; });
+    h += '<div class="mc-conf"><span>Supprimer « '+escHtml(nom)+' » ?';
+    if(ds.length){
+      var tot = ds.reduce(function(s2, a){ return s2 + (+a.montant||0); }, 0);
+      var autres = state.data.lignes.filter(function(x){ return x.id!==l.id && (x.type==='variable' || x.type==='fixe'); });
+      var defaut = autres.find(function(x){ return normLib(x.label)==='autre' || normLib(x.label).indexOf('autre')===0; });
+      h += ' '+ds.length+' dépense'+(ds.length>1?'s':'')+' de ce mois ('+eur(tot)+') '+(ds.length>1?'sont rangées':'est rangée')+' dedans. Les déplacer vers :</span>'+
+        '<select class="mc-dep" id="delPosteVers" aria-label="Déplacer les dépenses vers"><option value="">Les laisser sans catégorie</option>'+
+        autres.map(function(x){ return '<option value="'+escapeAttr(x.id)+'"'+(defaut && defaut.id===x.id ? ' selected' : '')+'>'+escHtml(x.label||'Sans nom')+'</option>'; }).join('')+'</select>';
+    } else h += '</span>';
+    h += '<button type="button" class="btn-mini danger" data-delok="'+escapeAttr(key)+'">Oui, supprimer</button><button type="button" class="btn-mini" data-delno="1">Non</button></div>';
+  }
+  if(state.mcNouvPour===l.id){
+    h += '<div class="mc-form"><label for="mcNouvNom">Nom de la nouvelle catégorie principale pour « '+escHtml(nom)+' »</label>'+
+      '<input class="text-input" id="mcNouvNom" placeholder="ex. Loisirs" maxlength="40"><button type="button" class="btn btn-primary btn-sm" id="mcNouvOk">OK</button><button type="button" class="btn-mini" data-mcnon="1">Annuler</button></div>';
+  }
+  return h;
+}
+function mcAjoutForm(quoi){
+  return '<div class="mc-form"><label for="mcAjoutNom">'+quoi+'</label><input class="text-input" id="mcAjoutNom" placeholder="ex. Cinéma" maxlength="60">'+
+    '<button type="button" class="btn btn-primary btn-sm" id="mcAjoutOk">Ajouter</button><button type="button" class="btn-mini" data-mcnon="1">Annuler</button></div>';
+}
+function mesCategoriesHtml(){
+  var L = state.data.lignes || [], G = groupesListe(), h = '';
+  h += '<div class="card mescat"><div class="mc-top"><button type="button" class="btn-mini mc-retour" id="mcRetour">‹ Retour</button><h2>Mes catégories</h2></div>';
+  h += '<p class="hint-line">Tout se fait ici : ajouter, renommer (touchez le nom), déplacer ou supprimer. Les montants prévus ne changent pas.</p>';
+  G.forEach(function(g){
+    var subs = L.filter(function(l){ return mcMemeGroupe(groupeDe(l), g); });
+    h += '<section class="mc-g" data-mcg="'+escapeAttr(g)+'"><div class="mc-gh"><input class="text-input" data-mcgnom="'+escapeAttr(g)+'" value="'+escapeAttr(g)+'" maxlength="40" aria-label="Nom de la catégorie principale (touchez pour renommer)">'+
+      '<button type="button" class="mc-del" data-mcgsup="'+escapeAttr(g)+'" aria-label="Supprimer la catégorie principale « '+escapeAttr(g)+' »">🗑</button></div>';
+    if(state.mcSuppr==='g:'+g){
+      h += '<div class="mc-conf"><span>Supprimer la catégorie principale « '+escHtml(g)+' » ? '+(subs.length>1 ? 'Ses '+subs.length+' sous-catégories restent' : 'Sa sous-catégorie reste')+
+        ', avec leurs dépenses, dans « Sans catégorie principale ».</span><button type="button" class="btn-mini danger" data-mcgsupok="'+escapeAttr(g)+'">Oui, supprimer</button><button type="button" class="btn-mini" data-mcnon="1">Non</button></div>';
+    }
+    subs.forEach(function(l){ h += mcLigneHtml(l, G); });
+    h += state.mcAjout===g ? mcAjoutForm('Nom de la nouvelle sous-catégorie dans « '+escHtml(g)+' »') :
+      '<button type="button" class="mc-ajout" data-mcajout="'+escapeAttr(g)+'">＋ Ajouter une sous-catégorie</button>';
+    h += '</section>';
+  });
+  var sans = L.filter(function(l){ return !groupeDe(l); });
+  h += '<section class="mc-g mc-sans"><div class="mc-gh"><span class="mc-gh-sans">'+(G.length ? 'Sans catégorie principale' : 'Mes catégories')+'</span></div>';
+  sans.forEach(function(l){ h += mcLigneHtml(l, G); });
+  h += state.mcAjout==='__sans__' ? mcAjoutForm('Nom de la nouvelle catégorie') :
+    '<button type="button" class="mc-ajout" data-mcajout="__sans__">＋ Ajouter une catégorie</button>';
+  h += '</section>';
+  if(state.mcAjout==='__grp__'){
+    h += '<div class="mc-g"><div class="mc-form"><label for="mcGrpNom">Nom de la catégorie principale</label><input class="text-input" id="mcGrpNom" placeholder="ex. Loisirs" maxlength="40">'+
+      '<label for="mcGrpSous">Sa première sous-catégorie</label><input class="text-input" id="mcGrpSous" placeholder="ex. Cinéma" maxlength="60">'+
+      '<button type="button" class="btn btn-primary btn-sm" id="mcGrpOk">Ajouter</button><button type="button" class="btn-mini" data-mcnon="1">Annuler</button></div></div>';
+  } else h += '<button type="button" class="btn btn-primary mc-nouv-grp" id="mcNouvGrp">＋ Ajouter une catégorie principale</button>';
+  h += '<p class="hint-line mc-note">Une catégorie principale regroupe plusieurs catégories (ex. « Loisirs » pour Cinéma, Sorties). Les catégories d\'épargne ne se rangent pas dans une catégorie principale.</p>';
+  return h + '</div>';
+}
 function postesRows(list){
   var a = document.activeElement;
   var editing = !!(a && a.closest && a.closest('#postesTable'));
@@ -5240,11 +5340,8 @@ function postesCard(){
       .map(function(o){ return '<option value="'+o[0]+'" '+(state.sortMode===o[0]?'selected':'')+'>'+o[1]+'</option>'; }).join('')+
     '</select></label>';
   html += '</div>';
-  /* 30/12/2026 : « Ajouter une catégorie » aussi en haut (avant, seulement sous toute la liste) */
-  html += '<div class="cat-haut"><button type="button" class="btn btn-primary btn-sm" data-addcat="1">＋ Ajouter une catégorie</button>'+
-    (L.some(groupable) && !state.rangOuvert ? '<button type="button" class="btn-mini" id="rangOuvrir">✨ Proposer un rangement</button>' : '')+'</div>';
+  if(L.some(groupable) && !state.rangOuvert) html += '<div class="cat-haut"><button type="button" class="btn-mini" id="rangOuvrir">✨ Proposer un rangement</button></div>';
   if(L.some(groupable) && state.rangOuvert) html += rangementCard('details');
-  html += '<p class="hint-line cat-aide">Pour renommer une catégorie, touchez son nom. Pour la ranger dans une catégorie principale ou la changer de catégorie principale : « ⋯ », puis « Ranger dans ».</p>';
 
   var rows = postesRows(L.filter(function(l){ return state.filter==='all' || l.type===state.filter || (state.filter==='dispensable' && (l.type==='fixe' || l.type==='variable') && l.dispensable); }));
 
@@ -5303,8 +5400,6 @@ function postesCard(){
       var cR = (groupable(l) && !groupeDe(l) && !nonR['l:'+l.id]) ? cibR[rangMatch(l.label)] : '';
       if(cR) html += '<tr class="rang-tr"><td><span>💡 Ranger « '+escHtml(l.label)+' » dans « '+escHtml(cR)+' » ?</span>'+
         '<span class="rang-tr-b"><button type="button" class="btn-mini" data-rangoui="'+l.id+'">Oui</button><button type="button" class="btn-mini" data-rangnon="'+l.id+'">Non merci</button></span></td></tr>';
-      if(parGrp && groupeDe(l) && (!suiv || groupeDe(suiv)!==groupeDe(l)))
-        html += '<tr class="grp-ajout-tr"><td><button type="button" class="btn-mini" data-addici="'+escapeAttr(groupeDe(l))+'">＋ Ajouter ici, dans « '+escHtml(groupeDe(l))+' »</button></td></tr>';
     });
     html += '</tbody></table></div>';
     html += '<datalist id="grpListe">'+groupesListe().map(function(g){ return '<option value="'+escapeAttr(g)+'"></option>'; }).join('')+'</datalist>';
@@ -7217,6 +7312,7 @@ function wireEvents(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(b){
     b.onclick = function(){
       state.tab = b.getAttribute('data-tab');
+      state.mesCat = false;
       state.confirmClose = false; state.ordreEdit = null; state.entree = true;
       /* 30/12/2026 : « Mes montants prévus » se referme quand on change d'onglet (tout est déjà enregistré) ;
          on retrouve le résumé du mois en revenant sur Mois */
@@ -8197,7 +8293,121 @@ function wireEvents(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-grpnouvok]'), function(b){
     b.onclick = function(){ var el = document.querySelector('[data-groupe-for="'+b.getAttribute('data-grpnouvok')+'"]'); if(el && el.onchange) el.onchange(); };
   });
-  /* nouvelle catégorie : en haut, en bas, ou directement dans une catégorie principale */
+  /* ===== « Mes catégories » (31/12/2026) ===== */
+  function mcFin(){ state.mcAjout = null; state.mcSuppr = null; state.mcNouvPour = null; state.armedDelete = null; }
+  function mcFocus(id){ var el = document.getElementById(id); if(el){ el.focus(); try{ el.scrollIntoView({block:'center'}); }catch(x){} } }
+  function mcExiste(nom){ var n = normLib(nom); return !!n && state.data.lignes.some(function(x){ return normLib(x.label)===n; }); }
+  function mcCreer(nom, grp){
+    var id = nextId(state.data.lignes,'l'), l = {id:id, label:avecLogo(nom, 'variable'), type:'variable', paiement:'carte', budget:0, reel:0};
+    if(grp){ ecrireGroupe(l, grp); var rg = grpRec(state.data.groupes, groupeDe(l)); if(rg && (rg.dispensable===true || rg.dispensable===false)) l.dispensable = rg.dispensable; }
+    state.data.lignes.push(l); state.posteOrder = null;
+    return l;
+  }
+  function mcBind(sel, fn){ Array.prototype.forEach.call(document.querySelectorAll(sel), function(el){ el.onclick = function(){ fn(el); }; }); }
+  function mcEntree(id, btnId){ var el = document.getElementById(id); if(el) el.onkeydown = function(e){ if(e.key==='Enter'){ e.preventDefault(); var b = document.getElementById(btnId); if(b) b.click(); } }; }
+  var mcO = document.getElementById('mcOuvrir');
+  if(mcO) mcO.onclick = function(){ state.mesCat = true; mcFin(); render(); window.scrollTo(0,0); };
+  var mcR = document.getElementById('mcRetour');
+  if(mcR) mcR.onclick = function(){ state.mesCat = false; mcFin(); render(); window.scrollTo(0,0); };
+  mcBind('[data-mcnon]', function(){ mcFin(); render(); });
+  mcBind('[data-mcajout]', function(el){ mcFin(); state.mcAjout = el.getAttribute('data-mcajout'); render(); mcFocus('mcAjoutNom'); });
+  var mcNG = document.getElementById('mcNouvGrp');
+  if(mcNG) mcNG.onclick = function(){ mcFin(); state.mcAjout = '__grp__'; render(); mcFocus('mcGrpNom'); };
+  var mcAO = document.getElementById('mcAjoutOk');
+  if(mcAO) mcAO.onclick = function(){
+    var inp = document.getElementById('mcAjoutNom'), nom = String(inp.value||'').replace(/\s+/g,' ').trim(), g = state.mcAjout==='__sans__' ? '' : state.mcAjout;
+    if(!nom){ inp.focus(); toast('Écrivez le nom de la catégorie.', 'bad'); return; }
+    if(g && memeNomQue(nom, g)){ inp.focus(); toast('Une sous-catégorie ne peut pas porter le nom de sa catégorie principale : choisissez un autre nom.', 'bad'); return; }
+    if(mcExiste(nom)){ inp.focus(); toast('Une catégorie « '+escHtml(nom)+' » existe déjà.', 'bad'); return; }
+    var l = mcCreer(nom, g); mcFin(); persist(true, ['lignes']); render();
+    toast('« '+escHtml(l.label)+' » ajoutée'+(g ? ' dans « '+escHtml(groupeDe(l))+' »' : '')+'.', 'good');
+  };
+  mcEntree('mcAjoutNom', 'mcAjoutOk');
+  var mcGO = document.getElementById('mcGrpOk');
+  if(mcGO) mcGO.onclick = function(){
+    var gi = document.getElementById('mcGrpNom'), si = document.getElementById('mcGrpSous');
+    var g = nomGroupe(gi.value), nom = String(si.value||'').replace(/\s+/g,' ').trim();
+    if(!g){ gi.focus(); toast('Écrivez le nom de la catégorie principale.', 'bad'); return; }
+    if(!nom){ si.focus(); toast('Écrivez sa première sous-catégorie : une catégorie principale ne peut pas rester vide.', 'bad'); return; }
+    if(memeNomQue(nom, g)){ si.focus(); toast('Donnez deux noms différents à la catégorie principale et à sa sous-catégorie.', 'bad'); return; }
+    if(mcExiste(nom)){ si.focus(); toast('Une catégorie « '+escHtml(nom)+' » existe déjà : utilisez « Déplacer… » sur sa ligne pour la mettre dans « '+escHtml(g)+' ».', 'bad'); return; }
+    var l = mcCreer(nom, g); mcFin(); persist(true, ['lignes']); render();
+    toast('« '+escHtml(groupeDe(l))+' » créée, avec « '+escHtml(l.label)+' ».', 'good');
+  };
+  mcEntree('mcGrpNom', 'mcGrpOk'); mcEntree('mcGrpSous', 'mcGrpOk');
+  /* renommer une sous-catégorie (ou une catégorie seule) */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mclabel]'), function(el){
+    el.onchange = function(){
+      var l = findItem('lignes', el.getAttribute('data-mclabel')); if(!l) return;
+      var v = String(el.value||'').replace(/\s+/g,' ').trim();
+      if(!v){ el.value = l.label||''; toast('Le nom ne peut pas être vide. Pour retirer la catégorie, touchez 🗑.', 'bad'); return; }
+      if(groupeDe(l) && memeNomQue(v, groupeDe(l))){ el.value = l.label||''; toast('Une sous-catégorie ne peut pas porter le nom de sa catégorie principale.', 'bad'); return; }
+      if(v===l.label) return;
+      l.label = l.logoAuto ? avecLogo(v, l.type) : v; l.logoAuto = null;
+      el.value = l.label; persist(true, ['lignes']);
+    };
+  });
+  /* renommer une catégorie principale : toutes ses sous-catégories suivent (même nom qu'une autre = les deux sont réunies) */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mcgnom]'), function(el){
+    el.onchange = function(){
+      var ancien = el.getAttribute('data-mcgnom'), nv = nomGroupe(el.value);
+      if(!nv){ el.value = ancien; toast('Le nom ne peut pas être vide. Pour retirer la catégorie principale, touchez 🗑.', 'bad'); return; }
+      if(nv===ancien) return;
+      var dbl = state.data.lignes.filter(function(l){ return (mcMemeGroupe(groupeDe(l), ancien) || mcMemeGroupe(groupeDe(l), nv)) && memeNomQue(l.label, nv); })[0];
+      if(dbl){ el.value = ancien; toast('« '+escHtml(nv)+' » est déjà le nom d\'une de ses sous-catégories : choisissez un autre nom.', 'bad'); return; }
+      var autre = groupesListe().filter(function(x){ return mcMemeGroupe(x, nv) && x!==ancien; })[0];
+      if(autre) nv = autre;
+      var G2 = state.data.groupes, rec = grpRec(G2, ancien), r2 = autre ? grpRec(G2, autre) : null, champs = ['lignes'];
+      if(rec && r2 && r2!==rec){
+        if(grpBudget(r2)===null && grpBudget(rec)!==null) r2.budget = rec.budget;
+        if(r2.dispensable!==true && r2.dispensable!==false && (rec.dispensable===true || rec.dispensable===false)) r2.dispensable = rec.dispensable;
+        state.data.groupes = G2.filter(function(x){ return x!==rec; }); champs.push('groupes');
+      } else if(rec){ rec.nom = nv; champs.push('groupes'); }
+      var cible = grpRec(state.data.groupes, nv);
+      state.data.lignes.forEach(function(l){ if(mcMemeGroupe(groupeDe(l), ancien)){ l.groupe = nv; if(cible && (cible.dispensable===true || cible.dispensable===false)) l.dispensable = cible.dispensable; } });
+      var P = grpPlies(); if(P[ancien.toLowerCase()]){ delete P[ancien.toLowerCase()]; P[nv.toLowerCase()] = 1; try{ localStorage.setItem('bc_grp_plies', JSON.stringify(P)); }catch(e){} }
+      state.posteOrder = null; mcFin(); persist(true, champs); render();
+      toast(autre ? '« '+escHtml(ancien)+' » est réunie avec « '+escHtml(nv)+' ».' : 'Renommée en « '+escHtml(nv)+' ».', 'good');
+    };
+  });
+  /* supprimer une catégorie principale : ses sous-catégories restent, sans catégorie principale */
+  mcBind('[data-mcgsup]', function(el){ mcFin(); state.mcSuppr = 'g:'+el.getAttribute('data-mcgsup'); render(); var b = document.querySelector('[data-mcgsupok]'); if(b) b.focus(); });
+  mcBind('[data-mcgsupok]', function(el){
+    var g = el.getAttribute('data-mcgsupok');
+    state.data.lignes.forEach(function(l){ if(mcMemeGroupe(groupeDe(l), g)) delete l.groupe; });
+    var rec = grpRec(state.data.groupes, g);
+    if(rec) state.data.groupes = state.data.groupes.filter(function(x){ return x!==rec; });
+    state.posteOrder = null; mcFin(); persist(true, rec ? ['lignes', 'groupes'] : ['lignes']); render();
+    toast('« '+escHtml(g)+' » supprimée. Ses sous-catégories sont dans « Sans catégorie principale ».', 'good');
+  });
+  /* déplacer une sous-catégorie */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mcdep]'), function(el){
+    el.onchange = function(){
+      var l = findItem('lignes', el.getAttribute('data-mcdep')); if(!l || !el.value) return;
+      if(el.value==='__nouveau__'){ mcFin(); state.mcNouvPour = l.id; render(); mcFocus('mcNouvNom'); return; }
+      var v = el.value==='__aucune__' ? '' : el.value;
+      if(v && memeNomQue(v, l.label)){ el.value = ''; toast('« '+escHtml(l.label)+' » ne peut pas aller dans une catégorie principale du même nom.', 'bad'); return; }
+      ecrireGroupe(l, v);
+      var rec = groupeDe(l) ? grpRec(state.data.groupes, groupeDe(l)) : null;
+      if(rec && (rec.dispensable===true || rec.dispensable===false)) l.dispensable = rec.dispensable;
+      state.posteOrder = null; mcFin(); persist(true, ['lignes']); render();
+      toast(groupeDe(l) ? '« '+escHtml(l.label||'Catégorie')+' » est maintenant dans « '+escHtml(groupeDe(l))+' ».' : '« '+escHtml(l.label||'Catégorie')+' » est maintenant sans catégorie principale.', 'good');
+    };
+  });
+  var mcNO = document.getElementById('mcNouvOk');
+  if(mcNO) mcNO.onclick = function(){
+    var l = findItem('lignes', state.mcNouvPour), inp = document.getElementById('mcNouvNom'); if(!l) return;
+    var g = nomGroupe(inp.value);
+    if(!g){ inp.focus(); toast('Écrivez le nom de la catégorie principale.', 'bad'); return; }
+    if(memeNomQue(g, l.label)){ inp.focus(); toast('Donnez à la catégorie principale un autre nom que « '+escHtml(l.label)+' ».', 'bad'); return; }
+    ecrireGroupe(l, g);
+    var rec = grpRec(state.data.groupes, groupeDe(l));
+    if(rec && (rec.dispensable===true || rec.dispensable===false)) l.dispensable = rec.dispensable;
+    state.posteOrder = null; mcFin(); persist(true, ['lignes']); render();
+    toast('« '+escHtml(l.label||'Catégorie')+' » est maintenant dans « '+escHtml(groupeDe(l))+' ».', 'good');
+  };
+  mcEntree('mcNouvNom', 'mcNouvOk');
+  /* nouvelle catégorie (bouton sous la liste) */
   function nouvelleCategorie(grp){
     var id = nextId(state.data.lignes,'l'), l = {id:id, label:'', type:'variable', paiement:'carte', budget:0, reel:0, logoAuto:true};
     if(grp){ ecrireGroupe(l, grp); var rg = grpRec(state.data.groupes, groupeDe(l)); if(rg && (rg.dispensable===true || rg.dispensable===false)) l.dispensable = rg.dispensable; }
@@ -8206,8 +8416,6 @@ function wireEvents(){
     persist(true, ['lignes']); render();
     var el = document.querySelector('[data-label-for="'+id+'"]'); if(el){ el.focus(); if(el.scrollIntoView) el.scrollIntoView({block:'center'}); }
   }
-  Array.prototype.forEach.call(document.querySelectorAll('[data-addcat]'), function(b){ b.onclick = function(){ nouvelleCategorie(''); }; });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-addici]'), function(b){ b.onclick = function(){ nouvelleCategorie(b.getAttribute('data-addici')); }; });
   Array.prototype.forEach.call(document.querySelectorAll('[data-groupe-for]'), function(el){
     el.onchange = function(){
       var l = findItem('lignes', el.getAttribute('data-groupe-for')); if(!l) return;

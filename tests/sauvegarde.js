@@ -23,6 +23,12 @@ const seed = {
   const out = path.join(__dirname, 'out'); fs.mkdirSync(out, {recursive: true});
   const page = path.join(out, 'sauvegarde.html');
   fs.writeFileSync(page, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><script>' + stub + '</script>' + src + '</body></html>');
+  /* page servie par une petite adresse locale (http) plutôt qu'ouverte comme fichier : avec file://, le navigateur du test
+     perdait parfois localStorage au rechargement, et le test échouait au hasard (31/12/2026) */
+  const http = require('http');
+  const serveur = http.createServer((q, r) => { r.writeHead(200, {'Content-Type': 'text/html; charset=utf-8'}); r.end(fs.readFileSync(page)); });
+  await new Promise(f => serveur.listen(0, '127.0.0.1', f));
+  const URL_PAGE = 'http://127.0.0.1:' + serveur.address().port + '/sauvegarde.html';
   const browser = await chromium.launch();
   const ctx = await browser.newContext({viewport: {width: 375, height: 812}});
   const errors = [];
@@ -32,7 +38,7 @@ const seed = {
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message));
   await p.clock.install({time: new Date(AUJ)});
-  await p.goto('file://' + page); await p.clock.runFor(1500);
+  await p.goto(URL_PAGE); await p.clock.runFor(1500);
   const D = () => p.evaluate(() => JSON.parse(JSON.stringify(window.__store.docs)));
   /* l'appli passe en arrière-plan (écran d'accueil, autre appli) */
   const quitter = () => p.evaluate(() => { Object.defineProperty(document, 'visibilityState', {get: () => 'hidden', configurable: true}); document.dispatchEvent(new Event('visibilitychange')); });
@@ -78,7 +84,7 @@ const seed = {
   /* 5. rien à enregistrer : quitter ne casse rien */
   await quitter(); await p.clock.runFor(100); await revenir();
   verif('aucune erreur JavaScript', errors.length === 0, errors.join(' | '));
-  await browser.close();
+  await browser.close(); serveur.close();
   console.log(ok ? '\nTout est bon.' : '\nAu moins un échec.');
   process.exit(ok ? 0 : 1);
 })();
