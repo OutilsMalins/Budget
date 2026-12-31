@@ -122,6 +122,23 @@
   .quick-add{display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px;}
   .quick-add .qa-label{flex:1 1 280px; min-width:140px;}
   .quick-add .qa-rembde{flex:1 1 100%; min-height:44px; font-size:16px;}
+  /* intérêts d'un livret (31/12/2026) */
+  .ep-ints{display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:10px; background:var(--card); border:1px dashed var(--border);}
+  .ep-ints-t{font-size:14px; font-weight:700; color:var(--ink);}
+  .ep-int-row{display:flex; gap:8px; align-items:center;}
+  .ep-int-row .date-input{flex:0 0 156px; width:156px; min-width:0;}
+  .ep-int-row .num-input{flex:1 1 auto; width:auto; min-width:60px; text-align:right;}
+  .ep-int-row input, .ep-int-row .btn-mini{min-height:44px; font-size:16px !important;}
+  .ep-int-row .btn-mini{min-width:44px;}
+  .ep-int-act{display:flex; gap:8px; align-items:center;}
+  .ep-int-act .btn, .ep-int-act .btn-mini, .ep-int-add{min-height:44px;}
+  .ep-int-add{align-self:flex-start;}
+  .ep-corr-int{align-self:flex-start; min-height:44px; text-align:left;}
+  .ep-int-aide{margin:0; font-size:13.5px; color:var(--ink); line-height:1.4;}
+  .itxt em.ep-intlib{color:var(--ink);}
+  .int-carte .pp-btns .btn, .int-carte .link-btn{min-height:44px;}
+  .int-carte .hint-line, #app .int-carte .link-btn{color:var(--ink);}
+  .int-carte .link-btn{text-decoration:underline;}
   .de-rembde{grid-column:1 / -1; flex:1 1 100%; display:flex; flex-direction:column; gap:4px; font-size:14px;}
   .de-rembde .qa-rembde{width:100%; min-height:44px; font-size:16px;}
   .de-rembinfo{grid-column:1 / -1; flex:1 1 100%; margin:0; color:var(--ink);}
@@ -1843,7 +1860,7 @@
    apparaît (demande de l'utilisateur : jamais de rechargement sans son accord).
    Le bouton attend l'envoi des dernières écritures, puis recharge avec ?v=<version>
    (une adresse nouvelle, donc jamais l'ancienne copie). */
-var BC_VERSION = "0364c1afe9", BC_DATE = "31/12/2026", BC_BUILD = 1798735488;
+var BC_VERSION = "2d6c8ff70c", BC_DATE = "31/12/2026", BC_BUILD = 1798737158;
 (function(){
   var nouvelle = null, dernier = 0;
   /* la page gardée par le téléphone pour la prochaine ouverture : on la remplace par la nouvelle
@@ -3213,16 +3230,33 @@ function isSet(n){ return n!=null && n!=='' && !isNaN(+n); }
 /* ---------- épargne ---------- */
 /* Versés du mois : plusieurs versements possibles par placement (le 1er, le 10…). */
 function epVerse(e){ return (e.versements||[]).reduce(function(s,v){ return s+(+v.montant||0); },0); }
+/* intérêts reçus (31/12/2026, accord de l'utilisateur) : liste facultative e.interets = [{id, date, montant, mois}].
+   Seuls ceux du mois en cours s'ajoutent au solde (ceux d'avant sont déjà dans le solde de début).
+   Ils ne sortent d'aucun compte et ne sont pas des versements. */
+function epIntList(e){ var k = state.data && state.data.moisCle; return (e.interets||[]).filter(function(x){ return x && x.mois===k; }); }
+function epInt(e){ return epIntList(e).reduce(function(s,x){ return s+(+x.montant||0); },0); }
+function epApport(e){ return epVerse(e) + epInt(e); }
 /* Solde de fin = solde de début + versements du mois, sauf si vous saisissez
    vous-même la valeur réelle (utile en bourse ou en crypto, où ça fluctue). */
 function epFin(e){
   /* valeur saisie à la main + ce qui a été versé depuis cette saisie */
-  if(isSet(e.finOverride)) return +e.finOverride + (epVerse(e) - (+e.verseAuMoment||0));
-  if(isSet(e.debut)) return +e.debut + epVerse(e);
-  var v = epVerse(e);
+  if(isSet(e.finOverride)) return +e.finOverride + (epApport(e) - (+e.verseAuMoment||0));
+  if(isSet(e.debut)) return +e.debut + epApport(e);
+  var v = epApport(e);
   return v ? v : null;
 }
-function epGain(e){ return (isSet(e.finOverride) && isSet(e.debut)) ? (epFin(e) - +e.debut - epVerse(e)) : null; }
+function epGain(e){ return ((isSet(e.finOverride) || epInt(e)) && isSet(e.debut)) ? (epFin(e) - +e.debut - epVerse(e)) : null; }
+/* correction du solde à la main ce mois-ci (hors intérêts notés) */
+function epCorr(e){ return (isSet(e.finOverride) && isSet(e.debut)) ? (epFin(e) - +e.debut - epVerse(e) - epInt(e)) : null; }
+function ajouterInterets(e, montant, date){
+  e.interets = (e.interets||[]).concat([{id: intId(), date: date || todayISO(), montant: Math.round(montant*100)/100, mois: state.data.moisCle}]);
+  persist(true, ['epargnes']);
+  render();
+  var t = toast('💰 '+eur(montant)+' d\'intérêts ajoutés à « '+escHtml(e.label||'Sans nom')+' ». Solde : '+eur(epFin(e))+'. <button type="button" class="btn-mini toast-annuler">Annuler</button>', 'good', 8000);
+  var b = t && t.querySelector('.toast-annuler'), id = e.interets[e.interets.length-1].id;
+  if(b) b.onclick = function(){ b.onclick = null; var e2 = findItem('epargnes', e.id); if(!e2) return; e2.interets = (e2.interets||[]).filter(function(y){ return y.id!==id; }); persist(true, ['epargnes']); t.className = 'toast'; render(); toast('Intérêts retirés.', 'good'); };
+}
+function intId(){ return 'i'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36); }
 /* Total investi = tout l'argent que vous y avez mis depuis le début (versements
    du mois compris). C'est la base pour savoir si un placement a pris ou perdu de
    la valeur : 5 000 € investis qui en valent 15 000 € = +10 000 € (+200 %). */
@@ -4910,7 +4944,7 @@ function chiffresCard(){
 
 /* ================= ONGLET ÉPARGNE ET INVESTISSEMENT (de nouveau un onglet le 15/12/2026) ================= */
 function pageEpargne(){
-  return pageCartes('epargne', [
+  return intCarteHtml() + pageCartes('epargne', [
     ['resume', 'Résumé', epResumeCard],
     ['objectif', 'Mon objectif', objectifCard],
     /* 30/12/2026 : sans aucun livret, la carte est ouverte (elle dit quoi faire) */
@@ -6486,6 +6520,37 @@ function kindColor(kind){
   var i = typesAll().findIndex(function(k){ return k.id===kind; });
   return TYPE_PALETTE[(i<0?0:i) % TYPE_PALETTE.length];
 }
+/* intérêts reçus sur un livret ouvert : liste (date et montant modifiables, 🗑) et bouton « Ajouter des intérêts » */
+function intBlocHtml(e){
+  var L = epIntList(e).slice().sort(function(a, b){ return String(a.date||'').localeCompare(String(b.date||'')); });
+  var h = '<div class="ep-ints"><div class="ep-ints-t">💰 Intérêts reçus ce mois'+(L.length ? ' : <b>'+eur(epInt(e))+'</b>' : '')+'</div>';
+  L.forEach(function(x){
+    var k = e.id+':'+x.id;
+    h += '<div class="ep-int-row"><input type="date" class="text-input date-input" data-intdate="'+escapeAttr(k)+'" value="'+escapeAttr(x.date||'')+'" aria-label="Date des intérêts">'+
+      '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" data-intmt="'+escapeAttr(k)+'" value="'+numStr(+x.montant||0)+'" aria-label="Montant des intérêts">'+
+      '<button type="button" class="btn-mini" data-intdel="'+escapeAttr(k)+'" aria-label="Supprimer ces intérêts">🗑</button></div>';
+  });
+  if(state.intForm===e.id){
+    h += '<div class="ep-int-row ep-int-new"><input type="date" class="text-input date-input" id="intDate" value="'+escapeAttr(todayISO())+'" aria-label="Date des intérêts">'+
+      '<input type="text" inputmode="decimal" autocomplete="off" class="num-input" id="intMontant" placeholder="Montant" aria-label="Montant des intérêts"></div>'+
+      '<div class="ep-int-act"><button type="button" class="btn btn-primary btn-sm" id="intOk" data-intpour="'+escapeAttr(e.id)+'">Ajouter</button><button type="button" class="btn-mini" id="intNon">Annuler</button></div>';
+  } else {
+    h += '<button type="button" class="btn btn-sm ep-int-add" data-intadd="'+escapeAttr(e.id)+'">💰 Ajouter des intérêts</button>';
+  }
+  if(!L.length && state.intForm!==e.id) h += '<p class="ep-int-aide">Votre banque vous verse des intérêts (souvent en fin d\'année) ? Notez-les ici : le solde monte, aucun compte ne baisse.</p>';
+  return h + '</div>';
+}
+/* fin d'année (décembre, janvier) : rappel des intérêts des livrets, qu'on peut fermer pour le mois */
+function intCarteHtml(){
+  var k = (state.data && state.data.moisCle) || '', mm = k.slice(5, 7);
+  if(mm!=='12' && mm!=='01') return '';
+  try { if(localStorage.getItem('bc_int_carte_'+k)) return ''; } catch(err){}
+  var E = (state.data.epargnes||[]).filter(function(e){ return catOf(e)==='epargne' && !(epInt(e) > 0.004); });
+  if(!E.length) return '';
+  return '<div class="card int-carte"><h3>💰 Intérêts de fin d\'année</h3><p class="hint-line" style="margin-top:0;">Votre banque a peut-être versé les intérêts de vos livrets. Notez-les : le solde du livret monte, aucun compte ne baisse.</p>'+
+    '<div class="pp-btns">'+E.slice(0, 4).map(function(e){ return '<button type="button" class="btn btn-primary btn-sm" data-intcarte="'+escapeAttr(e.id)+'">💰 '+escHtml(e.label||'Sans nom')+'</button>'; }).join('')+
+    '<button type="button" class="link-btn" id="intCarteNon">Pas maintenant</button></div></div>';
+}
 function placementsCard(cat){
   var inv = cat==='invest';
   var E = state.data.epargnes.filter(function(e){ return catOf(e)===cat; }), et = epTotals(cat);
@@ -6519,6 +6584,7 @@ function placementsCard(cat){
       h += '<div class="irow-wrap'+(open?' open':'')+'"><button type="button" class="irow'+(open?' on':'')+'" data-epopen="'+e.id+'">'+
         '<i class="dot" style="background:'+kindColor(e.kind)+';"></i>'+
         '<span class="itxt"><b>'+escHtml(e.label||'Sans nom')+'</b>'+(sous?'<em>'+escHtml(sous)+'</em>':'')+
+        (!inv && epInt(e) > 0.004 ? '<em class="ep-intlib">💰 dont '+eur(epInt(e))+' d\'intérêts</em>' : '')+
         ((+e.objectif||0)>0 ? (function(){ var pc = Math.max(0, Math.min(100, (v||0)/(+e.objectif)*100)); return '<em class="obj">🎯 '+Math.round(pc)+' % de '+eur0(+e.objectif)+((v||0)>=+e.objectif?' — atteint 🎉':' · reste '+eur0(+e.objectif-(v||0)))+'</em><span class="obj-bar"><i style="width:'+pc+'%;background:'+kindColor(e.kind)+';"></i></span>'; })() : '')+
         '</span>'+
         '<span class="iamt">'+(v!=null?eur(v):'—')+'</span><span class="ichev">›</span></button>';
@@ -6529,13 +6595,15 @@ function placementsCard(cat){
         h += inv
           ? '<label><span>Montant investi</span><input type="text" inputmode="decimal" autocomplete="off" class="num-input" style="text-align:right;" data-einvesti="'+e.id+'" value="'+numStrOrEmpty(v)+'" placeholder="Montant"></label>'
           : '<label><span>Solde</span><input type="text" inputmode="decimal" autocomplete="off" class="num-input" style="text-align:right;" data-efin="'+e.id+'" value="'+numStrOrEmpty(v)+'" placeholder="Solde"></label>';
+        if(!inv) h += intBlocHtml(e);
         h += '<label><span>'+(inv?'Plateforme':'Où ?')+'</span><input class="text-input" data-eplat="'+e.id+'" value="'+escapeAttr(e.plateforme)+'" placeholder="'+(inv?'ex. Trade Republic':'ex. Crédit Agricole, à la maison…')+'"></label>';
         h += '<label><span>Objectif</span><input type="text" inputmode="decimal" autocomplete="off" class="num-input" style="text-align:right;" data-eobj="'+e.id+'" value="'+numStrOrEmpty(isSet(e.objectif)&&+e.objectif>0?+e.objectif:null)+'" placeholder="facultatif, ex. 3000"></label>';
         if((+e.objectif||0) > 0) h += '<label><span>Objectif pour</span><select class="chip-select" data-eobjdate="'+e.id+'">'+objDateOptions(e.objectifDate||'')+'</select></label>';
         h += '<label><span>Type</span><select class="chip-select" data-ekind="'+e.id+'">'+kindOptions(e.kind, cat)+'</select></label>';
         h += '<div class="pl-info"><span>'+(inv?'Investi ce mois':'Versé ce mois')+'</span><b>'+(verse>=0?'':'−')+eur(Math.abs(verse))+'</b></div>';
-        var gn = inv ? null : epGain(e);
-        if(gn!=null && Math.abs(gn) > 0.004) h += '<div class="pl-info"><span>Intérêts et corrections ce mois</span><b>'+(gn>=0?'+':'−')+eur(Math.abs(gn))+'</b></div>';
+        var gn = inv ? null : epCorr(e);
+        if(gn!=null && Math.abs(gn) > 0.004) h += '<div class="pl-info"><span>Solde corrigé à la main ce mois</span><b>'+(gn>=0?'+':'−')+eur(Math.abs(gn))+'</b></div>'+
+          (gn > 0.004 ? '<button type="button" class="link-btn ep-corr-int" data-corrint="'+e.id+'">C\'étaient des intérêts ? Les mettre dans « Intérêts reçus »</button>' : '');
         if(dernier && isSet(inv ? dernier.investi : dernier.valeur)) h += '<div class="pl-info"><span>Fin '+escHtml(moisCourt(dernier.mois))+'</span><b>'+eur(+(inv ? dernier.investi : dernier.valeur))+'</b></div>';
         h += '<div class="pl-act"><button class="btn-mini" data-del="'+key+'">🗑 Supprimer</button><button class="btn-mini btn-ok" data-epopen="'+e.id+'">OK</button></div>';
         h += '</div>';
@@ -7838,6 +7906,13 @@ function doReopenMonth(m){
   d.lignes.forEach(function(l){ if(sL.indexOf(l.id)<0){ var n = copie(l); n.reel = 0; if(n.type==='fixe') n.paye = false; if(estDevise(n)) n.reelDevise = 0; lignes.push(n); } });
   var epargnes = copie(S.epargnes || []);
   stripVersements(d.epargnes).forEach(function(e){ if(sE.indexOf(e.id)<0) epargnes.push(copie(e)); });
+  /* intérêts notés en cours de mois : gardés (ils comptent quand ce mois redevient le mois en cours) */
+  epargnes.forEach(function(e){
+    var ici = (d.epargnes||[]).find(function(x){ return x.id===e.id; }); if(!ici || !(ici.interets||[]).length) return;
+    var ids = (e.interets||[]).map(function(x){ return x.id; });
+    var plus = ici.interets.filter(function(x){ return ids.indexOf(x.id)<0; });
+    if(plus.length) e.interets = (e.interets||[]).concat(copie(plus));
+  });
   var report = copie(S.report || {});
   Object.keys(d.report||{}).forEach(function(k){ if(!(k in report)) report[k] = d.report[k]; });
   var cheques = S.chequesReport ? copie(S.chequesReport) : (d.chequesReport||[]).filter(function(c){ return c.mois!==key; });
@@ -8188,7 +8263,7 @@ function wireEvents(){
           it[field] = val;
           if(listName==='lignes' && field==='type' && val==='fixe'){ it.paiement = 'carte'; it.paye = (+it.reel||0)>0; }
           if(listName==='revenus' && field==='reel') it.recu = (+val||0)>0;
-          if(listName==='epargnes' && field==='finOverride'){ it.valeurDate = (val==null) ? null : todayISO(); it.verseAuMoment = epVerse(it); }
+          if(listName==='epargnes' && field==='finOverride'){ it.valeurDate = (val==null) ? null : todayISO(); it.verseAuMoment = epApport(it); }
           persist(structural, [listName]);
         }
         if(structural) render();
@@ -8302,16 +8377,11 @@ function wireEvents(){
       return;
     }
     if(dv.source==='__interets__'){
-      /* intérêts (31/12/2026) : même mécanisme que « corriger le solde » (finOverride), aucun nouveau champ ;
-         ils ne sortent d'aucun compte et ne sont pas un versement */
+      /* intérêts (31/12/2026) : une ligne dans la liste e.interets du livret */
       if(montant < 0){ toast('Les intérêts se notent avec un montant positif.', 'bad'); return; }
       if(catOf(ep)==='invest'){ toast('Pour un investissement, notez plutôt sa valeur dans l\'onglet Épargne. Les intérêts se notent ici sur un livret.', 'bad'); return; }
-      var avant = epFin(ep) || 0;
-      ep.finOverride = Math.round((avant + montant)*100)/100; ep.verseAuMoment = epVerse(ep); ep.valeurDate = todayISO();
-      persist(true, ['epargnes']);
       state.draftVersement = {date: dv.date||todayISO(), montant:'', epId: ep.id, source: '__interets__'};
-      render();
-      toast('💰 '+eur(montant)+' d\'intérêts ajoutés à « '+escHtml(ep.label||'Sans nom')+' ». Solde : '+eur(epFin(ep))+'.', 'good');
+      ajouterInterets(ep, montant, dv.date||todayISO());
       return;
     }
     var src = cptOk(dv.source), dvs = devDe(src), ov = {date: dv.date||todayISO(), epId: ep.id, montant: montant, source: src};
@@ -8323,6 +8393,69 @@ function wireEvents(){
     render();
     var el = document.getElementById('vMontant'); if(el) el.focus();
   }
+  /* intérêts d'un livret : ajouter, modifier, supprimer (avec Annuler) */
+  function intTrouve(k){ var p = String(k).split(':'), e = findItem('epargnes', p[0]); if(!e) return null; var x = (e.interets||[]).find(function(y){ return y.id===p[1]; }); return x ? {e:e, x:x} : null; }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-intadd]'), function(b){
+    b.onclick = function(){ state.intForm = b.getAttribute('data-intadd'); render(); var m = document.getElementById('intMontant'); if(m){ m.focus(); } };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-intcarte]'), function(b){
+    b.onclick = function(){
+      var id = b.getAttribute('data-intcarte');
+      state.epOpen = id; state.intForm = id; state.sec = state.sec || {}; state.sec['b-ep'] = true; render();
+      var m = document.getElementById('intMontant'); if(m){ m.scrollIntoView({block:'center'}); m.focus(); }
+    };
+  });
+  /* une correction du solde qui était en fait des intérêts : même solde, rangée dans la liste */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-corrint]'), function(b){
+    b.onclick = function(){
+      var e = findItem('epargnes', b.getAttribute('data-corrint')), c = e ? epCorr(e) : null;
+      if(!e || c==null || !(c > 0.004)) return;
+      var avant = epFin(e), essai = JSON.parse(JSON.stringify(e)), nv = {id: intId(), date: todayISO(), montant: Math.round(c*100)/100, mois: state.data.moisCle};
+      essai.finOverride = null; essai.interets = (essai.interets||[]).concat([nv]);
+      if(Math.abs((epFin(essai)||0) - (avant||0)) > 0.004){ toast('Impossible sans changer le solde : rien n\'a été modifié.', 'bad'); return; }
+      e.finOverride = null; e.verseAuMoment = 0; e.valeurDate = null; e.interets = (e.interets||[]).concat([nv]);
+      persist(true, ['epargnes']); render();
+      toast('💰 '+eur(c)+' rangés dans « Intérêts reçus ». Le solde ne change pas ('+eur(epFin(e))+').', 'good');
+    };
+  });
+  var intCarteNon = document.getElementById('intCarteNon');
+  if(intCarteNon) intCarteNon.onclick = function(){ try { localStorage.setItem('bc_int_carte_'+state.data.moisCle, '1'); } catch(err){} render(); };
+  var intNon = document.getElementById('intNon');
+  if(intNon) intNon.onclick = function(){ state.intForm = null; render(); };
+  function intValider(){
+    var ok = document.getElementById('intOk'), mEl = document.getElementById('intMontant'), dEl = document.getElementById('intDate');
+    var e = ok && findItem('epargnes', ok.getAttribute('data-intpour')), m = mEl ? parseAmountOrNull(mEl.value) : null;
+    if(!e) return;
+    if(m==null || !(m > 0)){ if(mEl){ mEl.focus(); mEl.classList.add('field-error'); } toast('Tapez le montant des intérêts, par exemple 25,40.', 'bad'); return; }
+    state.intForm = null;
+    ajouterInterets(e, m, (dEl && dEl.value) || todayISO());
+  }
+  var intOk = document.getElementById('intOk');
+  if(intOk) intOk.onclick = intValider;
+  var intM = document.getElementById('intMontant');
+  if(intM) intM.onkeydown = function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); intValider(); } };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-intdate]'), function(el){
+    el.onchange = function(){ var t = intTrouve(el.getAttribute('data-intdate')); if(!t || !el.value) return; t.x.date = el.value; persist(true, ['epargnes']); render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-intmt]'), function(el){
+    el.onchange = function(){
+      var t = intTrouve(el.getAttribute('data-intmt')); if(!t) return;
+      var m = parseAmountOrNull(el.value);
+      if(m==null || !(m > 0)){ el.value = numStr(+t.x.montant||0); toast('Montant non compris. Pour retirer ces intérêts, touchez 🗑.', 'bad'); return; }
+      t.x.montant = Math.round(m*100)/100; persist(true, ['epargnes']); render();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-intdel]'), function(b){
+    b.onclick = function(){
+      var t = intTrouve(b.getAttribute('data-intdel')); if(!t) return;
+      var e = t.e, copie = JSON.parse(JSON.stringify(t.x));
+      e.interets = (e.interets||[]).filter(function(y){ return y.id!==copie.id; });
+      persist(true, ['epargnes']); render();
+      var tI = toast('🗑 Intérêts de '+eur(+copie.montant||0)+' retirés de « '+escHtml(e.label||'Sans nom')+' ». <button type="button" class="btn-mini toast-annuler">Annuler</button>', '', 8000);
+      var bI = tI && tI.querySelector('.toast-annuler');
+      if(bI) bI.onclick = function(){ bI.onclick = null; var e2 = findItem('epargnes', e.id); if(!e2) return; e2.interets = (e2.interets||[]).concat([copie]); persist(true, ['epargnes']); tI.className = 'toast'; render(); toast('Intérêts remis.', 'good'); };
+    };
+  });
   var vAdd = document.getElementById('vAdd');
   if(vAdd) vAdd.onclick = addVersement;
   var vMontantEl = document.getElementById('vMontant');
