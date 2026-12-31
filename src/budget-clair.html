@@ -113,7 +113,10 @@
   .hist-bar .hb i{display:block; width:100%; background:var(--fixe); border-radius:4px 4px 0 0;}
   .hist-bar .hb em{font-size:9.5px; color:var(--ink-muted); font-style:normal; white-space:nowrap;}
   .quick-add{display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 12px;}
-  .quick-add .qa-label{flex:1 1 180px; min-width:140px;}
+  .quick-add .qa-label{flex:1 1 280px; min-width:140px;}
+  .quick-add .qa-rembde{flex:1 1 100%; min-height:44px; font-size:16px;}
+  /* 31/12/2026 : 16 px partout dans ＋ Ajouter (sinon l'iPad zoome en touchant le champ) */
+  .quick-add input.text-input, .quick-add input.num-input, .quick-add select{font-size:16px !important;}
   .quick-add .qa-date{flex:0 0 140px; width:140px;}
   .quick-add .qa-amount{flex:0 0 110px;}
   .quick-add .btn{flex:0 0 auto;}
@@ -575,10 +578,11 @@
     .qa-actions{width:100%;} .qa-actions .btn-primary{flex:2 1 auto;} .qa-actions .btn-ghost{flex:1 1 auto;}
     /* en colonne, une base de 180 px s'appliquait à la hauteur : champ démesuré */
     .quick-add > *{flex:0 0 auto !important; min-width:0;}
-    .quick-add{display:grid !important; grid-template-columns:minmax(0,1fr) 124px; gap:8px; grid-template-areas:"label amount" "poste nature" "date pay" "chq chq" "fav add";}
-    .quick-add.qa-remb{grid-template-areas:"sens sens" "label amount" "poste poste" "date pay" "chq chq" "add add";}
+    .quick-add{display:grid !important; grid-template-columns:minmax(0,1fr) 124px; gap:8px; grid-template-areas:"poste amount" "label nature" "date pay" "chq chq" "fav add";}
+    .quick-add.qa-remb{grid-template-areas:"sens sens" "rembde rembde" "poste amount" "label label" "date pay" "chq chq" "add add";}
+    #qaRembDe{grid-area:rembde;}
     .quick-add.qa-remb #qaFav{display:none;}
-    .quick-add.qa-sansnat{grid-template-areas:"label amount" "poste poste" "date pay" "chq chq" "fav add";}
+    .quick-add.qa-sansnat{grid-template-areas:"poste amount" "label label" "date pay" "chq chq" "fav add";}
     .qa-sens{grid-area:sens;} #qaNature{grid-area:nature;}
     .quick-add .qa-actions{display:contents;}
     #qaLabel{grid-area:label;} #qaMontant{grid-area:amount;} #qaPoste{grid-area:poste;} #qaPaiement{grid-area:pay;} #qaDate{grid-area:date;} #qaFav{grid-area:fav;} #qaAdd{grid-area:add;}
@@ -2606,7 +2610,7 @@ function soldesComptes(){
 function chequeEnAttente(a){ return !!(a && a.cheque && !a.cheque.encaisse); }
 function chequesEnAttente(){
   var L = [];
-  (state.data.achats||[]).forEach(function(a){ if(chequeEnAttente(a)) L.push({id:a.id, report:false, label:a.label, num:a.cheque.num||'', date:a.date, montant:+a.montant||0, compte:cptDep(a), devise:a.devise, montantDevise:a.montantDevise}); });
+  (state.data.achats||[]).forEach(function(a){ if(chequeEnAttente(a)) L.push({id:a.id, report:false, label:depNom(a), num:a.cheque.num||'', date:a.date, montant:+a.montant||0, compte:cptDep(a), devise:a.devise, montantDevise:a.montantDevise}); });
   (state.data.chequesReport||[]).forEach(function(c){ if(!c.encaisse) L.push({id:c.id, report:true, label:c.label, num:c.num||'', date:c.date, montant:+c.montant||0, compte:cptOk(c.compte), devise:c.devise, montantDevise:c.montantDevise}); });
   return L.sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); });
 }
@@ -2911,7 +2915,7 @@ function tutoEtapes(){
   return [
     {tab:'saisie', t:(pret ? 'Votre budget est prêt 🎉' : 'Bienvenue dans votre appli Budget'), p:'Un petit tour en 4 étapes (30 secondes) pour savoir où tout se trouve. L\'appli n\'est reliée à aucune banque : vous notez vos dépenses, elle fait les calculs.'},
     {tab:'saisie', c:['.reste-bloc'], t:'1. Ce qu\'il vous reste', p:'Le grand chiffre en haut de <b>Mois</b> : ce que vous pouvez encore dépenser d\'ici la fin du mois (courses, essence…), et combien par jour. C\'est le chiffre à regarder.'},
-    {tab:'ajout', c:['.add-modes'], t:'2. Une dépense ? Touchez ＋', p:'Choisissez <b>Carte</b> ou <b>Espèces</b>, tapez le nom et le montant : la catégorie est proposée toute seule. Le chiffre de Mois se met à jour aussitôt.'},
+    {tab:'ajout', c:['.add-modes'], t:'2. Une dépense ? Touchez ＋', p:'Choisissez <b>Carte</b> ou <b>Espèces</b>, choisissez la catégorie (ex. Coiffeur) et tapez le montant. Le chiffre de Mois se met à jour aussitôt.'},
     {tab:'details', c:['[data-cw="cocher"]'], t:'3. Salaire et prélèvements', p:'Dans <b>Détails</b>, cochez votre salaire quand il arrive et vos prélèvements quand ils passent (avec leur jour noté, l\'appli les coche toute seule). Vos dépenses et vos catégories sont juste en dessous.'},
     {tab:'bilan', c:['#closeMonthBtn'], pdf:true, t:'4. En fin de mois : Clôturer', p:'Dans <b>Bilan</b>, touchez « Clôturer » : le mois est rangé dans l\'historique et le suivant démarre avec vos montants. Voulez-vous aussi le bilan du mois en PDF à chaque clôture ? '+(ios ? '(Sur iPhone : « Enregistrer dans Fichiers ».)' : '(Il se télécharge tout seul.)')+' Modifiable dans Réglages.'},
     {tab:'saisie', c:['.hero-gear','.tabbar [data-tab="epargne"]'], t:'Et quand vous voulez', p:'<b>Épargne</b> : vos livrets et deux aides pour choisir. <b>⚙</b> : vos comptes, les couleurs, les automatismes'+(pf?', les portefeuilles à partager':'')+', et ce petit tour. Touchez <b>i</b> pour une explication.'}
@@ -3293,7 +3297,7 @@ function appliInstallee(){
 function premiersPas(){
   var d = state.data;
   return [
-    {k:'ajout', fait:(d.achats||[]).length>0, t:'Noter une première dépense', s:'Avec ＋ en bas : le nom, le montant, c\'est tout.', b:'＋ Ajouter'},
+    {k:'ajout', fait:(d.achats||[]).length>0, t:'Noter une première dépense', s:'Avec ＋ en bas : la catégorie, le montant, c\'est tout.', b:'＋ Ajouter'},
     {k:'salaire', fait:d.revenus.some(function(r){ return !!r.recu; }), t:'Cocher votre salaire quand il arrive', s:'Dans Détails, « Revenus reçus » : il compte alors dans votre solde.', b:'Y aller'},
     {k:'objectif', fait:d.epargnes.some(function(e){ return (+e.objectif||0) > 0; }), t:'Choisir un objectif d\'épargne', s:'Des vacances, un coussin pour les imprévus… L\'appli calcule combien mettre de côté chaque mois.', b:'Choisir'},
     {k:'ecran', fait:appliInstallee(), t:'Mettre l\'appli sur l\'écran d\'accueil', s:'Pour l\'ouvrir d\'un toucher, comme une vraie appli.', b:'Comment ?', fini:'C\'est fait'}
@@ -3744,7 +3748,7 @@ function legalHtml(){
     '<h3>Qui est responsable de vos données ?</h3><p>Tani LANNOY (voir Mentions légales), joignable à '+mail+'.</p>'+
     '<h3>Quelles données ?</h3><ul>'+
       '<li><b>Votre compte</b> : adresse e-mail, mot de passe (enregistré par Google sous une forme illisible : personne, pas même l\'éditeur, ne peut le lire), date de création et de dernière connexion.</li>'+
-      '<li><b>Votre budget</b> : tout ce que vous saisissez (revenus, dépenses, catégories, comptes, épargne et objectifs d\'épargne, montants, libellés, mois archivés).</li>'+
+      '<li><b>Votre budget</b> : tout ce que vous saisissez (revenus, dépenses, catégories, comptes, épargne et objectifs d\'épargne, montants, détails des dépenses, mois archivés).</li>'+
       '<li><b>Les budgets partagés</b> : l\'adresse e-mail des membres d\'un portefeuille et des personnes invitées.</li>'+
       '<li><b>Sur votre appareil seulement</b> : vos préférences (style, tutoriel et astuces vus, sections ouvertes…) une copie de votre budget, pour que ce que vous notez pendant une coupure de réseau soit envoyé dès le retour de la connexion (il faut une connexion pour ouvrir l\'appli), et une dépense tapée mais pas encore ajoutée (effacée dès qu\'elle est ajoutée, sinon reprise pendant 12 heures). Elles restent dans le navigateur de votre appareil.</li></ul>'+
     '<p>L\'appli ne contient <b>ni publicité, ni mesure d\'audience, ni cookie de suivi</b>. Elle n\'a <b>aucun lien avec votre banque</b>.</p>'+
@@ -3834,7 +3838,7 @@ function ouvrirVersement(montant, epId){
 function aideCfQuestions(){
   var web = !!(window.BC_HOOKS && BC_HOOKS.page);
   var Q = [
-    ['ajout', 'Noter une dépense', 'Touchez ＋ en bas de l\'écran, choisissez comment vous avez payé (carte, espèces, chèque), puis le nom, le montant et la catégorie.', '＋ Noter une dépense'],
+    ['ajout', 'Noter une dépense', 'Touchez ＋ en bas de l\'écran, choisissez comment vous avez payé (carte, espèces, chèque), puis la catégorie (ex. Coiffeur) et le montant. « Détails » est facultatif.', '＋ Noter une dépense'],
     ['remb', 'Noter un remboursement (Sécu, mutuelle, un ami…)', '＋ Ajouter → Remboursement. Choisissez la catégorie de la dépense remboursée : le montant s\'y déduit, et l\'argent revient sur le compte choisi.', 'Noter un remboursement'],
     ['corriger', 'Corriger ou supprimer une dépense', 'Détails → Dépenses du mois : touchez la dépense pour changer son nom, son montant, sa catégorie ou sa date. Le bouton Supprimer est en bas ; juste après, « Annuler » reste quelques secondes.', 'Voir mes dépenses'],
     ['salaire', 'Cocher mon salaire et mes prélèvements', 'Détails → Revenus et prélèvements : cochez un revenu quand il arrive, un prélèvement quand il passe. Si vous notez le jour du mois, l\'appli les coche toute seule ce jour-là (Réglages → Automatismes).', 'Y aller'],
@@ -3902,7 +3906,7 @@ document.addEventListener('click', function(ev){
 /* une ligne d'aide la première fois qu'on ouvre un onglet ; « Compris » la range pour de bon (réglage de l'appareil) */
 var ASTUCES = {
   details: 'Ici, tout votre budget catégorie par catégorie. C\'est aussi là que vous cochez votre salaire et vos prélèvements quand ils passent.',
-  ajout: 'Le seul endroit où l\'on note ce qui se passe : choisissez comment vous avez payé, puis le nom et le montant.',
+  ajout: 'Le seul endroit où l\'on note ce qui se passe : choisissez comment vous avez payé, puis la catégorie et le montant.',
   epargne: 'Vos livrets, vos placements et vos objectifs. Un versement se note avec ＋ Ajouter → Épargne.',
   bilan: 'Les chiffres du mois, des analyses, et en haut le bouton pour clôturer le mois quand il est fini.',
   reglages: 'L\'apparence, les automatismes, le partage du budget et votre compte.'
@@ -3993,10 +3997,10 @@ function doublonsPossibles(){
   var A = (state.data.achats||[]).filter(function(a){ return !a.splitOf && (+a.montant||0)>0; }), out = [], vus = {};
   for(var i=0;i<A.length;i++) for(var k=i+1;k<A.length;k++){
     var a = A[i], b = A[k];
-    if(Math.abs((+a.montant)-(+b.montant))>0.004 || normLib(a.label)!==normLib(b.label) || !normLib(a.label)) continue;
+    if(Math.abs((+a.montant)-(+b.montant))>0.004 || normLib(depDetails(a))!==normLib(depDetails(b)) || (a.posteId||'')!==(b.posteId||'') || (!normLib(depDetails(a)) && !a.posteId)) continue;
     var da = new Date(String(a.date)+'T12:00:00'), db = new Date(String(b.date)+'T12:00:00');
     if(isNaN(da) || isNaN(db) || Math.abs(da-db) > 86400000*1.5) continue;
-    var c = normLib(a.label)+'|'+a.montant; if(vus[c]) continue; vus[c] = true;
+    var c = (a.posteId||'')+'|'+normLib(depDetails(a))+'|'+a.montant; if(vus[c]) continue; vus[c] = true;
     out.push({a:a, b:b});
   }
   return out;
@@ -4021,7 +4025,7 @@ function suggestions(t){
   if(j.etat==='fini') out.push({k:'clore', ton:'info', txt:'<b>'+escHtml(d.monthLabel)+'</b> est terminé : clôturez-le pour archiver le bilan et reporter les soldes.', btn:'Clôturer', act:'clore'});
   comptesActifs().forEach(function(c){ var o = S[c.id]; if(o && o.solde < -0.005) out.push({k:'decouvert-'+c.id, ton:'bad', txt:'<b>'+escHtml(c.label)+'</b> est à découvert : '+money(o.solde, o.dev)+'.', btn:'Renflouer', act:'renflouer:'+c.id}); });
   devisesUtilisees().forEach(function(dv){ if(tauxManquant(dv)) out.push({k:'taux-'+dv, ton:'warn', txt:'Taux '+dv+' inconnu : le total en euros compte 1 pour 1.', btn:'Indiquer', act:'comptes'}); });
-  doublonsPossibles().forEach(function(x){ out.push({k:'dbl-'+x.a.id, ton:'warn', txt:'Doublon possible : <b>'+escHtml(x.a.label)+'</b> '+eur(+x.a.montant)+' le '+frDate(x.a.date)+' et le '+frDate(x.b.date)+'.', btn:'Voir', act:'chercher:'+x.a.label}); });
+  doublonsPossibles().forEach(function(x){ out.push({k:'dbl-'+x.a.id, ton:'warn', txt:'Doublon possible : <b>'+escHtml(depNom(x.a))+'</b> '+eur(+x.a.montant)+' le '+frDate(x.a.date)+' et le '+frDate(x.b.date)+'.', btn:'Voir', act:'chercher:'+x.a.label}); });
   chequesEnAttente().forEach(function(x){
     var jj = Math.floor((new Date() - new Date(String(x.date)+'T12:00:00'))/86400000);
     if(jj>=15) out.push({k:'chq-'+x.id, ton:'warn', txt:chequeTxt(x)+' : <b>'+eur(Math.abs(x.montant))+'</b>, pas encore encaissé depuis '+jj+' jours.', btn:'Encaissé', act:'chq:'+(x.report?'r':'a')+':'+x.id});
@@ -4029,7 +4033,7 @@ function suggestions(t){
   var hp = achatsHorsPoste().filter(function(a){ return !a.posteId; });
   /* une dépense dont le nom parle de remboursement : sans doute notée dans le mauvais sens (15/12/2026) */
   (d.achats||[]).filter(function(a){ return (+a.montant||0) > 0 && /\brembours/.test(normLib(a.label)); }).forEach(function(a){
-    out.push({k:'rembsens-'+a.id, ton:'warn', txt:'« '+escHtml(a.label)+' » ('+eur(+a.montant)+') est notée comme une <b>dépense</b>, pas comme un remboursement.', btn:'Corriger', act:'rembsens:'+a.id});
+    out.push({k:'rembsens-'+a.id, ton:'warn', txt:'« '+escHtml(depNom(a))+' » ('+eur(+a.montant)+') est notée comme une <b>dépense</b>, pas comme un remboursement.', btn:'Corriger', act:'rembsens:'+a.id});
   });
   if(hp.length) out.push({k:'sansposte', ton:'warn', txt:hp.length+' dépense'+(hp.length>1?'s':'')+' sans poste ('+eur(hp.reduce(function(s2,a){ return s2+(+a.montant||0); },0))+').', btn:'Ranger', act:'deplist'});
   /* épargne prévue, pas encore versée : à partir du milieu du mois, ou une fois les revenus arrivés */
@@ -4097,7 +4101,7 @@ function chiffresCard(){
   var top = A.slice().sort(function(a,b){ return (+b.montant)-(+a.montant); }).slice(0,5);
   h += '<div class="sub-t">Plus grosses dépenses</div><div class="cm-list">'+top.map(function(a){
     var l = d.lignes.find(function(x){ return x.id===a.posteId; });
-    return '<div><span>'+escHtml(a.label||'(sans libellé)')+'<em>'+frDate(a.date)+(l?' · '+escHtml(l.label):'')+'</em></span><b>'+eur(+a.montant)+'</b></div>';
+    return '<div><span>'+escHtml(depTitre(a))+'<em>'+frDate(a.date)+(depDetails(a)?' · '+escHtml(depDetails(a)):'')+'</em></span><b>'+eur(+a.montant)+'</b></div>';
   }).join('')+'</div>';
   /* par poste (barres) */
   /* tous les montants du poste : dépenses (+) et remboursements (−) (15/12/2026 : les remboursements étaient oubliés) */
@@ -5197,6 +5201,12 @@ function rangerDansHtml(l){
   return h;
 }
 function memeNomQue(a, b){ var x = normLib(a); return !!x && x===normLib(b); }
+/* 31/12/2026 : la sous-catégorie dit ce qu'est la dépense (Coiffeur) ; le texte tapé devient « Détails » (facultatif : où, quoi…).
+   Même champ qu'avant (label). Un ancien nom identique à la catégorie n'est pas répété. */
+function depPoste(a, L){ var id = a && a.posteId; return id ? ((L || state.data.lignes || []).find(function(l){ return l.id===id; }) || null) : null; }
+function depTitre(a, L){ var p = depPoste(a, L); return p ? (p.label || 'Sans nom') : (a.posteLabel || 'Sans catégorie'); }
+function depDetails(a, L){ var t = String((a && a.label) || '').replace(/\s+/g,' ').trim(); var p = depPoste(a, L), c = p ? p.label : (a && a.posteLabel); return (c && memeNomQue(t, c)) ? '' : t; }
+function depNom(a, L){ var dt = depDetails(a, L); return depTitre(a, L) + (dt ? ' · '+dt : ''); }
 function sousMemeNom(nom){ return state.data.lignes.filter(function(l){ return groupeDe(l)===nom && memeNomQue(l.label, nom); })[0] || null; }
 function rangRanger(l, nom){
   ecrireGroupe(l, nom);
@@ -5307,6 +5317,32 @@ function mesCategoriesHtml(){
   } else h += '<button type="button" class="btn btn-primary mc-nouv-grp" id="mcNouvGrp">＋ Ajouter une catégorie principale</button>';
   h += '<p class="hint-line mc-note">Une catégorie principale regroupe plusieurs catégories (ex. « Loisirs » pour Cinéma, Sorties). Les catégories d\'épargne ne se rangent pas dans une catégorie principale.</p>';
   return h + '</div>';
+}
+/* remboursement : les dépenses de ce mois et des 2 derniers mois clôturés (les plus récentes d'abord) */
+function rembDeChoix(){
+  var out = [], L = state.data.lignes || [];
+  function ajoute(grp, A, Lm, pre){
+    var X = (A||[]).filter(function(a){ return (+a.montant||0) > 0; }).sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); }).slice(0, 80);
+    if(X.length) out.push({grp:grp, items:X.map(function(a){ return {v:pre+a.id, a:a, L:Lm}; })});
+  }
+  ajoute('Ce mois-ci', state.data.achats, L, 'c:');
+  (state.history || []).slice(0, 2).forEach(function(m){ var S = m.snapshot || {}; ajoute(m.label || nomMois(m.id || m._id), S.achats, S.lignes || L, 'h:'+(m.id||m._id)+':'); });
+  return out;
+}
+function rembDeTrouve(v){
+  var G = rembDeChoix(); for(var i=0;i<G.length;i++) for(var k=0;k<G[i].items.length;k++) if(G[i].items[k].v===v) return G[i].items[k];
+  return null;
+}
+function rembDeSelect(sel){
+  var G = rembDeChoix();
+  var h = '<select class="chip-select qa-rembde" id="qaRembDe" aria-label="De quelle dépense vient ce remboursement ?"><option value="">De quelle dépense ? (choisir)</option>';
+  G.forEach(function(g){
+    h += '<optgroup label="'+escapeAttr(g.grp)+'">'+g.items.map(function(x){
+      var dd = String(x.a.date||'').match(/^\d{4}-(\d{2})-(\d{2})/);
+      return '<option value="'+escapeAttr(x.v)+'"'+(x.v===sel?' selected':'')+'>'+(dd?dd[2]+'/'+dd[1]+' · ':'')+escHtml(depNom(x.a, x.L))+' · '+eur(+x.a.montant)+'</option>';
+    }).join('')+'</optgroup>';
+  });
+  return h + '</select>';
 }
 function postesRows(list){
   var a = document.activeElement;
@@ -5523,7 +5559,7 @@ function renderAchatsCard(partie){
 
   var titreMode = {carte:'Dépense par carte', especes:'Dépense en espèces', cheque:'Dépense par chèque', remb:'Remboursement reçu'}[mode];
   var h = '<div class="card"><h3>'+titreMode+' '+aideBtn('depenses')+'</h3>';
-  h += aideTxt('depenses', 'Courses, essence, sorties… chaque dépense se déduit de son poste. Quand vous tapez le nom (ex. « Leclerc »), l\'appli choisit le poste d\'après vos dépenses passées : vous pouvez toujours le changer. Touchez une dépense de la liste pour la modifier, la séparer ou la supprimer. « ☆ Favori » garde une dépense fréquente pour la retrouver en un toucher.<br><button type="button" class="link-btn" data-gotopostes>Renommer ou ajouter un poste</button>');
+  h += aideTxt('depenses', 'Courses, coiffeur, sorties… choisissez la catégorie (ex. Coiffeur) et le montant : la dépense se déduit de cette catégorie. « Détails » est facultatif (où, quoi…). Si vous tapez les détails d\'abord (ex. « Leclerc »), l\'appli propose la catégorie d\'après vos dépenses passées. Touchez une dépense de la liste pour la modifier, la séparer ou la supprimer. « ☆ Favori » garde une dépense fréquente pour la retrouver en un toucher.<br><button type="button" class="link-btn" data-gotopostes>Renommer ou ajouter un poste</button>');
 
   /* favoris : un toucher pré-remplit la saisie */
   var fav = d.favoris||[];
@@ -5544,10 +5580,12 @@ function renderAchatsCard(partie){
   /* saisie rapide */
   h += '<div class="quick-add'+(remb?' qa-remb':'')+(!remb && !avance()?' qa-sansnat':'')+'">';
   if(remb) h += '<div class="qa-sens">'+seg('rembPar',[['compte','Sur un compte'],['especes','En espèces'],['cheque','Par chèque']], rembPar)+'</div>';
+  /* 31/12/2026 : remboursement → « De quelle dépense ? » (choisit sa catégorie) ; puis catégorie, montant, « Détails » facultatif */
+  if(remb) h += rembDeSelect(dr.rembDe);
   h += '<input type="date" class="text-input qa-date" id="qaDate" aria-label="Date" value="'+escapeAttr(dr.date)+'">';
-  h += '<input class="text-input qa-label" id="qaLabel" autocomplete="off" aria-label="'+(remb?'Qui vous rembourse, ou pourquoi':'Nom de la dépense')+'" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Ex. Remboursement psy, Julien resto':'Ex. Courses Leclerc')+'">';
-  h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" aria-label="'+(remb?'Montant remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':' en euros')+'" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
   h += '<select class="chip-select qa-poste" id="qaPoste" aria-label="Catégorie">'+posteOptions(dr.posteId, null, true)+'</select>';
+  h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="qaMontant" aria-label="'+(remb?'Montant remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':' en euros')+'" value="'+escapeAttr(dr.montant)+'" placeholder="'+(remb?'Remboursé':'Montant')+(devQa!=='EUR'?' ('+devQa+')':'')+'">';
+  h += '<input class="text-input qa-label" id="qaLabel" autocomplete="off" aria-label="Détails (facultatif)" value="'+escapeAttr(dr.label)+'" placeholder="'+(remb?'Détails (facultatif) : ex. Mutuelle':'Détails (facultatif) : où, quoi…')+'">';
   if(!remb && avance()) h += '<button type="button" class="nat-btn '+(natQa==='envie'?'nat-env':'nat-bes')+'" id="qaNature" title="Toucher pour changer">'+(natQa==='envie'?'🎉 Envie':'🏠 Besoin')+'</button>';
   h += '<label class="qa-cpt"><span>'+(remb?'Revient sur':(mode==='especes'?'Porte-monnaie':(mode==='cheque'?'Chèque du compte':'Carte du compte')))+'</span><select class="chip-select" id="qaCompte">'+
        okCpt.map(function(c){ return '<option value="'+escapeAttr(c.id)+'" '+(c.id===dr.compte?'selected':'')+'>'+escHtml(c.label||'(sans nom)')+((c.devise||'EUR')!=='EUR'?' ('+c.devise+')':'')+'</option>'; }).join('')+'</select></label>';
@@ -5555,7 +5593,7 @@ function renderAchatsCard(partie){
   h += '<div class="qa-actions"><button class="btn btn-primary" id="qaAdd">'+(remb?'Ajouter le remboursement':'Ajouter')+'</button><button class="btn btn-ghost" id="qaFav" title="Enregistrer comme favori">☆ Favori</button></div>';
   h += '</div>';
   if(state.nouveauPoste) h += nouveauPosteForm();
-  if(remb) h += '<p class="hint-line">Choisissez le poste de la dépense remboursée (Santé pour la Sécu ou la mutuelle, Loisirs si un ami vous rembourse un resto…). Le remboursement se déduit de ce poste et l\'argent revient sur le compte choisi'+(rembPar==='cheque' ? ' quand vous marquez le chèque encaissé' : '')+'.</p>';
+  if(remb) h += '<p class="hint-line">Choisissez la dépense remboursée (ex. le médecin, puis le remboursement de la mutuelle) : le remboursement se déduit de sa catégorie. Si elle n\'est pas dans la liste, choisissez la catégorie vous-même. Le remboursement se déduit de cette catégorie et l\'argent revient sur le compte choisi'+(rembPar==='cheque' ? ' quand vous marquez le chèque encaissé' : '')+'.</p>';
   if(devQa!=='EUR') h += '<p class="hint-line">Montant en '+devQa+', converti en euros pour le budget'+(tauxManquant(devQa)?' (<b style="color:var(--warning);">taux inconnu</b> : indiquez-le dans Détails → Taux de change)':' (1 '+devQa+' = '+numStr4(tauxDe(devQa))+' €)')+'.</p>';
 
   /* la liste des dépenses saisies : repliée par défaut, la saisie reste toujours visible */
@@ -5570,7 +5608,7 @@ function renderAchatsCard(partie){
     if(state.searchRes && state.searchRes.q===q){
       var R = state.searchRes.items, tot = R.reduce(function(s2,a){ return s2+(+a.montant||0); },0);
       h += '<div class="search-res"><div class="sr-head">Tous les mois : <b>'+R.length+'</b> dépense'+(R.length>1?'s':'')+' · <b>'+eur(tot)+'</b></div>'+
-        R.map(function(a){ var dd = String(a.date||'').match(/^\d{4}-(\d{2})-(\d{2})/); return '<div class="sr-row"><span>'+(dd?dd[2]+'/'+dd[1]:'')+'</span><span>'+escHtml(a.label||'')+'<em>'+escHtml(a.posteLabel||'')+'</em></span><b>'+eur(+a.montant||0)+'</b></div>'; }).join('')+
+        R.map(function(a){ var dd = String(a.date||'').match(/^\d{4}-(\d{2})-(\d{2})/); return '<div class="sr-row"><span>'+(dd?dd[2]+'/'+dd[1]:'')+'</span><span>'+escHtml(a.posteLabel||depTitre(a))+'<em>'+escHtml(depDetails(a))+'</em></span><b>'+eur(+a.montant||0)+'</b></div>'; }).join('')+
         '</div>';
     } else if(state.searchRes && state.searchRes.q==='…') h += '<div class="search-res"><div class="sr-head">Recherche…</div></div>';
   }
@@ -5595,14 +5633,17 @@ function renderAchatsCard(partie){
       var dd = String(a.date||'').match(/^\d{4}-(\d{2})-(\d{2})/);
       h += '<div class="dep'+(open?' open':'')+'">';
       h += '<button type="button" class="dep-line" data-depopen="'+a.id+'"><span class="dep-date">'+(dd?dd[2]+'/'+dd[1]:'—')+'</span>'+
-           '<span class="dep-lbl">'+escHtml(a.label||'(sans libellé)')+'<em>'+(estRemb?'↩️ Remboursement · ':'')+(a.splitOf?'✂️ part · ':(aDesParts[a.id]?'✂️ séparée · ':''))+(poste?escHtml(poste.label):'⚠️ Sans poste')+
-           (!estRemb && natA!==natureDuPoste(a.posteId) ? (natA==='envie'?' · envie':' · besoin') : '')+(comptesActifs().length>1 || cptDep(a)!=='compte' ? ' · '+escHtml(cptLabel(cptDep(a))) : '')+
-           (a.cheque ? ' · chèque'+(a.cheque.num?' n° '+escHtml(a.cheque.num):'')+(a.cheque.encaisse?' encaissé':' <b class="chq-att">à encaisser</b>') : '')+
-           (apresLeMois(a.date) ? ' · <b class="mois-suiv">→ '+escHtml(nomMois(moisDe(a.date)).split(' ')[0])+'</b>' : '')+'</em></span>'+
+           '<span class="dep-lbl">'+(poste?escHtml(poste.label):'⚠️ Sans catégorie')+'<em>'+[
+             estRemb ? '↩️ Remboursement' : '', a.splitOf ? '✂️ part' : (aDesParts[a.id] ? '✂️ séparée' : ''), escHtml(depDetails(a)),
+             !estRemb && natA!==natureDuPoste(a.posteId) ? (natA==='envie'?'envie':'besoin') : '',
+             comptesActifs().length>1 || cptDep(a)!=='compte' ? escHtml(cptLabel(cptDep(a))) : '',
+             a.cheque ? 'chèque'+(a.cheque.num?' n° '+escHtml(a.cheque.num):'')+(a.cheque.encaisse?' encaissé':' <b class="chq-att">à encaisser</b>') : '',
+             apresLeMois(a.date) ? '<b class="mois-suiv">→ '+escHtml(nomMois(moisDe(a.date)).split(' ')[0])+'</b>' : ''
+           ].filter(Boolean).join(' · ')+'</em></span>'+
            '<b class="dep-amt'+(estRemb?' remb':'')+'">'+(estRemb?'+'+eur(-a.montant):eur(+a.montant||0))+(estDevise(a)?'<small>'+money(Math.abs(+a.montantDevise||0), a.devise)+'</small>':'')+'</b></button>';
       if(open){
         h += '<div class="dep-edit">';
-        h += '<input class="text-input de-label" data-alabel="'+a.id+'" value="'+escapeAttr(a.label)+'" placeholder="Libellé">';
+        h += '<input class="text-input de-label" data-alabel="'+a.id+'" value="'+escapeAttr(a.label)+'" placeholder="Détails (facultatif)" aria-label="Détails (facultatif)">';
         h += '<select class="chip-select" data-asens="'+a.id+'"><option value="dep" '+(estRemb?'':'selected')+'>🧾 Dépense</option><option value="remb" '+(estRemb?'selected':'')+'>↩️ Remboursement</option></select>';
         h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input de-amt" data-amontant="'+a.id+'" value="'+numStr(Math.abs(estDevise(a) ? +a.montantDevise||0 : +a.montant||0))+'"'+(estDevise(a)?' title="Montant en '+a.devise+'"':'')+'>';
         h += '<select class="chip-select de-poste'+((!a.posteId||orphan)?' chip-warn':'')+'" data-aposte="'+a.id+'">'+posteOptions(orphan?'':a.posteId)+'</select>';
@@ -6349,7 +6390,7 @@ function coachAnalyse(m){
       refs.forEach(function(M){ M.achats.forEach(function(a){
         var mt = +a.montant||0;
         if(mt<=0 || estPris(a) || (T.max && mt > T.max)) return;
-        if(T.re.test(normLib(a.label))) liste.push({a:a, M:M});
+        if(T.re.test(normLib(depNom(a, M.lignes)))) liste.push({a:a, M:M});
       }); });
       var somme = liste.reduce(function(s,x){ return s+(+x.a.montant); },0), moy = somme/n;
       if(moy < T.seuil) return;
@@ -6357,7 +6398,7 @@ function coachAnalyse(m){
       var gain = Math.max(5, arr5(moy*T.part));
       /* exemples : les libellés qui pèsent le plus */
       var parLib = {};
-      liste.forEach(function(x){ var k = String(x.a.label||'').trim(); parLib[k] = (parLib[k]||0) + (+x.a.montant); });
+      liste.forEach(function(x){ var k = depNom(x.a, x.M.lignes); parLib[k] = (parLib[k]||0) + (+x.a.montant); });
       var ex = Object.keys(parLib).sort(function(a,b){ return parLib[b]-parLib[a]; }).slice(0,3);
       /* si l'essentiel est dans un seul poste variable, on peut baisser ce poste */
       var parPoste = {};
@@ -6412,7 +6453,7 @@ function coachAnalyse(m){
     var l = a.posteId && cur.lignes.find(function(x){ return x.id===a.posteId; });
     return !(l && /aliment|course/i.test(l.label||''));
   }).sort(function(a,b){ return b.montant-a.montant; });
-  if(gros.length) R.alertes.push({ic:'💥', txt:'Gros achat'+(gros.length>1?'s':'')+' ponctuel'+(gros.length>1?'s':'')+' en '+moisNom(cur)+' : '+gros.slice(0,3).map(function(a){ return escHtml(String(a.label||'').trim())+' '+eur0(+a.montant); }).join(', ')+
+  if(gros.length) R.alertes.push({ic:'💥', txt:'Gros achat'+(gros.length>1?'s':'')+' ponctuel'+(gros.length>1?'s':'')+' en '+moisNom(cur)+' : '+gros.slice(0,3).map(function(a){ return escHtml(depNom(a, cur.lignes))+' '+eur0(+a.montant); }).join(', ')+
     '. Une petite enveloppe « imprévus » chaque mois évite que ce genre de dépense finisse en retrait d\'épargne.'});
   /* prévu nettement plus bas que la réalité (postes « besoin ») */
   if(n){
@@ -6596,12 +6637,12 @@ function anaHabitudes(){
   /* enseignes */
   var G = {};
   A.forEach(function(x){
-    var k = normLib(x.a.label); if(!k) return;
-    G[k] = G[k] || {lbl:String(x.a.label||'').trim(), n:0, s:0};
+    var nm = depNom(x.a, x.M && x.M.lignes), k = normLib(nm); if(!k) return;
+    G[k] = G[k] || {lbl:nm, n:0, s:0};
     G[k].n++; G[k].s += +x.a.montant;
   });
   var top = Object.keys(G).map(function(k){ return G[k]; }).sort(function(a,b){ return b.s-a.s; }).slice(0,8);
-  h += '<div class="coach-tit">Là où part le plus d\'argent <span>regroupé d\'après le nom de la dépense</span></div><div class="hb-list">';
+  h += '<div class="coach-tit">Là où part le plus d\'argent <span>regroupé par catégorie et détails</span></div><div class="hb-list">';
   var maxS = top.length ? top[0].s : 1;
   top.forEach(function(g, i){
     h += '<div class="hb-row"><span class="hb-n">'+(i+1)+'</span><div class="hb-m"><div class="hb-l"><b>'+escHtml(g.lbl)+'</b><span>'+eur0(g.s)+'</span></div>'+
@@ -6645,7 +6686,7 @@ function anaReelCalc(){
     var tot = 0, maxA = 0, maxL = '';
     refs.forEach(function(M){
       tot += M.reel[l.id]||0;
-      M.achats.forEach(function(a){ if(a.posteId===l.id && (+a.montant||0) > maxA){ maxA = +a.montant; maxL = String(a.label||'').trim(); } });
+      M.achats.forEach(function(a){ if(a.posteId===l.id && (+a.montant||0) > maxA){ maxA = +a.montant; maxL = depDetails(a, M.lignes); } });
     });
     var moy = tot/n, p = planVal('lignes', l), cons = p, note = '';
     var enCours = R.courant && refs.indexOf(R.cur)<0 ? (R.cur.reel[l.id]||0) : 0;
@@ -6763,7 +6804,7 @@ function closePanel(){
   h += '<li>Remis à zéro : les achats du mois et la colonne « réel » des revenus et des prélèvements. Vos lignes, vos montants prévus et vos placements sont conservés.</li>';
   var HM = horsMois(), nHM = nbHorsMois(HM);
   if(nHM){
-    var noms = HM.deps.map(function(a){ return (a.label||'Dépense')+' ('+frDate(a.date)+')'; })
+    var noms = HM.deps.map(function(a){ return depNom(a)+' ('+frDate(a.date)+')'; })
       .concat(HM.vers.map(function(v){ return 'Versement d\'épargne ('+frDate(v.date)+')'; }))
       .concat(HM.trans.map(function(x){ return 'Virement ('+frDate(x.date)+')'; }))
       .concat(HM.revP.map(function(r){ return (r.label||'Revenu')+' ('+frDate(r.date)+')'; }))
@@ -6869,7 +6910,7 @@ function cloturerMois(key, H){
     d.report = {}; Object.keys(t.soldes).forEach(function(id){ d.report[id] = r2(t.soldes[id].solde); });
     /* chèques : ceux encaissés sont dans le solde reporté ; les autres attendent au mois suivant */
     d.chequesReport = (d.chequesReport||[]).filter(function(c){ return !c.encaisse; }).concat(
-      deps.docs.filter(chequeEnAttente).map(function(a){ var c = {id:a.id, mois:a.mois, label:a.label||'', num:a.cheque.num||'', date:a.date, montant:+a.montant||0, compte:cptDep(a), encaisse:false};
+      deps.docs.filter(chequeEnAttente).map(function(a){ var c = {id:a.id, mois:a.mois, label:depNom(a), num:a.cheque.num||'', date:a.date, montant:+a.montant||0, compte:cptDep(a), encaisse:false};
         if(estDevise(a)){ c.devise = a.devise; c.montantDevise = +a.montantDevise||0; } return c; }));
     d.revenus = d.revenus.filter(function(r){ return !r.ponctuel; });   /* les revenus ponctuels restent dans l'archive du mois */
     d.revenus.forEach(function(r){ r.reel = 0; r.recu = false; r.recuLe = null; if(estDevise(r)) r.reelDevise = 0; });
@@ -8040,7 +8081,7 @@ function wireEvents(){
   bindDraft('qaDate','date'); bindDraft('qaMontant','montant');
   var qaLabelEl = document.getElementById('qaLabel');
   if(qaLabelEl) qaLabelEl.oninput = function(){
-    dr.label = qaLabelEl.value;
+    dr.label = qaLabelEl.value; dr.labelAuto = false;
     if(dr.posteManuel || dr.sens==='remb') return;
     var p = suggestionPoste(dr.label);
     if(p && p!==dr.posteId){
@@ -8050,6 +8091,19 @@ function wireEvents(){
     }
   };
   var qaChqNum = document.getElementById('qaChqNum'); if(qaChqNum) qaChqNum.oninput = function(){ dr.chqNum = qaChqNum.value; };
+  var qaRembDe = document.getElementById('qaRembDe');
+  if(qaRembDe) qaRembDe.onchange = function(){
+    var x = qaRembDe.value ? rembDeTrouve(qaRembDe.value) : null;
+    dr.rembDe = x ? qaRembDe.value : '';
+    if(x){
+      var src = depPoste(x.a, x.L), ici = src ? (state.data.lignes||[]).find(function(l){ return l.id===src.id; }) || (state.data.lignes||[]).find(function(l){ return memeNomQue(l.label, src.label); }) : null;
+      if(ici){ dr.posteId = ici.id; dr.posteManuel = true; }
+      var dd = String(x.a.date||'').match(/^\d{4}-(\d{2})-(\d{2})/);
+      if(!String(dr.label||'').trim() || dr.labelAuto){ dr.label = 'Dépense du '+(dd ? dd[2]+'/'+dd[1] : frDate(x.a.date)); dr.labelAuto = true; }
+    }
+    render();
+    var m = document.getElementById('qaMontant'); if(m) m.focus();
+  };
   var qaCpt = document.getElementById('qaCompte');
   if(qaCpt) qaCpt.onchange = function(){ dr.compte = qaCpt.value; try{ localStorage.setItem('bc_cpt', dr.compte); }catch(e){} render(); };
   var qaPosteEl = document.getElementById('qaPoste');
@@ -8145,6 +8199,8 @@ function wireEvents(){
   var qaFav = document.getElementById('qaFav');
   if(qaFav) qaFav.onclick = function(){
     var label = String(dr.label||'').trim();
+    /* 31/12/2026 : sans détails, le favori prend le nom de la catégorie */
+    if(!label){ var pF = (state.data.lignes||[]).find(function(l){ return l.id===dr.posteId; }); if(pF) label = String(pF.label||'').trim(); }
     if(!label){ var lEl = document.getElementById('qaLabel'); if(lEl){ lEl.focus(); lEl.placeholder = 'Nom du favori ?'; lEl.classList.add('field-error'); } return; }
     var montant = parseAmount(dr.montant);
     state.data.favoris = (state.data.favoris||[]).filter(function(x){ return String(x.label).toLowerCase()!==label.toLowerCase(); });
@@ -8555,7 +8611,7 @@ function wireEvents(){
         var idA = key.slice(2), aSup = deps.find(idA), copieA = (!root && aSup && !deps.docs.some(function(x){ return x.splitOf===idA; })) ? deps.clean(JSON.parse(JSON.stringify(aSup))) : null;
         deps.remove(idA); render();
         if(copieA){
-          var tA = toast('🗑 « '+escHtml(copieA.label||'Dépense')+' » supprimée. <button type="button" class="btn-mini toast-annuler">Annuler</button>', '', 8000);
+          var tA = toast('🗑 « '+escHtml(depNom(copieA))+' » supprimée. <button type="button" class="btn-mini toast-annuler">Annuler</button>', '', 8000);
           var bA = tA.querySelector('.toast-annuler');
           if(bA) bA.onclick = function(){ bA.onclick = null; deps.add(copieA); tA.className = 'toast'; render(); toast('Dépense remise.', 'good'); };
         }
