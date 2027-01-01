@@ -130,7 +130,7 @@
   .ep-int-aide{margin:0; font-size:13.5px; color:var(--ink); line-height:1.4;}
   .itxt em.ep-intlib{color:var(--ink);}
   .int-carte .pp-btns .btn, .int-carte .link-btn{min-height:44px;}
-  .int-carte .hint-line, #app .int-carte .link-btn{color:var(--ink);}
+  .int-carte .hint-line, #app .int-carte .link-btn, #app .int-aide{color:var(--ink);}
   .int-carte .link-btn{text-decoration:underline;}
   .de-rembde{grid-column:1 / -1; flex:1 1 100%; display:flex; flex-direction:column; gap:4px; font-size:14px;}
   .de-rembde .qa-rembde{width:100%; min-height:44px; font-size:16px;}
@@ -2494,6 +2494,19 @@ function ajouterInterets(e, montant, date){
   var b = t && t.querySelector('.toast-annuler'), id = e.interets[e.interets.length-1].id;
   if(b) b.onclick = function(){ b.onclick = null; var e2 = findItem('epargnes', e.id); if(!e2) return; e2.interets = (e2.interets||[]).filter(function(y){ return y.id!==id; }); persist(true, ['epargnes']); t.className = 'toast'; render(); toast('Intérêts retirés.', 'good'); };
 }
+/* intérêts arrivés sur un compte : un revenu ponctuel « Intérêts » (même forme que ＋ Ajouter → Revenu), avec Annuler */
+function interetsSurCompte(cpt, montant, date){
+  var dvc = devDe(cpt), m = Math.round(montant*100)/100;
+  var r = {id:newId('r'), label:'Intérêts', source:'autre', mode:cpt, budget:0, reel: r2(versEur(m, dvc)), recu:true, ponctuel:true, date: date || todayISO()};
+  if(dvc!=='EUR'){ r.devise = dvc; r.reelDevise = m; r.budgetDevise = 0; }
+  state.data.revenus.push(r);
+  persist(true, ['revenus']);
+  render();
+  var t = toast('💰 '+money(m, dvc)+' d\'intérêts notés sur « '+escHtml(cptLabel(cpt))+' » (un revenu « Intérêts », visible dans Détails → Revenus reçus). <button type="button" class="btn-mini toast-annuler">Annuler</button>', 'good', 8000);
+  var b = t && t.querySelector('.toast-annuler');
+  if(b) b.onclick = function(){ b.onclick = null; state.data.revenus = state.data.revenus.filter(function(x){ return x.id!==r.id; }); persist(true, ['revenus']); t.className = 'toast'; render(); toast('Intérêts retirés.', 'good'); };
+  avisMoisSuivant(r.date);
+}
 function intId(){ return 'i'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36); }
 /* Total investi = tout l'argent que vous y avez mis depuis le début (versements
    du mois compris). C'est la base pour savoir si un placement a pris ou perdu de
@@ -4475,19 +4488,21 @@ function revenuAjoutCard(){
 /* ---------- épargne : un versement sur un livret ou un placement ---------- */
 function epargneAjoutCard(){
   var E = state.data.epargnes;
-  if(!E.length) return '<div class="card"><h3>Épargne</h3><p class="hint-line" style="margin-top:0;">Ajoutez d\'abord un livret ou un placement dans l\'onglet Épargne.</p></div>';
+  var dv0 = state.draftVersement, C0 = comptesInterets();
+  if(!E.length && !(dv0 && dv0.source==='__interets__' && C0.length)) return '<div class="card"><h3>Épargne</h3><p class="hint-line" style="margin-top:0;">Ajoutez d\'abord un livret ou un placement dans l\'onglet Épargne.</p>'+
+    (C0.length ? '<button type="button" class="btn btn-sm" data-intcpt="'+escapeAttr(C0[0].id)+'">💰 Noter des intérêts reçus sur un compte</button>' : '')+'</div>';
   var dv = state.draftVersement || (state.draftVersement = {date:todayISO(), montant:'', epId:E[0].id, source:'compte'});
-  var h = '<div class="card"><h3>Versement d\'épargne '+aideBtn('epajout')+'</h3>';
-  h += aideTxt('epajout', 'L\'argent passe d\'un compte vers un livret ou un placement. Intérêts reçus sur un livret : choisissez « 💰 Intérêts de la banque » dans « Depuis ». Pour reprendre de l\'argent de l\'épargne vers un compte, utilisez « Virement ».');
+  var h = '<div class="card"><h3>'+(dv.source==='__interets__' ? '💰 Intérêts reçus' : 'Versement d\'épargne')+' '+aideBtn('epajout')+'</h3>';
+  h += aideTxt('epajout', 'L\'argent passe d\'un compte vers un livret ou un placement. Intérêts reçus (sur un livret ou sur un compte) : choisissez « 💰 Intérêts de la banque » dans « Depuis ». Pour reprendre de l\'argent de l\'épargne vers un compte, utilisez « Virement ».');
   h += '<div class="quick-add qa-v">';
-  h += '<input type="date" class="text-input qa-date" id="vDate" value="'+escapeAttr(dv.date)+'">';
+  h += '<input type="date" class="text-input qa-date" id="vDate" aria-label="Date" value="'+escapeAttr(dv.date)+'">';
   h += '<input type="text" inputmode="decimal" autocomplete="off" class="num-input qa-amount" id="vMontant" value="'+escapeAttr(dv.montant)+'" placeholder="Montant">';
-  h += '<select class="chip-select" id="vPlacement">'+placementOptions(dv.epId)+'</select>';
   var vInt = dv.source==='__interets__';
+  h += '<select class="chip-select" id="vPlacement" aria-label="'+(vInt ? 'Où sont arrivés les intérêts ?' : 'Livret ou placement')+'">'+(vInt ? intPlacementOptions(dv.epId) : placementOptions(dv.epId))+'</select>';
   h += '<label class="qa-cpt"><span>Depuis</span><select class="chip-select" id="vSource">'+compteOptions(vInt ? '' : cptOk(dv.source))+'<option value="__interets__"'+(vInt?' selected':'')+'>💰 Intérêts de la banque</option></select></label>';
   h += '<button class="btn btn-primary" id="vAdd">Ajouter</button>';
   h += '</div>';
-  if(vInt) h += '<p class="hint-line">Les intérêts s\'ajoutent au solde du livret. Ils ne sortent d\'aucun compte et ne comptent pas dans « Versé ce mois ».</p>';
+  if(vInt) h += '<p class="hint-line int-aide">Sur un livret : les intérêts s\'ajoutent à son solde, sans sortir d\'aucun compte. Sur un compte (compte principal, Trade Republic…) : ils sont notés comme un revenu « Intérêts » arrivé sur ce compte.</p>';
   h += '</div>';
   return h;
 }
@@ -5782,9 +5797,12 @@ function intCarteHtml(){
   if(mm!=='12' && mm!=='01') return '';
   try { if(localStorage.getItem('bc_int_carte_'+k)) return ''; } catch(err){}
   var E = (state.data.epargnes||[]).filter(function(e){ return catOf(e)==='epargne' && !(epInt(e) > 0.004); });
-  if(!E.length) return '';
-  return '<div class="card int-carte"><h3>💰 Intérêts de fin d\'année</h3><p class="hint-line" style="margin-top:0;">Votre banque a peut-être versé les intérêts de vos livrets. Notez-les : le solde du livret monte, aucun compte ne baisse.</p>'+
+  var dejaC = {}; (state.data.revenus||[]).forEach(function(r){ if(r.ponctuel && normLib(r.label)===normLib('Intérêts')) dejaC[cptRev(r)] = true; });
+  var C = comptesInterets().filter(function(c){ return !dejaC[c.id]; });
+  if(!E.length && !C.length) return '';
+  return '<div class="card int-carte"><h3>💰 Intérêts de fin d\'année</h3><p class="hint-line" style="margin-top:0;">Votre banque a peut-être versé des intérêts, sur un livret ou sur un compte. Touchez où ils sont arrivés pour les noter.</p>'+
     '<div class="pp-btns">'+E.slice(0, 4).map(function(e){ return '<button type="button" class="btn btn-primary btn-sm" data-intcarte="'+escapeAttr(e.id)+'">💰 '+escHtml(e.label||'Sans nom')+'</button>'; }).join('')+
+    C.slice(0, 4).map(function(c){ return '<button type="button" class="btn btn-sm" data-intcpt="'+escapeAttr(c.id)+'">🏦 '+escHtml(c.label||'Sans nom')+'</button>'; }).join('')+
     '<button type="button" class="link-btn" id="intCarteNon">Pas maintenant</button></div></div>';
 }
 function placementsCard(cat){
@@ -5931,6 +5949,14 @@ function evolutionCard(){
   return h;
 }
 
+/* intérêts (01/01/2027) : sur un livret, ou sur un compte (compte principal, Trade Republic…) = un revenu ponctuel « Intérêts » */
+function comptesInterets(){ return comptesActifs().filter(function(c){ return c.kind!=='especes' && c.id!=='especes'; }); }
+function intPlacementOptions(sel){
+  var L = state.data.epargnes.filter(function(e){ return catOf(e)==='epargne'; }), C = comptesInterets(), out = '';
+  if(L.length) out += '<optgroup label="🐷 Sur un livret">'+L.map(function(e){ return '<option value="'+e.id+'" '+(sel===e.id?'selected':'')+'>'+escHtml(e.label||'(sans nom)')+'</option>'; }).join('')+'</optgroup>';
+  if(C.length) out += '<optgroup label="🏦 Sur un compte">'+C.map(function(c){ var v = 'cpt:'+c.id; return '<option value="'+escapeAttr(v)+'" '+(sel===v?'selected':'')+'>'+escHtml(c.label||'(sans nom)')+'</option>'; }).join('')+'</optgroup>';
+  return out;
+}
 function placementOptions(sel){
   var E = state.data.epargnes, out = '';
   [['epargne','🐷 Épargne'],['invest','📈 Investissement']].forEach(function(g){
@@ -7603,9 +7629,25 @@ function wireEvents(){
   }
   bindV('vDate','date'); bindV('vMontant','montant'); bindV('vPlacement','epId');
   var vSrcEl = document.getElementById('vSource');
-  if(vSrcEl) vSrcEl.onchange = function(){ var a = (dv.source==='__interets__') !== (vSrcEl.value==='__interets__'); dv.source = vSrcEl.value; if(a) render(); };
+  if(vSrcEl) vSrcEl.onchange = function(){
+    var a = (dv.source==='__interets__') !== (vSrcEl.value==='__interets__'); dv.source = vSrcEl.value;
+    if(a){
+      var E0 = state.data.epargnes, eOk = function(id, int){ var e = E0.find(function(x){ return x.id===id; }); return e && (!int || catOf(e)==='epargne'); };
+      if(dv.source==='__interets__'){ if(!eOk(dv.epId, true)){ var L0 = E0.filter(function(e){ return catOf(e)==='epargne'; }); dv.epId = L0.length ? L0[0].id : (comptesInterets()[0] ? 'cpt:'+comptesInterets()[0].id : ''); } }
+      else if(!eOk(dv.epId)) dv.epId = E0.length ? E0[0].id : '';
+      render();
+    }
+  };
   function addVersement(){
     var montant = parseAmount(dv.montant);
+    if(dv.source==='__interets__' && String(dv.epId||'').indexOf('cpt:')===0){
+      var cpt = dv.epId.slice(4), cc = compteById(cpt);
+      if(!cc){ toast('Ce compte n\'existe plus. Choisissez-en un autre.', 'bad'); return; }
+      if(!(montant > 0)){ var mE = document.getElementById('vMontant'); if(mE){ mE.focus(); mE.classList.add('field-error'); } return; }
+      state.draftVersement = {date: dv.date||todayISO(), montant:'', epId: dv.epId, source: '__interets__'};
+      interetsSurCompte(cpt, montant, dv.date||todayISO());
+      return;
+    }
     var ep = state.data.epargnes.find(function(e){ return e.id===dv.epId; }) || state.data.epargnes[0];
     if(!montant || !ep){
       var mEl = document.getElementById('vMontant');
@@ -7652,6 +7694,14 @@ function wireEvents(){
       e.finOverride = null; e.verseAuMoment = 0; e.valeurDate = null; e.interets = (e.interets||[]).concat([nv]);
       persist(true, ['epargnes']); render();
       toast('💰 '+eur(c)+' rangés dans « Intérêts reçus ». Le solde ne change pas ('+eur(epFin(e))+').', 'good');
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-intcpt]'), function(b){
+    b.onclick = function(){
+      var id = b.getAttribute('data-intcpt');
+      state.draftVersement = {date: todayISO(), montant:'', epId: 'cpt:'+id, source: '__interets__'};
+      state.tab = 'ajout'; state.addMode = 'epargne'; render();
+      var m = document.getElementById('vMontant'); if(m){ m.scrollIntoView({block:'center'}); m.focus(); }
     };
   });
   var intCarteNon = document.getElementById('intCarteNon');

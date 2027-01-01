@@ -51,7 +51,7 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   let e = await etat(p);
   verif('départ : Livret A = 1 100 € (1 000 + 100 versés)', e.fin === 1100 && e.cpt === 100, JSON.stringify(e));
   await p.selectOption('#vSource', '__interets__'); await p.waitForTimeout(200);
-  verif('une phrase explique les intérêts', /ne sortent d'aucun compte/.test(txt(await p.textContent('#app'))));
+  verif('une phrase explique les intérêts', /sans sortir d'aucun compte.*Sur un compte/.test(txt(await p.textContent('#app'))));
   await p.selectOption('#vPlacement', 'e1'); await p.fill('#vMontant', '25,40'); await p.fill('#vDate', '2026-12-30'); await p.dispatchEvent('#vDate', 'input');
   await p.click('#vAdd'); await p.waitForTimeout(500);
   e = await etat(p);
@@ -95,14 +95,32 @@ const txt = s => String(s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\s+/g,
   await p.click('[data-corrint="e3"]'); await p.waitForTimeout(300);
   const e3 = await ep(p, 'e3');
   verif('… rangée dans « Intérêts reçus », solde inchangé (520 €)', e3.finOverride == null && e3.interets.length === 1 && e3.interets[0].montant === 20 && (await p.evaluate(() => epFin(state.data.epargnes[2]))) === 520, JSON.stringify(e3));
-  /* 5. carte de fin d'année */
+  /* 5. carte de fin d'année : plus de bouton pour les livrets qui ont leurs intérêts ; les comptes restent proposés */
   await epargne(p);
-  verif('la carte disparaît quand tous les livrets ont leurs intérêts', await p.$('.int-carte') === null);
-  /* 6. investissement : refusé */
-  await p.evaluate(() => { state.tab = 'ajout'; state.addMode = 'epargne'; render(); }); await p.waitForTimeout(200);
-  await p.selectOption('#vSource', '__interets__'); await p.selectOption('#vPlacement', 'e2'); await p.fill('#vMontant', '10'); await p.click('#vAdd'); await p.waitForTimeout(400);
+  verif('carte : plus de livret à faire, les comptes sont proposés (pas les espèces)', (await p.$$('[data-intcarte]')).length === 0 && await p.$('[data-intcpt="compte"]') !== null && await p.$('[data-intcpt="c2"]') !== null && await p.$('[data-intcpt="especes"]') === null);
+  /* 6. intérêts sur un compte (compte principal, autre banque) = revenu « Intérêts » */
+  await p.click('[data-intcpt="c2"]'); await p.waitForTimeout(300);
+  verif('le bouton du compte ouvre ＋ Ajouter avec « Intérêts » et ce compte', (await p.$eval('#vSource', e => e.value)) === '__interets__' && (await p.$eval('#vPlacement', e => e.value)) === 'cpt:c2');
+  const lieux = await p.$$eval('#vPlacement option', x => x.map(o => o.value));
+  verif('« Où » propose les livrets et les comptes, pas les investissements ni les espèces', lieux.includes('e1') && lieux.includes('cpt:compte') && lieux.includes('cpt:c2') && !lieux.includes('e2') && !lieux.includes('cpt:especes'), lieux.join(','));
+  const avantC2 = await p.evaluate(() => soldesComptes().c2.revenus);
+  await p.fill('#vMontant', '12,50'); await p.click('#vAdd'); await p.waitForTimeout(400);
+  let Dc = await docs(p), revI = Dc['config/main'].revenus.find(r => r.label === 'Intérêts');
+  verif('intérêts sur un compte : un revenu ponctuel « Intérêts » reçu sur ce compte', !!revI && revI.mode === 'c2' && revI.reel === 12.5 && revI.recu === true && revI.ponctuel === true && revI.budget === 0, JSON.stringify(revI));
+  verif('le solde du compte monte de 12,50 €, les livrets ne changent pas', (await p.evaluate(() => soldesComptes().c2.revenus)) - avantC2 === 12.5 && Math.abs((await etat(p)).fin - 1134.6) < 0.001);
+  verif('message avec « Annuler »', /12,50.*intérêts notés.*Autre banque.*Annuler/.test(txt(await toastTxt(p))));
+  await p.click('.toast.show .toast-annuler'); await p.waitForTimeout(300);
+  verif('« Annuler » retire ce revenu', !(await docs(p))['config/main'].revenus.some(r => r.label === 'Intérêts'));
+  await p.fill('#vMontant', '12,50'); await p.click('#vAdd'); await p.waitForTimeout(300);
+  await epargne(p);
+  verif('carte : le compte qui a ses intérêts n\'est plus proposé', await p.$('[data-intcpt="c2"]') === null && await p.$('[data-intcpt="compte"]') !== null);
+  /* 7. investissement : pas proposé ; un ancien choix est refusé avec une explication */
+  await p.evaluate(() => { state.draftVersement = {date: '2026-12-31', montant: '10', epId: 'e2', source: 'compte'}; state.tab = 'ajout'; state.addMode = 'epargne'; render(); }); await p.waitForTimeout(200);
+  await p.selectOption('#vSource', '__interets__'); await p.waitForTimeout(200);
+  verif('passer à « Intérêts » avec un investissement choisi : le choix passe sur un livret', (await p.$eval('#vPlacement', e => e.value)) === 'e1');
+  await p.evaluate(() => { state.draftVersement.epId = 'e2'; }); await p.fill('#vMontant', '10'); await p.click('#vAdd'); await p.waitForTimeout(400);
   verif('sur un investissement : refusé avec une explication', /investissement/.test(txt(await toastTxt(p))) && !((await ep(p, 'e2')).interets));
-  /* 7. mois suivant : les intérêts de décembre sont dans le solde de début, plus comptés deux fois */
+  /* 8. mois suivant : les intérêts de décembre sont dans le solde de début, plus comptés deux fois */
   const suite = await p.evaluate(() => { const e = JSON.parse(JSON.stringify(state.data.epargnes[0])); const fin = epFin(e); const k = state.data.moisCle;
     state.data.moisCle = '2027-01'; e.versements = []; e.debut = Math.round(fin*100)/100; const r = epFin(e); state.data.moisCle = k; return [fin, r]; });
   verif('au mois suivant, le solde repris (1 134,60 €) ne recompte pas les intérêts', Math.abs(suite[0] - 1134.6) < 0.001 && Math.abs(suite[1] - 1134.6) < 0.001, JSON.stringify(suite));
